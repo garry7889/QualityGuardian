@@ -1,0 +1,8 @@
+{
+  "case_id": "Q1",
+  "index_version": "mock-v1",
+  "scenario": "multi_hop",
+  "question": "QG-1 属于哪一类设备，多久维护一次？",
+  "ground_truth": "QG-1 属于甲类设备，每 90 天维护一次。",
+  "reference_chunk_ids": ["A", "B"]
+}

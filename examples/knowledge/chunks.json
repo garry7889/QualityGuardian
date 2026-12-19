@@ -1,0 +1,10 @@
+{
+  "index_version": "mock-v1",
+  "source": "manual.md",
+  "parent_id": "P1",
+  "children": [
+    {"id": "A", "text": "QG-1 属于甲类设备。"},
+    {"id": "B", "text": "甲类设备每 90 天维护一次。"},
+    {"id": "C", "text": "乙类设备每 30 天维护一次。"}
+  ]
+}
