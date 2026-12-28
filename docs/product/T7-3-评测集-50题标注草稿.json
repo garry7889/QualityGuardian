@@ -7,67 +7,122 @@
       "file": "GTE-3000系列产品技术手册.md",
       "version": "V3.2",
       "sha256": "ed036dd806065fee4ad21f62d34b88d8450836388173d0dc7c4afd4347c0ec8a",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+      "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+      "t7_1_parents": 14,
+      "t7_1_children": 20
     },
     "D02": {
       "file": "GTE系列故障代码速查表.xlsx",
       "version": "本地快照",
       "sha256": "181e11ad8efae32600db5949d569c36b82485877f65631ca012bbed49bdf9897",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+      "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+      "t7_1_parents": 4,
+      "t7_1_children": 14
     },
     "D03": {
       "file": "GTE系列现场安装与维护作业指导书.docx",
       "version": "V2.6",
       "sha256": "d8aacfebcb78b190b3256f6f07564e0641ea9947d4747423f0578a47e3083a73",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+      "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+      "t7_1_parents": 7,
+      "t7_1_children": 12
     },
     "D04": {
       "file": "信息安全与数据保护管理规范.md",
       "version": "V2.8",
       "sha256": "744f883fa4cc5f88edf81f7f5249d60635d3879fbc2a89cc508b2f3ba51f8f4b",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "2a6220fc74e44629b2570338908a5171",
+      "t7_1_generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+      "t7_1_parents": 11,
+      "t7_1_children": 18
     },
     "D05": {
       "file": "员工手册.md",
       "version": "V4.1",
       "sha256": "58b0b153db5e21ae4ad6f37650573f7363fdb0acbe1737e397a9af4e6880aa6e",
-      "kb": "people"
+      "kb": "people",
+      "t7_1_kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+      "t7_1_doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+      "t7_1_generation": "7b1c72f76e82434482f53498c0e83f81",
+      "t7_1_parents": 10,
+      "t7_1_children": 18
     },
     "D06": {
       "file": "售后服务政策与质量保证条款.pdf",
       "version": "V4.2",
       "sha256": "6cf72b897f0f537088d92750f329ad1a3e41026b1be9ad1fd8bb74c87a4fe521",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+      "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+      "t7_1_parents": 3,
+      "t7_1_children": 11
     },
     "D07": {
       "file": "固件升级与版本发布说明.txt",
       "version": "V1.8",
       "sha256": "be7b281174c4546d6c50d2557e8db27f6783510d19cd0e0e9a0a305ce65e961f",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "7afd7a8d66164c929008838721153cfc",
+      "t7_1_generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+      "t7_1_parents": 3,
+      "t7_1_children": 12
     },
     "D08": {
       "file": "备件供应与退换货说明.txt",
       "version": "V3.1",
       "sha256": "812ef0af866c34a56cd090b4a94df76750ffbb75537eeb40126de50a87fd8ade",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+      "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+      "t7_1_parents": 3,
+      "t7_1_children": 14
     },
     "D09": {
       "file": "客户常见问题解答.md",
       "version": "V5.0",
       "sha256": "aca20ede479b9e47e43401b15284edea7dcd3d0914a980e01a06d69e84aabb6a",
-      "kb": "it"
+      "kb": "it",
+      "t7_1_kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "t7_1_doc_id": "839fc633cae6466887fd7978e244204f",
+      "t7_1_generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+      "t7_1_parents": 23,
+      "t7_1_children": 24
     },
     "D10": {
       "file": "差旅与费用报销管理制度.docx",
       "version": "V3.5",
       "sha256": "e40cd747b628c183fe642a2bd5621aa7d80f98585817cab6bed05d2e130e0d6e",
-      "kb": "travel"
+      "kb": "travel",
+      "t7_1_kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+      "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+      "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+      "t7_1_parents": 6,
+      "t7_1_children": 11
     },
     "D11": {
       "file": "考勤与请假管理办法.txt",
       "version": "V2.3",
       "sha256": "e46cf62c51a974ece830de1ad566da92d6bbc3c2bd07f3a01d96bee19481369d",
-      "kb": "people"
+      "kb": "people",
+      "t7_1_kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+      "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+      "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+      "t7_1_parents": 4,
+      "t7_1_children": 16
     }
   },
   "cases": [
@@ -3438,5 +3493,7 @@
       "kb": "travel"
     }
   ],
-  "kb_aligned_at": "2026-12-28"
+  "kb_aligned_at": "2026-12-28",
+  "t7_1_snapshot_at": "2026-12-28T20:55:09+08:00",
+  "t7_1_model": "offline:1:1024"
 }
