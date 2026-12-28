@@ -32,6 +32,8 @@
 
 前端 HTTP 模式先请求 `GET /api/v1/evaluation/batches`，从 `items` 选取已结束批次。再请求 `GET /api/v1/evaluation/batches/{batch_id}`，汇总与逐题页使用同一份数据。前端按题号查找对应的 `cases[]` 元素。运行进度、单题原始记录和复算继续使用[后端运行接口](../../backend/README.md#前后端约定)。
 
+需要按题加载时，`GET /runs` 的 `items` 同时包含 running 和 completed 批次。选定 run_id 后，`GET /runs/{run_id}` 返回汇总和题号。用 `GET /runs/{run_id}/cases/{case_id}` 读取单题，`evidence[chunk_id]` 包含 id、text、source、parent_id、index_version 及可选行号 line。两条取数路径共用评分和分块快照。
+
 | 看板字段 | 后端来源与含义 |
 | --- | --- |
 | batch_id、dataset_version | 分别对应 run_id、dataset_version_id。列表与批次详情共用 title、created_at、index_version、ranking_stage、k 和 case_count |
@@ -39,6 +41,7 @@
 | cases[].response | 正常响应的 status 为 answered 或 refused。多轮跳过映射为 unsupported_multi_turn，执行失败映射为 error。后两者的排名为 null，避免误算有效零分 |
 | cases[].expected | 与 expected.json 同形，取持久化的四项分值、题号、k 和 judge_status。只有有效分数为数值 |
 | cases[].status、error、scores | 分别为执行状态、错误码和逐指标状态。判断指标以 scores 为准，不能只凭分值为 null 或实际拒答推断。后端 failed 对应看板 scoring_failed |
+| scores.faithfulness.reason | 有效响应缺少生成上下文时为 context_missing，忠实度显示“待补充上下文”。相关性保持 judge_disabled。两项均未评分，问答失败原因单独读取 error |
 | metrics | 与运行汇总使用相同的逐指标分母和状态计数。无有效题时 mean 为 null |
 | chunks、source_file、source_text | 分块与题集版本绑定。内置样例在导入时保存手册原文。自带清单可传 chunks.source_text，未提供则返回 null。source 仅作来源标识，服务端不按该路径读文件 |
 

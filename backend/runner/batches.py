@@ -1,13 +1,11 @@
 """Read-only dashboard views of completed runs, matching the R1 HTTP adapter."""
 
 from fastapi import HTTPException
-from tortoise.expressions import Q
-from tortoise.functions import Count
 
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
+from . import service
 from .scoring import summarize
-from .service import get_run, items_for, ranking_stage, selected_attempt, snapshot
 
 
 def metadata(run: Run, count: int) -> dict:
@@ -16,7 +14,7 @@ def metadata(run: Run, count: int) -> dict:
         "title": f"R1 · {run.id[:8]}",
         "dataset_version": run.dataset_id,
         "index_version": run.config["index_version"],
-        "ranking_stage": ranking_stage(run),
+        "ranking_stage": service.ranking_stage(run),
         "k": run.config["k"],
         "created_at": run.created_at,
         "case_count": count,
@@ -24,22 +22,15 @@ def metadata(run: Run, count: int) -> dict:
 
 
 async def list_batches() -> dict:
-    runs = await (
-        Run.annotate(
-            case_count=Count("items"),
-            pending=Count("items", _filter=Q(items__status="pending")),
-        )
-        .filter(pending=0)
-        .order_by("-created_at", "-id")
-    )
+    runs = await service.runs_with_counts().filter(pending=0)
     return {"items": [metadata(run, run.case_count) for run in runs]}
 
 
 def bundle(item: RunCase, run: Run) -> dict:
-    attempt = selected_attempt(item)
+    attempt = service.selected_attempt(item)
     if not attempt or item.status == "pending":
         raise HTTPException(409, "run_in_progress")
-    row = snapshot(item, run, attempt)
+    row = service.snapshot(item, run, attempt)
     data, scores = item.case.data, row["scores"]
     raw = attempt.response or {}
     # Keep the original failed attempt in /runs/.../cases/..., never present
@@ -49,7 +40,7 @@ def bundle(item: RunCase, run: Run) -> dict:
             "case_id": item.case.case_id,
             "request_id": attempt.request_id,
             "index_version": raw.get("index_version", data["index_version"]),
-            "ranking_stage": raw.get("ranking_stage", ranking_stage(run)),
+            "ranking_stage": raw.get("ranking_stage", service.ranking_stage(run)),
             "status": "unsupported_multi_turn" if row["status"] == "skipped" else "error",
             "ranked_chunk_ids": None,
             "generation_context": None,
@@ -74,8 +65,8 @@ def bundle(item: RunCase, run: Run) -> dict:
 
 
 async def get_batch(batch_id: str) -> dict:
-    run = await get_run(batch_id)
-    cases = [bundle(item, run) for item in await items_for(run)]
+    run = await service.get_run(batch_id)
+    cases = [bundle(item, run) for item in await service.items_for(run)]
     dataset = await DatasetVersion.get(id=run.dataset_id)
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id).order_by("id")
     # Older versions stored only per-block locations. Do not reconstruct a manual.

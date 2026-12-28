@@ -9,12 +9,20 @@ METRICS = ("recall", "precision", "faithfulness", "relevancy")
 STATES = ("valid", "not_applicable", "missing", "failed", "not_run")
 
 
+def faithfulness_reason(response: dict | None, error: str | None) -> str:
+    # Only a usable answer can be waiting for its generation context.
+    if not error and response is not None and not response.get("generation_context"):
+        return "context_missing"
+    return "judge_disabled"
+
+
 def evaluate(data: dict, response: dict | None, k: int, error: str | None) -> dict:
     # R1 never invokes a judge. An execution error cannot be a judge failure.
     scores = {
         key: {"status": "not_run", "value": None, "reason": "judge_disabled"}
         for key in ("faithfulness", "relevancy")
     }
+    scores["faithfulness"]["reason"] = faithfulness_reason(response, error)
     if error:
         status = "not_applicable" if error == "multi_turn_unsupported" else "failed"
         for key in ("recall", "precision"):

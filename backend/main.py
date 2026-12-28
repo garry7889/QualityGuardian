@@ -53,6 +53,7 @@ def create_app(url: str | None = None) -> FastAPI:
             background.add_task(service.execute, run, fixtures)
         return service.describe(run)
 
+    api.get("/runs")(service.list_runs)
     api.get("/runs/{run_id}")(service.summary)
     api.get("/runs/{run_id}/cases/{case_id}")(service.detail)
     api.get("/api/v1/evaluation/batches")(batches.list_batches)

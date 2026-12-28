@@ -389,3 +389,51 @@ async def test_legacy_snapshot_does_not_mix_pre_rerank_into_q1(client):
     assert (await client.get(path + "?recompute=true")).json() == summary
     detail = (await client.get(path + "/cases/Q1")).json()
     assert detail["error"] == "ranking_stage_mismatch" and "hits" not in detail
+
+
+async def test_runs_list_matches_summary_and_drills_down_to_evidence(client):
+    q, chunks = mock.example_inputs()
+    version = await publish(client, [q])
+    pending, _ = await start(StartRun(dataset_version_id=version))
+    path = await launch(client, version, responses=[mock.default_response().model_dump()])
+    summary = (await client.get(path)).json()
+    runs = (await client.get("/runs")).json()["items"]
+    by_id = {r["run_id"]: r for r in runs}
+    assert by_id[pending.id]["status"] == "running"
+    assert by_id[pending.id]["pending"] == 1 and by_id[pending.id]["processed"] == 0
+    meta = by_id[summary["run_id"]]
+    for key in (
+        "dataset_version_id",
+        "index_version",
+        "ranking_stage",
+        "k",
+        "total",
+        "status",
+        "processed",
+    ):
+        assert meta[key] == summary[key]
+    assert meta["status"] == "completed" and meta["created_at"]
+    assert {"cases", "fixtures", "responses", "ground_truth"}.isdisjoint(meta)
+    case_id = summary["cases"][0]["case_id"]
+    detail = (await client.get(f"/runs/{meta['run_id']}/cases/{case_id}")).json()
+    for key in ("A", "B"):
+        evidence = detail["evidence"][key]
+        assert evidence["id"] == key and evidence["source"] == chunks["source"]
+        assert evidence["text"] == chunks["source_text"].splitlines()[evidence["line"] - 1]
+
+
+@pytest.mark.parametrize("context", [{}, {"generation_context": None}, {"generation_context": []}])
+async def test_missing_context_only_affects_faithfulness(client, context):
+    q, _ = mock.example_inputs()
+    version = await publish(client, [q])
+    response = mock.default_response().model_dump(exclude={"generation_context"})
+    path = await launch(client, version, responses=[{**response, **context}])
+    summary = (await client.get(path)).json()
+    scores = summary["cases"][0]["scores"]
+    assert scores["faithfulness"] == {"status": "not_run", "value": None, "reason": "context_missing"}
+    assert scores["relevancy"] == {"status": "not_run", "value": None, "reason": "judge_disabled"}
+    assert summary["metrics"]["recall"]["mean"] == 0.5 and summary["succeeded"] == 1
+    assert (await client.get(path + "/cases/Q1")).json()["scores"] == scores
+    batch = (await client.get(f"{BATCHES}/{summary['run_id']}")).json()
+    assert batch["cases"][0]["scores"] == scores
+    assert (await client.get(path + "?recompute=true")).json() == summary

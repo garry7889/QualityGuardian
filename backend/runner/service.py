@@ -3,6 +3,8 @@
 from fastapi import HTTPException
 from pydantic import Field
 from tortoise.exceptions import IntegrityError
+from tortoise.expressions import Q
+from tortoise.functions import Count
 from tortoise.timezone import now
 from tortoise.transactions import in_transaction
 
@@ -21,7 +23,7 @@ from backend.storage.models import (
     new_id,
 )
 
-from .scoring import evaluate, summarize
+from .scoring import evaluate, faithfulness_reason, summarize
 
 DEFAULT_STAGE = "post_rerank"
 
@@ -156,6 +158,29 @@ def describe(run: Run) -> dict:
     }
 
 
+def runs_with_counts():
+    return Run.annotate(
+        case_count=Count("items"),
+        pending=Count("items", _filter=Q(items__status="pending")),
+    ).order_by("-created_at", "-id")
+
+
+async def list_runs() -> dict:
+    return {
+        "items": [
+            {
+                **describe(run),
+                "created_at": run.created_at,
+                "total": run.case_count,
+                "pending": run.pending,
+                "processed": run.case_count - run.pending,
+                "status": "running" if run.pending else "completed",
+            }
+            for run in await runs_with_counts()
+        ]
+    }
+
+
 def selected_attempt(item: RunCase) -> Attempt | None:
     # Select a whole attempt, never the most favorable score from each request.
     ordered = sorted(item.attempts, key=lambda a: (a.group_no, a.sequence), reverse=True)
@@ -195,6 +220,10 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
                     "value": score.value,
                     "reason": score.reason,
                 }
+            # Keep snapshots from before context_missing consistent with recomputation.
+            faithfulness = record["scores"].get("faithfulness")
+            if faithfulness and faithfulness["reason"] == "judge_disabled":
+                faithfulness["reason"] = faithfulness_reason(response, error)
     return record
 
 
