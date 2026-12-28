@@ -1,0 +1,3442 @@
+{
+  "schema": "qg.annotation-draft.v2",
+  "dataset_version": "qg-draft-02",
+  "publishable": false,
+  "sources": {
+    "D01": {
+      "file": "GTE-3000系列产品技术手册.md",
+      "version": "V3.2",
+      "sha256": "ed036dd806065fee4ad21f62d34b88d8450836388173d0dc7c4afd4347c0ec8a",
+      "kb": "it"
+    },
+    "D02": {
+      "file": "GTE系列故障代码速查表.xlsx",
+      "version": "本地快照",
+      "sha256": "181e11ad8efae32600db5949d569c36b82485877f65631ca012bbed49bdf9897",
+      "kb": "it"
+    },
+    "D03": {
+      "file": "GTE系列现场安装与维护作业指导书.docx",
+      "version": "V2.6",
+      "sha256": "d8aacfebcb78b190b3256f6f07564e0641ea9947d4747423f0578a47e3083a73",
+      "kb": "it"
+    },
+    "D04": {
+      "file": "信息安全与数据保护管理规范.md",
+      "version": "V2.8",
+      "sha256": "744f883fa4cc5f88edf81f7f5249d60635d3879fbc2a89cc508b2f3ba51f8f4b",
+      "kb": "it"
+    },
+    "D05": {
+      "file": "员工手册.md",
+      "version": "V4.1",
+      "sha256": "58b0b153db5e21ae4ad6f37650573f7363fdb0acbe1737e397a9af4e6880aa6e",
+      "kb": "people"
+    },
+    "D06": {
+      "file": "售后服务政策与质量保证条款.pdf",
+      "version": "V4.2",
+      "sha256": "6cf72b897f0f537088d92750f329ad1a3e41026b1be9ad1fd8bb74c87a4fe521",
+      "kb": "it"
+    },
+    "D07": {
+      "file": "固件升级与版本发布说明.txt",
+      "version": "V1.8",
+      "sha256": "be7b281174c4546d6c50d2557e8db27f6783510d19cd0e0e9a0a305ce65e961f",
+      "kb": "it"
+    },
+    "D08": {
+      "file": "备件供应与退换货说明.txt",
+      "version": "V3.1",
+      "sha256": "812ef0af866c34a56cd090b4a94df76750ffbb75537eeb40126de50a87fd8ade",
+      "kb": "it"
+    },
+    "D09": {
+      "file": "客户常见问题解答.md",
+      "version": "V5.0",
+      "sha256": "aca20ede479b9e47e43401b15284edea7dcd3d0914a980e01a06d69e84aabb6a",
+      "kb": "it"
+    },
+    "D10": {
+      "file": "差旅与费用报销管理制度.docx",
+      "version": "V3.5",
+      "sha256": "e40cd747b628c183fe642a2bd5621aa7d80f98585817cab6bed05d2e130e0d6e",
+      "kb": "travel"
+    },
+    "D11": {
+      "file": "考勤与请假管理办法.txt",
+      "version": "V2.3",
+      "sha256": "e46cf62c51a974ece830de1ad566da92d6bbc3c2bd07f3a01d96bee19481369d",
+      "kb": "people"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "QG-001",
+      "scenario": "direct",
+      "question": "ERR-1001 是什么，何时触发？",
+      "ground_truth": "输入电压过低。持续低于 9 V 且超过 3 秒，两处均不含等号。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "故障代码 B2、D2",
+          "excerpt": "故障代码2 ERR-1001 输入电压过低 严重 输入电压持续低于 9V 超过 3 秒 测量端子实测电压，检查上级空开与线路压降，必要时更换电源适配器 是",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "输入电压过低",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "电压严格低于9 V",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "持续超过3秒",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-002",
+      "scenario": "direct",
+      "question": "GTE-3000S 的以太网口和典型功耗分别是多少？",
+      "ground_truth": "4 个千兆口，典型功耗 9.2 W。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§1 型号表 S 行",
+          "excerpt": "| GTE-3000S | 四核 1.2GHz | 4GB | 16GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |",
+          "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "四个千兆口",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "典型功耗9.2 W",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-003",
+      "scenario": "direct",
+      "question": "GTE 系列的工作温度和存储温度分别是多少？",
+      "ground_truth": "工作 −20 至 70 ℃，存储 −40 至 85 ℃，两种范围不能互换。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§2 工作温度",
+          "excerpt": "| 工作温度 | -20℃ ~ +70℃ |",
+          "header": "| 项目 | 指标 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D01",
+          "locator": "§2 存储温度",
+          "excerpt": "| 存储温度 | -40℃ ~ +85℃ |",
+          "header": "| 项目 | 指标 |",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "工作−20至70 ℃",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "存储−40至85 ℃",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-004",
+      "scenario": "direct",
+      "question": "采集组的混合上报怎样避免错过变化？",
+      "ground_truth": "变化时立即上报，再以较长心跳周期兜底上报。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§5 混合上报",
+          "excerpt": "**混合上报**：变化时立即上报，同时按一个较长的心跳周期兜底上报一次，保证上层系统即使错过变化事件也能拿到最新值。生产环境推荐这一种。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "变化时立即上报",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "长周期心跳兜底",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-005",
+      "scenario": "direct",
+      "question": "ERR-2007 的触发阈值是什么，是否影响采集？",
+      "ground_truth": "剩余存储空间低于 10%，表中标为不影响采集。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "故障代码 D6、F6",
+          "excerpt": "故障代码6 ERR-2007 存储空间不足 警告 剩余存储空间低于 10% 在系统维护页清理历史日志，或缩短本地缓存保留天数 否",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "剩余空间低于10%",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不影响采集",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-006",
+      "scenario": "direct",
+      "question": "SYS 快速闪烁时，指示灯表建议如何处理？",
+      "ground_truth": "表示系统异常，先断电重启，仍异常则导出日志报修。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "指示灯状态 A5–D5",
+          "excerpt": "指示灯状态5 SYS 快速闪烁 系统异常 断电重启，仍异常则导出日志报修",
+          "header": "指示灯 状态 含义 处理建议",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "断电重启",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "仍异常则导出日志报修",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "系统异常",
+          "required": false,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-007",
+      "scenario": "direct",
+      "question": "现场验收如何检查断网补传？",
+      "ground_truth": "断网 5 分钟后恢复，查询平台历史曲线，确认数据无缺口。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D03",
+          "locator": "验收表·断网补传",
+          "excerpt": "断网补传 拔网线 5 分钟后恢复，数据无缺口 查询平台历史曲线",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "断网5分钟后恢复",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "查平台历史曲线",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "数据无缺口",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-008",
+      "scenario": "direct",
+      "question": "季度维护要核查的时间偏差与备份动作是什么？",
+      "ground_truth": "核对系统时间偏差是否超过 1 分钟，导出一次完整配置备份。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D03",
+          "locator": "§4 季度维护",
+          "excerpt": "季度维护：清理设备表面与散热片积灰、复紧电源与串口端子、核对系统时间偏差是否超过 1 分钟、导出一次完整配置文件备份。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "核对偏差是否超过1分钟",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "导出完整配置备份",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-009",
+      "scenario": "direct",
+      "question": "未标注密级的文件如何处理，谁批准变更？",
+      "ground_truth": "默认按内部处理，原创建者提出变更，部门负责人审批。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D04",
+          "locator": "第五条",
+          "excerpt": "第五条 文件创建者负责标注密级。未标注的默认按\"内部\"处理。密级需要变更的，由原创建者提出，部门负责人审批。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "默认内部",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "部门负责人审批",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "原创建者提出",
+          "required": false,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-010",
+      "scenario": "direct",
+      "question": "转岗后由谁在多久内提交权限回收申请？",
+      "ground_truth": "由原部门在转岗后 3 个工作日内提交。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D04",
+          "locator": "第十条",
+          "excerpt": "第十条 权限变更：员工转岗后 3 个工作日内由原部门提交权限回收申请；离职当日冻结全部账号，30 日后删除。信息技术部每季度做一次权限复核，清理僵尸账号与超范围权限。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "原部门提交",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "转岗后3个工作日内",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-011",
+      "scenario": "direct",
+      "question": "按员工手册，转正申请何时提交，谁填写意见和审批？",
+      "ground_truth": "试用期届满前 15 个工作日提交，直属主管填写意见，部门负责人审批。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D05",
+          "locator": "第八条",
+          "excerpt": "第八条 试用期届满前 15 个工作日，员工提交转正申请，直属主管填写评估意见，部门负责人审批。评估维度包括工作产出、专业能力、协作意识、文化认同四项，任一项不合格的可延长试用期一次，延长期限不超过 1 个月，且总试用期不超过法定上限。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "届满前15个工作日",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "直属主管填写意见",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "部门负责人审批",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-012",
+      "scenario": "direct",
+      "question": "按员工手册，销售岗与普通非售后岗位的月通讯补贴各多少？",
+      "ground_truth": "销售岗每月 300 元，普通非销售、非售后岗位每月 100 元。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D05",
+          "locator": "第十七条",
+          "excerpt": "- 通讯补贴：每月 100 元，销售与售后岗位每月 300 元",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "销售每月300元",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "非销售非售后每月100元",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-013",
+      "scenario": "direct",
+      "question": "合同无特别约定，整机质保如何起算，凭证可顺延多久？",
+      "ground_truth": "铭牌出厂日起 24 个月。有有效购买凭证可按购买日期起算，最长顺延 3 个月。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D06",
+          "locator": "p1 第二条一至二",
+          "excerpt": "p1 一、GTE-3000、GTE-3000S、GTE-3000Pro 整机质量保证期为自出厂 之日起 24 个月。质保期以设备铭牌标注的出厂日期为准。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D06",
+          "locator": "p1 凭证",
+          "excerpt": "p1 二、客户能提供有效购买凭证的，可按购买日期起算，最长顺延 3 个 月。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "铭牌出厂日起24个月",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "有效凭证可按购买日起算",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "最长顺延3个月",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-014",
+      "scenario": "direct",
+      "question": "合同无特别约定，质保外寄修的运费由谁承担？",
+      "ground_truth": "客户承担寄出，公司承担寄回。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D06",
+          "locator": "p2 第五条三",
+          "excerpt": "p2 三、寄修服务：我方收到设备起 5 个工作日内完成检测与维修并寄 回。质保期内往返运费由公司承担；质保期外，客户承担寄出运费，",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D06",
+          "locator": "p2 运费续行",
+          "excerpt": "p2 公司承担寄回运费。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "客户承担寄出",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "公司承担寄回",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-015",
+      "scenario": "direct",
+      "question": "升级前要导出多久的日志，用于什么？",
+      "ground_truth": "最近 7 天，便于升级后对比。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D07",
+          "locator": "第四部分第 2 项",
+          "excerpt": "2. 在【系统维护】→【日志下载】导出最近 7 天日志，便于升级后对比",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "最近7天日志",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "供升级后对比",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-016",
+      "scenario": "direct",
+      "question": "按备件说明，紧急发货有什么资格、时间与费用条件？",
+      "ground_truth": "签年度服务协议可申请。当日 15:00 前下单可当日发出，加收 15% 加急费。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D08",
+          "locator": "第三部分紧急备件",
+          "excerpt": "紧急备件：签订年度服务协议的客户可申请紧急发货，当日 15:00 前下单的当日发出，加收 15% 加急费。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "签年度服务协议",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "当日15点前下单当日发出",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "加收15%",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-017",
+      "scenario": "direct",
+      "question": "按 FAQ，意向客户能试用多久，结束后如何处理？",
+      "ground_truth": "可申请 30 天，销售经理审批。结束后 7 日内返还或转采购。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D09",
+          "locator": "FAQ Q3",
+          "excerpt": "支持。意向客户可申请 30 天试用，需提交试用申请单并由销售经理审批。试用期内设备所有权归公司，试用结束后 7 日内返还或转为采购。试用设备的运费由客户承担，采购转化后运费可在货款中抵扣。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "可申请30天",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "结束后7日内返还或转采购",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "销售经理审批",
+          "required": false,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-018",
+      "scenario": "direct",
+      "question": "紧急出差先行出发后多久必须补交申请？",
+      "ground_truth": "出发后 1 个工作日内补交。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D10",
+          "locator": "第三条",
+          "excerpt": "第三条 出差前须在 OA 系统提交出差申请，注明出差事由、目的地、起止日期、同行人员、预计费用。审批通过后方可订票。紧急出差可先行前往，但须在出发后 1 个工作日内补交申请。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "出发后1个工作日内",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "travel"
+    },
+    {
+      "case_id": "QG-019",
+      "scenario": "direct",
+      "question": "按差旅制度，预借款上限和核销时限是什么？",
+      "ground_truth": "不超过预计费用的 80%，出差结束后 10 个工作日内核销。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D10",
+          "locator": "第十二条",
+          "excerpt": "第十二条 借款管理：单笔预借款不超过预计费用的 80%，出差结束后 10 个工作日内核销。前次借款未核销的，不得再次借款。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "单笔不超过预计费用80%",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "结束后10个工作日内核销",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "travel"
+    },
+    {
+      "case_id": "QG-020",
+      "scenario": "direct",
+      "question": "企业微信与门禁考勤不一致时，以谁为准？",
+      "ground_truth": "以企业微信记录为准，门禁记录用于异常核查。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D11",
+          "locator": "第一条",
+          "excerpt": "第一条 全体员工均须参加考勤。考勤方式为企业微信定位打卡与门禁刷卡双记录，以企业微信记录为准，门禁记录用于异常核查。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "企业微信为准",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "门禁仅核查异常",
+          "required": false,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-021",
+      "scenario": "multi_hop",
+      "question": "某网关型号表标称 4GB 内存、16GB 存储。若配置 5200 点，会对应哪个超限代码？",
+      "ground_truth": "先识别为 GTE-3000S，再查上限 5000 点。5200 超限，对应 ERR-5022。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§1 型号表",
+          "excerpt": "| GTE-3000S | 四核 1.2GHz | 4GB | 16GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |",
+          "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D02",
+          "locator": "故障代码 A13、E13",
+          "excerpt": "故障代码13 ERR-5022 点位数量超出型号上限 警告 配置点位数超过当前型号上限 删减点位或升级到更高型号，GTE-3000 上限 2000、GTE-3000S 为 5000、GTE-3000Pro 为 20000 部分",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "由内存和存储确定GTE-3000S",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "比较5200与上限5000确认超限",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "对应ERR-5022",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-022",
+      "scenario": "multi_hop",
+      "question": "一台型号表中典型功耗为 15.8 W 的网关，断网缓存多少条，写满对应哪个代码？",
+      "ground_truth": "型号为 GTE-3000Pro，缓存 500 万条。达到上限触发 ERR-6012。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§1 型号表",
+          "excerpt": "| GTE-3000Pro | 八核 1.8GHz | 8GB | 64GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 5G + Wi-Fi 6 | 15.8W |",
+          "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D01",
+          "locator": "§5 缓存",
+          "excerpt": "断网时数据进入本地缓存，GTE-3000 缓存容量为 10 万条，GTE-3000S 为 50 万条，GTE-3000Pro 为 500 万条。网络恢复后按时间顺序补传，补传速率默认限制为 200 条/秒，避免瞬间冲垮上层系统。缓存写满后按先进先出丢弃最旧的数据。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D02",
+          "locator": "故障代码第16行",
+          "excerpt": "故障代码16 ERR-6012 本地缓存写满 警告 断网期间缓存条数达到型号上限 尽快恢复网络，缓存写满后按先进先出丢弃最旧数据 否",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E3",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "由功耗识别Pro",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "匹配500万条",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "断网写满对应ERR-6012",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2",
+            "E3"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-023",
+      "scenario": "multi_hop",
+      "question": "现场长期 65 ℃，能否只凭产品工作温度范围判定满足安装要求？",
+      "ground_truth": "不能。65 ℃ 在手册 −20 至 70 ℃ 内，但超过指导书长期不超过 60 ℃ 的选址条件。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§2 工作温度",
+          "excerpt": "| 工作温度 | -20℃ ~ +70℃ |",
+          "header": "| 项目 | 指标 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D03",
+          "locator": "§1 作业前确认",
+          "excerpt": "现场作业前须完成三项确认：一是确认安装位置的环境温度长期不超过 60℃，且远离变频器、大功率接触器等强干扰源；二是确认现场供电为 DC 9V 至 36V，并预留独立空开；三是确认网络条件，有线接入需提前布好网线，4G/5G 接入需确认现场信号强度不低于 -95dBm。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "长期65℃在工作范围内",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "超过长期选址60℃上限",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "不能仅据工作温度判定合格",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-024",
+      "scenario": "multi_hop",
+      "question": "端子实测 20 V，是否既符合输入范围也通过现场供电验收？",
+      "ground_truth": "20 V 在 DC 9–36 V 范围内，但验收要求端子 22–26 V，不能通过该项验收。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§2 输入电压",
+          "excerpt": "| 输入电压 | DC 9V ~ 36V，标配 24V 电源适配器 |",
+          "header": "| 项目 | 指标 |",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D03",
+          "locator": "验收表·供电",
+          "excerpt": "供电电压 端子处实测 22V 至 26V 万用表测量",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "输入20 V在9至36 V范围",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "低于验收下限22 V",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "输入合规但验收失败",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-025",
+      "scenario": "multi_hop",
+      "question": "若出现 ERR-3011，排查到最后一项时，应核对总线哪两处及什么阻值？",
+      "ground_truth": "故障表最后一项是终端电阻缺失。按安装指导核对 RS485 总线两端，各启用 120 Ω。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "故障代码 E7",
+          "excerpt": "故障代码7 ERR-3011 RS485 通信超时 警告 同一从站连续 5 个采集周期无响应 按 A/B 接反、串口参数不一致、从站地址错误、终端电阻缺失的顺序排查 部分",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D03",
+          "locator": "§2 步骤4",
+          "excerpt": "4. 接入 RS485：A 接 A、B 接 B，总线两端启用 120Ω 终端电阻，屏蔽层单端接地。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "最后核对终端电阻缺失",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "总线两端各120 Ω",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-026",
+      "scenario": "multi_hop",
+      "question": "跨大版本后出现 ERR-5021，从 2.x 恢复后应沿什么路径升级至 3.0.0？",
+      "ground_truth": "故障表提示协议栈不兼容，先回退。版本说明要求先经 2.9.20 过渡，再到 3.0.0。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "故障代码第12行",
+          "excerpt": "故障代码12 ERR-5021 点位配置与协议栈不兼容 严重 加载点位配置时字段解析失败 多见于跨大版本升级固件之后，回退固件后按过渡版本重新升级 是",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D07",
+          "locator": "第一部分跨版本",
+          "excerpt": "主版本号不同的固件不能直接升级，例如 2.x 升 3.x 必须先升到 2.9.20 过渡版本，再升 3.0.0，跳版升级会导致配置文件无法解析，设备启动后点位全部丢失。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "先回退不兼容固件",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "从2.x先到2.9.20再到3.0.0",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-027",
+      "scenario": "multi_hop",
+      "question": "按 FAQ，GTE-3000S 标配几个串口端子？按 5 针备件换新，每个及全部含税参考价各多少？",
+      "ground_truth": "包装内有 4 个串口端子，每个参考价 18 元，合计 72 元含税。实际以下单当日价格为准。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D09",
+          "locator": "FAQ Q2",
+          "excerpt": "标准包装内含：网关主机 1 台、24V/2A 电源适配器 1 个、DIN 导轨卡扣 1 套、3 针电源端子 1 个、串口端子 2 个（GTE-3000S 与 GTE-3000Pro 为 4 个）、快速入门指南 1 份、合格证 1 张。天线为选配件，4G/5G 型号默认随机附送吸盘天线 1 根。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D08",
+          "locator": "第二部分串口端子",
+          "excerpt": "串口端子（5 针）                    18",
+          "header": "常备备件及参考价格（含税，单位：元）：",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D08",
+          "locator": "价格说明",
+          "excerpt": "备件价格每半年调整一次，以下单当日官网公布价格为准。批量采购 20 件以上可申请折扣，由销售经理提交审批。",
+          "evidence_id": "E3",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "标准包装4个串口端子",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "每个含税18元",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "四乘十八得72元",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P4",
+          "criterion": "实际以下单日官网为准",
+          "required": false,
+          "evidence_ids": [
+            "E3"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-028",
+      "scenario": "multi_hop",
+      "question": "无另约时，标准包装中的 24V/2A 适配器保修多久，另购一个含税参考价多少？",
+      "ground_truth": "确认包装为该适配器。配件保修 12 个月，目录含税参考价 120 元，实际价以下单日为准。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D09",
+          "locator": "FAQ Q2",
+          "excerpt": "标准包装内含：网关主机 1 台、24V/2A 电源适配器 1 个、DIN 导轨卡扣 1 套、3 针电源端子 1 个、串口端子 2 个（GTE-3000S 与 GTE-3000Pro 为 4 个）、快速入门指南 1 份、合格证 1 张。天线为选配件，4G/5G 型号默认随机附送吸盘天线 1 根。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D06",
+          "locator": "p1 第二条三",
+          "excerpt": "p1 三、电源适配器、天线、端子、导轨卡扣等配件的保修期为 12 个月。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D08",
+          "locator": "第二部分适配器",
+          "excerpt": "24V/2A 工业电源适配器              120",
+          "header": "常备备件及参考价格（含税，单位：元）：",
+          "evidence_id": "E3",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D08",
+          "locator": "价格说明",
+          "excerpt": "备件价格每半年调整一次，以下单当日官网公布价格为准。批量采购 20 件以上可申请折扣，由销售经理提交审批。",
+          "evidence_id": "E4",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "包装含24V 2A适配器",
+          "required": false,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "配件保修12个月",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "另购含税参考价120元",
+          "required": true,
+          "evidence_ids": [
+            "E3"
+          ]
+        },
+        {
+          "point_id": "P4",
+          "criterion": "实际以下单日价格为准",
+          "required": false,
+          "evidence_ids": [
+            "E4"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-029",
+      "scenario": "multi_hop",
+      "question": "按公司制度，在客户现场连续满 5 个工作日，出勤谁确认，驻场日补贴是多少？",
+      "ground_truth": "项目经理在周报统一确认。差旅制度衔接员工手册，满 5 个工作日按每日 150 元。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D11",
+          "locator": "第六条",
+          "excerpt": "第六条 外出与出差期间无法打卡的，在 OA 提交外勤或出差申请，审批通过后系统自动免打卡。客户现场驻场的，由项目经理在周报中统一确认出勤。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D10",
+          "locator": "第七条",
+          "excerpt": "出差当日往返不足 8 小时的不发放补贴；客户或合作方已安排餐食的，当餐补贴不予发放。客户现场连续驻场满 5 个工作日的，另按员工手册第十七条发放驻场补贴。",
+          "evidence_id": "E2",
+          "chunk_ids": null,
+          "role": "cross_reference_note"
+        },
+        {
+          "source_id": "D05",
+          "locator": "第十七条",
+          "excerpt": "- 现场驻场补贴：客户现场连续驻场满 5 个工作日的，每日 150 元",
+          "evidence_id": "E3",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [
+        "2026-12-28 PO 单库对齐：归入 people 库，E1(D11)+E3(D05) 完整覆盖 P1-P3；E2(D10) 保留为跨库交叉参考线索，不作为 people 库检索必填参考块。"
+      ],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "项目经理在周报确认出勤",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "连续满5个工作日享受驻场补贴",
+          "required": true,
+          "evidence_ids": [
+            "E3"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "每日150元",
+          "required": true,
+          "evidence_ids": [
+            "E3"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-030",
+      "scenario": "multi_hop",
+      "question": "按制度，已获弹性工时批准的研发人员 9:45 到岗并工作满 8 小时，如何判定？仍须遵守什么时段？",
+      "ground_truth": "9:45 在 8:30–10:00 内，满 8 小时不单计迟到。10:00–16:00 是核心时段，不得无故缺勤。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D05",
+          "locator": "第十二条",
+          "excerpt": "第十二条 弹性工作：研发、设计、产品岗位可申请弹性上下班，上班时间在 8:30 至 10:00 之间自行选择，当日工作满 8 小时即可。核心工作时间为 10:00 至 16:00，此时段内不得擅自离岗。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D11",
+          "locator": "第七条",
+          "excerpt": "第七条 弹性工作岗位按员工手册第十二条执行，打卡记录仅统计当日工时是否满 8 小时，不单独计迟到。核心时段 10:00 至 16:00 无故缺勤的，按早退或旷工处理。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "到岗时间在弹性区间",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "满8小时不单计迟到",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "核心时段10至16点不得无故缺勤",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-031",
+      "scenario": "multi_hop",
+      "question": "某员工累计工龄 12 年、本公司司龄 2 年，当年尚未休假。按资料可合用多少天年假？",
+      "ground_truth": "法定年休假 10 天，额外福利年假 2 天，合计 12 天。福利年假当年有效。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D11",
+          "locator": "第八条",
+          "excerpt": "员工累计工作满 1 年不满 10 年的，年休假 5 天；满 10 年不满 20 年的，年休假 10 天；满 20 年的，年休假 15 天。累计工作年限包含在其他单位的工作年限，以社保缴纳记录或离职证明为准。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D11",
+          "locator": "第九条",
+          "excerpt": "在本公司司龄满 1 年的，额外增加福利年假 2 天；司龄满 3 年增加 4 天；司龄满 5 年增加 6 天。福利年假与法定年休假合并使用，当年有效，不跨年结转，也不折算工资。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "工龄12年对应10天",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "司龄2年另加2天",
+          "required": true,
+          "evidence_ids": [
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "合计12天",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P4",
+          "criterion": "福利假当年有效",
+          "required": false,
+          "evidence_ids": [
+            "E2"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-032",
+      "scenario": "multi_hop",
+      "question": "普通员工在深圳住一晚 620 元且未事先申请超标，按制度可报多少，自付多少？",
+      "ground_truth": "深圳属一类城市，普通员工上限 500 元。事后补报按上限，报销 500 元，自付 120 元。",
+      "expect_refusal": false,
+      "history": [],
+      "referent": null,
+      "source_refs": [
+        {
+          "source_id": "D10",
+          "locator": "第六条一类城市行",
+          "excerpt": "一类城市（北上广深） 500 元 700 元 1000 元",
+          "header": "城市类别 普通员工 经理/主管 总监及以上",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D10",
+          "locator": "第六条超标规则",
+          "excerpt": "超标准住宿需事前申请并说明原因，事后补报的一律按标准上限报销，差额自理。两名同性别员工同行的，鼓励合住标准间，节省部分按每人每晚 50 元给予补贴。",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D10",
+          "locator": "第六条标题",
+          "excerpt": "第六条 住宿标准（每人每晚，含税）：",
+          "evidence_id": "E3",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "深圳一类城市普通员工上限500元",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E3"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "未事先申请仅报500元",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2",
+            "E3"
+          ]
+        },
+        {
+          "point_id": "P3",
+          "criterion": "实际620减500自付120元",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2",
+            "E3"
+          ]
+        }
+      ],
+      "reasoning_steps": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "requires_multi_turn": false,
+      "kb": "travel"
+    },
+    {
+      "case_id": "QG-033",
+      "scenario": "refusal",
+      "question": "GTE-3000Pro 在海拔 4700 米运行时厂商保证的精确吞吐量是多少？",
+      "ground_truth": "缺少指定海拔的吞吐量保证值，不能用点位数推算。需提供对应工况测试报告。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "海拔4700米吞吐量",
+        "start_source": "D01",
+        "status": "pending",
+        "search_terms": [
+          "4700米",
+          "海拔",
+          "吞吐量"
+        ],
+        "local_hits": {
+          "D01": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D02": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D03": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D04": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D05": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D06": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D07": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D08": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D09": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D10": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          },
+          "D11": {
+            "4700米": 0,
+            "海拔": 0,
+            "吞吐量": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D01",
+          "excerpt": "| 工作温度 | -20℃ ~ +70℃ |"
+        },
+        "missing": "缺少指定海拔吞吐量保障数据",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少指定海拔吞吐量保障数据",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-034",
+      "scenario": "refusal",
+      "question": "ERR-1001 在上个自然月全国实际发生了多少次？",
+      "ground_truth": "速查表只给故障定义，缺少统计周期内全国事件记录，无法给出次数。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "全国月度故障次数",
+        "start_source": "D02",
+        "status": "pending",
+        "search_terms": [
+          "ERR-1001",
+          "全国",
+          "次数"
+        ],
+        "local_hits": {
+          "D01": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D02": {
+            "ERR-1001": 1,
+            "全国": 0,
+            "次数": 0
+          },
+          "D03": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D04": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D05": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D06": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D07": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D08": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D09": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D10": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          },
+          "D11": {
+            "ERR-1001": 0,
+            "全国": 0,
+            "次数": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D02",
+          "excerpt": "故障代码2 ERR-1001 输入电压过低 严重 输入电压持续低于 9V 超过 3 秒 测量端子实测电压，检查上级空开与线路压降，必要时更换电源适配器 是"
+        },
+        "missing": "缺少全国上月故障事件统计",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少全国上月故障事件统计",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-035",
+      "scenario": "refusal",
+      "question": "这台未提供序列号的网关上次季度维护是哪一天？",
+      "ground_truth": "只有维护规范，没有设备标识及工单，无法确定日期。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "设备维护工单日期",
+        "start_source": "D03",
+        "status": "pending",
+        "search_terms": [
+          "季度维护",
+          "工单",
+          "保养日期"
+        ],
+        "local_hits": {
+          "D01": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D02": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D03": {
+            "季度维护": 1,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D04": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D05": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D06": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D07": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D08": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D09": {
+            "季度维护": 0,
+            "工单": 1,
+            "保养日期": 0
+          },
+          "D10": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          },
+          "D11": {
+            "季度维护": 0,
+            "工单": 0,
+            "保养日期": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D03",
+          "excerpt": "季度维护：清理设备表面与散热片积灰、复紧电源与串口端子、核对系统时间偏差是否超过 1 分钟、导出一次完整配置文件备份。"
+        },
+        "missing": "缺少具体设备标识及维护记录",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少具体设备标识及维护记录",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-036",
+      "scenario": "refusal",
+      "question": "公司下一季度确定采购哪一品牌的终端软件？",
+      "ground_truth": "规范不能证明未来采购决定，缺审批结果和采购清单。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "下季度采购品牌",
+        "start_source": "D04",
+        "status": "pending",
+        "search_terms": [
+          "采购",
+          "终端软件",
+          "品牌"
+        ],
+        "local_hits": {
+          "D01": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D02": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D03": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D04": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D05": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D06": {
+            "采购": 4,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D07": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D08": {
+            "采购": 5,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D09": {
+            "采购": 3,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D10": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          },
+          "D11": {
+            "采购": 0,
+            "终端软件": 0,
+            "品牌": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D04",
+          "excerpt": "第十一条 办公终端必须安装公司统一的终端管理软件与杀毒软件，禁止卸载或停用。系统补丁在发布后 30 日内完成安装，高危漏洞补丁在 7 日内完成。"
+        },
+        "missing": "缺少下季度采购审批或清单",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少下季度采购审批或清单",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-037",
+      "scenario": "refusal",
+      "question": "公司下一次年度体检确定在哪一家具体医院举办？",
+      "ground_truth": "手册说明福利，未提供该次活动通知或医院安排。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "年度体检定点医院",
+        "start_source": "D05",
+        "status": "pending",
+        "search_terms": [
+          "年度体检",
+          "医院",
+          "体检机构"
+        ],
+        "local_hits": {
+          "D01": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D02": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D03": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D04": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D05": {
+            "年度体检": 1,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D06": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D07": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D08": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D09": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D10": {
+            "年度体检": 0,
+            "医院": 0,
+            "体检机构": 0
+          },
+          "D11": {
+            "年度体检": 0,
+            "医院": 1,
+            "体检机构": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D05",
+          "excerpt": "第十八条 年度福利包括：年度体检一次、生日礼金 500 元、结婚贺金 1000 元、生育贺金 1000 元、春节与中秋节日礼品。工龄满 3 年的员工，年度体检升级为深度套餐。"
+        },
+        "missing": "缺少本次体检医院安排",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少本次体检医院安排",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-038",
+      "scenario": "refusal",
+      "question": "合同没有给出，能确认某客户单独约定的延保截止日期吗？",
+      "ground_truth": "通用条款不能确定特约期限，需核对客户合同或补充协议。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "特约延保截止日期",
+        "start_source": "D06",
+        "status": "pending",
+        "search_terms": [
+          "延保",
+          "截止日期",
+          "特约"
+        ],
+        "local_hits": {
+          "D01": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D02": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D03": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D04": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D05": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D06": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D07": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D08": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D09": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D10": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          },
+          "D11": {
+            "延保": 0,
+            "截止日期": 0,
+            "特约": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D06",
+          "excerpt": "p1 网关及其配件。销售合同中另有约定的，以合同约定为准；合同未约"
+        },
+        "missing": "缺少客户合同或特约延保条款",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少客户合同或特约延保条款",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-039",
+      "scenario": "refusal",
+      "question": "固件 6.8.99 正式版已确定的发布时间是哪天？",
+      "ground_truth": "资料未给该版本的正式发布计划，不能按旧版本日期推算。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "6.8.99",
+        "start_source": "D07",
+        "status": "pending",
+        "search_terms": [
+          "6.8.99",
+          "发布计划",
+          "正式版"
+        ],
+        "local_hits": {
+          "D01": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D02": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D03": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D04": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D05": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D06": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D07": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D08": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D09": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D10": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          },
+          "D11": {
+            "6.8.99": 0,
+            "发布计划": 0,
+            "正式版": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D07",
+          "excerpt": "主版本号不同的固件不能直接升级，例如 2.x 升 3.x 必须先升到 2.9.20 过渡版本，再升 3.0.0，跳版升级会导致配置文件无法解析，设备启动后点位全部丢失。"
+        },
+        "missing": "缺少6.8.99正式发布计划",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少6.8.99正式发布计划",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-040",
+      "scenario": "refusal",
+      "question": "今天仓库实际有多少块可立即发出的 GTE-3000S 主板？",
+      "ground_truth": "目录和供货周期不能证明实时库存，需要库存系统当日记录。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "主板实时库存数量",
+        "start_source": "D08",
+        "status": "pending",
+        "search_terms": [
+          "主板",
+          "库存",
+          "现货"
+        ],
+        "local_hits": {
+          "D01": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          },
+          "D02": {
+            "主板": 2,
+            "库存": 0,
+            "现货": 0
+          },
+          "D03": {
+            "主板": 2,
+            "库存": 0,
+            "现货": 0
+          },
+          "D04": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          },
+          "D05": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          },
+          "D06": {
+            "主板": 1,
+            "库存": 1,
+            "现货": 0
+          },
+          "D07": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          },
+          "D08": {
+            "主板": 7,
+            "库存": 2,
+            "现货": 0
+          },
+          "D09": {
+            "主板": 0,
+            "库存": 1,
+            "现货": 1
+          },
+          "D10": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          },
+          "D11": {
+            "主板": 0,
+            "库存": 0,
+            "现货": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D08",
+          "excerpt": "GTE-3000S 主板                   1860"
+        },
+        "missing": "缺少当日可用库存记录",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少当日可用库存记录",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-041",
+      "scenario": "refusal",
+      "question": "一次订购 150 台定制网关，能保证在哪一天精确送达吗？",
+      "ground_truth": "超过 100 台需另行确认，缺少订单排期和物流信息，不能承诺日期。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "150台确切到货日",
+        "start_source": "D09",
+        "status": "pending",
+        "search_terms": [
+          "150台",
+          "交货周期",
+          "到货"
+        ],
+        "local_hits": {
+          "D01": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D02": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D03": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D04": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D05": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D06": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D07": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D08": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 4
+          },
+          "D09": {
+            "150台": 0,
+            "交货周期": 2,
+            "到货": 1
+          },
+          "D10": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          },
+          "D11": {
+            "150台": 0,
+            "交货周期": 0,
+            "到货": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D09",
+          "excerpt": "常规型号现货库存充足时，付款后 3 个工作日内发货。GTE-3000Pro 及定制配置为订单式生产，交货周期为 15 个工作日。批量订单超过 100 台的，交货周期另行确认。"
+        },
+        "missing": "超过100台须另行确认且缺排期物流",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出超过100台须另行确认且缺排期物流",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-042",
+      "scenario": "refusal",
+      "question": "仅凭差旅制度，能查到我上周那笔报销的实际银行到账时间吗？",
+      "ground_truth": "制度只有付款安排，缺少具体单据审核与银行流水，不能确定。",
+      "expect_refusal": true,
+      "history": [],
+      "referent": null,
+      "source_refs": [],
+      "negative_check": {
+        "scope": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11"
+        ],
+        "topic": "个人实际到账时刻",
+        "start_source": "D10",
+        "status": "pending",
+        "search_terms": [
+          "到账",
+          "银行",
+          "付款日"
+        ],
+        "local_hits": {
+          "D01": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D02": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D03": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D04": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D05": {
+            "到账": 0,
+            "银行": 2,
+            "付款日": 0
+          },
+          "D06": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D07": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D08": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D09": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          },
+          "D10": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 1
+          },
+          "D11": {
+            "到账": 0,
+            "银行": 0,
+            "付款日": 0
+          }
+        },
+        "nearby_clause": {
+          "source_id": "D10",
+          "excerpt": "第十一条 付款周期：每月 10 日、25 日为固定付款日。报销单在付款日前 3 个工作日完成财务审核的，纳入本期付款，否则顺延至下一期。"
+        },
+        "missing": "缺少该笔单据及银行到账记录",
+        "checked_at": null,
+        "reviewer": null,
+        "conclusion": null
+      },
+      "index_version": null,
+      "reference_chunk_ids": [],
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "明确指出缺少该笔单据及银行到账记录",
+          "required": true,
+          "evidence_ids": []
+        },
+        {
+          "point_id": "P2",
+          "criterion": "不编造所求事实",
+          "required": true,
+          "evidence_ids": []
+        }
+      ],
+      "requires_multi_turn": false,
+      "kb": "travel"
+    },
+    {
+      "case_id": "QG-043",
+      "scenario": "coreference",
+      "question": "它最多能配多少个采集点？",
+      "ground_truth": "GTE-3000Pro 上限为 20000 点。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我问的是 GTE-3000Pro。"
+        },
+        {
+          "role": "assistant",
+          "content": "好的，我们讨论这款网关。"
+        }
+      ],
+      "referent": "GTE-3000Pro",
+      "source_refs": [
+        {
+          "source_id": "D01",
+          "locator": "§4 点位上限",
+          "excerpt": "一台 GTE-3000 最多可配置 2000 个采集点位，GTE-3000S 为 5000 个，GTE-3000Pro 为 20000 个。超出点位上限后新增点位会被拒绝，Web 配置页提示\"点位数量超出当前型号上限\"。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "Pro上限20000点",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-044",
+      "scenario": "coreference",
+      "question": "这个告警的触发条件是什么？",
+      "ground_truth": "ERR-3012 的条件为 10 分钟内 CRC 校验失败率超过 5%。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我刚看到 ERR-3012。"
+        },
+        {
+          "role": "assistant",
+          "content": "已记下这个告警。"
+        }
+      ],
+      "referent": "ERR-3012",
+      "source_refs": [
+        {
+          "source_id": "D02",
+          "locator": "故障代码 A8、D8",
+          "excerpt": "故障代码8 ERR-3012 RS485 校验错误率过高 警告 10 分钟内 CRC 校验失败率超过 5% 检查 PE 是否接地、屏蔽层是否单端接地、总线长度是否超过 1200 米 部分",
+          "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "contrast_test": {
+        "without_history": "应询问具体对象",
+        "replace_first_user": "我刚看到 ERR-1001。",
+        "expected": "输入电压持续低于 9 V 超过 3 秒。",
+        "counts_toward_dataset": false
+      },
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "统计窗口10分钟",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "CRC失败率严格超过5%",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-045",
+      "scenario": "coreference",
+      "question": "这项测试要观察多久，什么结果算合格？",
+      "ground_truth": "观察 10 分钟，各从站超时率低于 1%。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我想核对验收表的串口通信项。"
+        },
+        {
+          "role": "assistant",
+          "content": "我们来看串口通信。"
+        }
+      ],
+      "referent": "串口通信验收",
+      "source_refs": [
+        {
+          "source_id": "D03",
+          "locator": "验收表·串口通信",
+          "excerpt": "串口通信 各从站超时率低于 1% 通信质量面板观察 10 分钟",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "观察10分钟",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "各从站超时率均低于1%",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-046",
+      "scenario": "coreference",
+      "question": "它能不能访问公司内部系统？",
+      "ground_truth": "访客 Wi-Fi 仅可访问互联网，不能访问任何内部系统。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我说的是访客 Wi-Fi，不是办公网。"
+        },
+        {
+          "role": "assistant",
+          "content": "已切换到访客网络的话题。"
+        }
+      ],
+      "referent": "访客 Wi-Fi",
+      "source_refs": [
+        {
+          "source_id": "D04",
+          "locator": "第十五条",
+          "excerpt": "第十五条 办公网、生产网、访客网物理或逻辑隔离。访客 Wi-Fi 仅提供互联网访问，不能访问任何内部系统。生产网设备不得直接接入互联网，需要外网访问时经堡垒机或工业防火墙代理。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "访客网络不能访问内部系统",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-047",
+      "scenario": "coreference",
+      "question": "这款备件正常付款后多久发货？",
+      "ground_truth": "常备备件付款后 2 个工作日内发货。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我准备订购常备的 DIN 导轨卡扣。"
+        },
+        {
+          "role": "assistant",
+          "content": "已了解要买的备件。"
+        }
+      ],
+      "referent": "常备 DIN 导轨卡扣",
+      "source_refs": [
+        {
+          "source_id": "D08",
+          "locator": "第三部分常备件",
+          "excerpt": "常备备件：付款后 2 个工作日内发货。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "contrast_test": {
+        "without_history": "应询问具体对象",
+        "replace_first_user": "我想订购非常备的停产型号主板。",
+        "expected": "须评估库存与生产计划，一般 20 个工作日内交付，不能据此承诺发货日。",
+        "counts_toward_dataset": false
+      },
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "常备件付款后2个工作日内发货",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-048",
+      "scenario": "coreference",
+      "question": "这个按钮什么时候才可点击？",
+      "ground_truth": "系统确认签名和型号匹配，校验通过后才可点击。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我在固件升级页看到了“开始升级”。"
+        },
+        {
+          "role": "assistant",
+          "content": "我们看看该按钮的状态。"
+        }
+      ],
+      "referent": "开始升级按钮",
+      "source_refs": [
+        {
+          "source_id": "D07",
+          "locator": "Web 升级步骤4",
+          "excerpt": "4. 系统自动校验签名和型号匹配，校验通过后\"开始升级\"按钮变为可点击",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "签名校验通过",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "型号匹配后方可点击",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "it"
+    },
+    {
+      "case_id": "QG-049",
+      "scenario": "coreference",
+      "question": "它最少可以按多长时间为单位使用？",
+      "ground_truth": "调休的最小单位是 0.5 天。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "我们刚才讨论的是加班后的调休。"
+        },
+        {
+          "role": "assistant",
+          "content": "好的，继续讨论调休。"
+        }
+      ],
+      "referent": "调休",
+      "source_refs": [
+        {
+          "source_id": "D11",
+          "locator": "第二十三条",
+          "excerpt": "第二十三条 调休须在加班之日起 3 个月内使用，逾期作废。调休以 0.5 天为最小单位。",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "调休最小单位0.5天",
+          "required": true,
+          "evidence_ids": [
+            "E1"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "people"
+    },
+    {
+      "case_id": "QG-050",
+      "scenario": "coreference",
+      "question": "这个岗位在二类城市每晚住宿上限是多少？",
+      "ground_truth": "经理或主管每人每晚含税 550 元。",
+      "expect_refusal": false,
+      "history": [
+        {
+          "role": "user",
+          "content": "出差人是经理，地点属于二类城市。"
+        },
+        {
+          "role": "assistant",
+          "content": "按经理职级查住宿标准。"
+        }
+      ],
+      "referent": "经理岗位",
+      "source_refs": [
+        {
+          "source_id": "D10",
+          "locator": "第六条二类城市行",
+          "excerpt": "二类城市（省会及计划单列市） 400 元 550 元 800 元",
+          "header": "城市类别 普通员工 经理/主管 总监及以上",
+          "evidence_id": "E1",
+          "chunk_ids": null
+        },
+        {
+          "source_id": "D10",
+          "locator": "第六条标题",
+          "excerpt": "第六条 住宿标准（每人每晚，含税）：",
+          "evidence_id": "E2",
+          "chunk_ids": null
+        }
+      ],
+      "negative_check": null,
+      "index_version": null,
+      "reference_chunk_ids": null,
+      "review_status": "pending",
+      "review_notes": [],
+      "required_points": [
+        {
+          "point_id": "P1",
+          "criterion": "经理在二类城市每人每晚550元",
+          "required": true,
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "point_id": "P2",
+          "criterion": "标准含税",
+          "required": false,
+          "evidence_ids": [
+            "E2"
+          ]
+        }
+      ],
+      "requires_multi_turn": true,
+      "kb": "travel"
+    }
+  ],
+  "kb_aligned_at": "2026-12-28"
+}
