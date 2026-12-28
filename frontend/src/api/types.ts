@@ -1,0 +1,69 @@
+import type { BatchMeta, EvaluationBatch } from '@/domain/types'
+
+export interface QualityApi {
+  listBatches(): Promise<BatchMeta[]>
+  getBatch(batchId: string): Promise<EvaluationBatch>
+}
+
+export interface RawCase {
+  case_id: string
+  index_version: string
+  scenario: string
+  question: string
+  ground_truth: string
+  reference_chunk_ids: string[]
+}
+
+export interface RawResponse {
+  case_id: string
+  request_id: string
+  index_version: string
+  ranking_stage: string
+  ranked_chunk_ids: string[] | null
+  generation_context: string[] | null
+  answer: string
+  status: 'answered' | 'refused' | 'error' | 'unsupported_multi_turn'
+  citations: string[]
+  latency_ms?: number | null
+}
+
+export interface RawExpected {
+  case_id: string
+  k: number
+  recall: number | null
+  precision: number | null
+  faithfulness: number | null
+  relevancy: number | null
+  judge_status: 'not_run' | 'completed' | 'failed' | string
+}
+
+export interface RawChunkSet {
+  index_version: string
+  source: string
+  parent_id?: string
+  children: Array<{ id: string; text: string }>
+}
+
+export interface RawCaseBundle {
+  case: RawCase
+  response: RawResponse
+  expected?: RawExpected | null
+}
+
+export interface RawBatchMeta {
+  batch_id: string
+  title: string
+  dataset_version: string
+  index_version: string
+  k: number
+  case_count: number
+  created_at: string
+  description?: string
+}
+
+export interface RawBatchPayload extends RawBatchMeta {
+  cases: RawCaseBundle[]
+  chunks: RawChunkSet
+  source_text?: string | null
+  source_file?: string | null
+}
