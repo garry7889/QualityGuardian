@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+tortoise-orm[asyncmy]>=0.25,<0.26
+asyncmy>=0.2.10,<0.3
+httpx>=0.28,<0.29
+python-dotenv>=1,<2
+pydantic>=2.10,<3
+cryptography>=44
+pytest>=8,<10
+pytest-asyncio>=1,<2

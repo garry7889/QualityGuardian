@@ -1,14 +1,95 @@
-# 后端职责链
+# 质量卫士 R1 后端
 
-```text
-datasets → runner → adapters/qa 或 adapters/mock → runner
-                                                      ↓
-experiments ← storage ← evaluation/retrieval 与 evaluation/judge
+本地评测从 JSON 草稿开始。发布时固定题目、索引版本和证据，运行时按题调用模拟适配器，每次尝试独立保存请求、响应和四项评分。前端只需保存返回的运行号即可回查进度、汇总与原文。
+
+## 安装与启动
+
+以下命令在仓库根目录用 PowerShell 7 运行。实测环境为 Windows、Python 3.12.15、uv 0.13.3。首次安装需要下载依赖。完成安装后，运行 Q1 全程无需网络、模型或上游服务。
+
+```powershell
+uv venv --python 3.12 backend/.venv
+$py = '.\backend\.venv\Scripts\python.exe'
+uv pip sync --python $py backend/requirements.txt
+uv pip check --python $py
 ```
 
-- `adapters/knowledge/` 提供原文、父子块和版本给 datasets 回查。datasets 校验题目并固定评估集版本。
-- `runner/` 隔离会话、回放历史、关联请求。仅在最终结果完整后评分，失败重跑保留历史且汇总不重复。
-- `adapters/qa/` 归一化真实问答记录，`adapters/mock/` 从 examples 读模拟记录。两者遵守同一内部语义。
-- `evaluation/retrieval/` 计算检索指标。`evaluation/judge/` 判断忠实度和相关性，保留理由和证据定位。
-- `storage/` 保存配置、原始记录和评分。`experiments/` 发起单变量运行，逐指标按共同有效题比较。
-- `tests/unit/` 放独立规则测试，`tests/integration/` 放跨模块测试。先用[固定样例](../docs/development/contract.md)验证，真实服务另行配置。
+### 选择数据库
+
+- 无需配置即可使用本地 SQLite，默认文件为 `backend/guardian.sqlite3`。此模式便于前端和 QA 断网复现。
+- 组内集成使用 MySQL 8.0（实测 8.0.31）。先准备独立空库和对该库有建表、读写权限的账号。在本机复制 `backend/.env.example` 为 `backend/.env`，启用 MySQL 的 `DATABASE_URL` 并替换示例内容。密码中的特殊符号需 URL 编码。使用本地 MySQL 的 caching_sha2_password 时，可将 `MYSQL_PUBLIC_KEY` 指向已核实的服务端 **公钥** public_key.pem。不要上传配置或密钥。进程环境变量优先于文件。
+- 每次换库后先迁移。迁移按数据库类型和文件名排序执行，已记录的版本自动跳过。MySQL 的 ID 列继承表级 utf8mb4_0900_bin，SQLite 使用默认 BINARY。请在同一目录下启动单进程服务。
+
+```powershell
+$py='.\backend\.venv\Scripts\python.exe'
+& $py -m backend.storage.migrate
+if($LASTEXITCODE){throw 'migration error'}
+& $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18011
+```
+
+打开 `http://127.0.0.1:18011/docs` 可查看交互接口，离线可直接使用下方命令或 `/openapi.json`。默认允许前端来源 `http://localhost:5173`，可用 `FRONTEND_ORIGIN` 替换。此版本面向本机的脱敏测试数据，未实现平台鉴权，不对公网开放。Ctrl+C 停止服务。
+
+## 用 Q1 跑一轮
+
+在第二个 PowerShell 7 窗口进入仓库根目录。先查看 [Q1](../examples/evaluation/case.json) 和 [子块 A、B](../examples/knowledge/chunks.json)，确认类别和周期都有证据后执行。脚本只对这条已核对的样例确认多跳证据，不自动排除异常题。
+
+```powershell
+$ErrorActionPreference='Stop'
+$base = 'http://127.0.0.1:18011'
+function Send-GuardianJson($path, $json) {
+    Invoke-RestMethod -Method Post -Uri "$base$path" -ContentType 'application/json; charset=utf-8' -Body $json
+}
+$row = Get-Content -Raw -Encoding UTF8 examples/evaluation/case.json
+$draft = Send-GuardianJson '/datasets/import' "[$row]"
+$version = Send-GuardianJson "/datasets/$($draft.draft_id)/publish" '{"confirm_multi_hop":true}'
+$payload = @{dataset_version_id=$version.dataset_version_id; k=3} | ConvertTo-Json
+$run = Send-GuardianJson '/runs' $payload
+$url = "$base/runs/$($run.run_id)"
+for ($i=0; $i -lt 50; $i++) {
+    $result = Invoke-RestMethod $url
+    if ($result.status -eq 'completed') { break }
+    Start-Sleep -Milliseconds 100
+}
+if ($result.succeeded -ne 1) { throw 'Q1 未完成，请检查服务日志' }
+$result.metrics | ConvertTo-Json -Depth 5
+Invoke-RestMethod "$url/cases/Q1" | Select-Object case_id, request_id, hits, missed, judge_status
+```
+
+预期请求号为 `mock-001`，排名 B、C、B，命中 B、遗漏 A。召回率 0.5，精确率 1/3。忠实度和相关性的分值为空，状态 `not_run`。重启服务后，仍可用相同的运行号请求 `GET /runs/{run_id}?recompute=true`，只用本地版本、尝试快照及 k 复算，无需重新导入。
+
+## 前后端约定
+
+| 方法与路径 | 输入 | 返回或错误 |
+| --- | --- | --- |
+| POST /datasets/import | UTF-8 题目数组，默认使用示例分块。自带清单时传对象 `{"cases":[…],"chunks":{…}}` | draft_id、total、valid、有效题的 scenario_counts、errors、requires_review。row 从 1 起，指向原始数组元素。 |
+| POST /datasets/{draft_id}/publish | 传 `{}` 尝试发布。核查错误后可明确传 `exclude_invalid: true`。未提供要点映射的多跳题需 `confirm_multi_hop: true` | 未确认、无有效题返回 409。成功返回 dataset_version_id、count、index_version、excluded_rows。重复发布返回同一结果。 |
+| POST /runs | dataset_version_id、可选 k（1–8，默认 3）、operation_id 和 responses | 202 返回 run_id 及配置。相同操作号重复提交同一输入复用原运行，参数冲突或未发布返回 409。省略操作号会生成新号。 |
+| GET /runs/{run_id} | 可选 recompute=true | status、total、processed、succeeded、failed、pending、skipped、refused、metrics 和 cases。按题计数，refused 属于成功子集。completed 表示已结束，仍需检查 failed。 |
+| GET /runs/{run_id}/cases/{case_id} | 按原题号区分大小写 | 题目和标答、attempt_id、request_id、request、response、scores、error、hits、missed 和 evidence。未知资源返回 404。 |
+
+### 导入和模拟响应
+
+- 题目结构参见 Q1。case_id 在版本内唯一。scenario 取 single_hop、multi_hop、refusal（明确预期无证据拒答）或 coreference。仅 refusal 允许显式空参考，不能省略该字段。问题、标答不得为空。kb 默认 it。history 为有序文本数组，指代题必填。
+- 清单结构参见 chunks.json，每个 children 元素可补充从 1 起的 line。只接受对应版本的子块。引用去重后，多跳题至少两块，可附 `"point_evidence":{"类别":["A"],"维护周期":["B"]}`。校验覆盖关系，语义仍需人工复核。R1 只发布离线测试版本。修正后重新导入会产生新 ID，原版本不变。
+- responses 是 [模拟响应](../examples/qa/response.json) 的数组，按 case_id 绑定，每题一个唯一 request_id。status 取 answered 或 refused。省略 responses 时仅为示例 Q1 读取默认响应。其他题请显式传入对应记录。缺响应记 missing_fixture，版本不符记 index_version_mismatch，均不评分。不会把不同请求的排名和答案拼在一起。
+- 单题 scores 下各指标独立返回 status、value、reason。汇总 metrics 的 recall、precision、faithfulness、relevancy 各有 mean 和五类数量。valid 包含有效零分（zero 是其子集）。missing、not_applicable、failed、not_run 不入分母。无有效值时 mean 为 null。成功返回空排名为零分，缺排名为 missing。预期无证据拒答空参考优先记 not_applicable。
+- R1 用进程内后台任务，按题事务落库。运行中断后尚未执行的题保留 pending，需用新操作号重跑。多轮题标 skipped / multi_turn_unsupported，不计入有效分。首轮未上线自动重试、断点恢复或模型裁判。
+
+### T7-2 适配边界
+
+`backend.adapters.qa.answer(client, query)` 接收配置好服务地址和授权的 httpx.AsyncClient 以及严格的 Question。只向同步 `POST /api/v1/qa/answer` 发送 question、kb、top_k。ANSWER / INSUFFICIENT 分别映射为 answered / refused。仅使用 retrieved_chunk_ids 作排名，引用独立保留。latency_ms 是总耗时。非 200 抛出独立错误码。未返回的版本、阶段与上下文不猜测，pending_context 表示忠实度暂不可评。接口只做模拟传输测试，未接入离线执行器。真实联调条件见[三组确认记录](../docs/collaboration/README.md)。
+
+## 验证与依赖维护
+
+```powershell
+$py = '.\backend\.venv\Scripts\python.exe'
+& $py -m pytest backend/tests -q
+pwsh -NoProfile -File ./scripts/check-examples.ps1
+```
+
+默认每个集成测试使用独立的 SQLite 临时文件。复测 MySQL 时，将当前终端的 `R1_TEST_MYSQL_URL` 指向**专用测试库**，按需设置 MYSQL_PUBLIC_KEY，再运行同一条 pytest 命令。测试会迁移并写入合成数据，不清空已有表。不要使用共享或生产库。实测两种数据库各 30 项通过，包括关闭连接后复算、大小写区分、错误发布拦截、传输白名单和混合汇总。
+
+仅在升级依赖时修改 requirements.in 并执行下列命令。Tortoise ORM 0.25.4 在本次 MySQL 验证中与 asyncmy 0.3.0 读取结果不兼容，当前锁定已验证的 0.2.18。
+
+```powershell
+uv pip compile backend/requirements.in --python $py --universal -o backend/requirements.txt --no-emit-index-url --no-header
+```
