@@ -65,4 +65,3 @@
 3. **上游 `502 EMBEDDING_FAILED` 与 `threshold` 语义（T7-1 待确认项 `Q5` / `Q7`）**
    - T7-1 启用真实 `text-embedding-v4` 后，在线向量服务异常将返回 `502 EMBEDDING_FAILED`（且三种检索模式分数尺度不同，`threshold` 默认 `null`）。
    - 建议贵组对接 T7-1 后，将上游 `502` 透传为接口非 200 错误，**不要**静默降级为空检索并返回 `decision: "INSUFFICIENT"`；否则 T7-3 评测端会把上游依赖故障误算为系统拒答，污染拒答准确率指标。
-
