@@ -26,7 +26,9 @@ pwsh -NoProfile -File ./scripts/check-examples.ps1
 
 已验证输出为 `PASS Q1 Recall@3=0.5 Precision@3=0.333333333333333`。脚本仅检查固定样例。空排名、缺排名、预期拒答等由后端测试独立验证。
 
-从仓库根目录按[后端 README](../../backend/README.md)安装锁定依赖，使用 Python 3.12.15 运行以下命令。SQLite 与 MySQL 8.0.31 分别通过 30 项测试。启动后执行 README 中的 Q1 请求，预期命中 B、遗漏 A，生成指标为 `not_run`。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
+从仓库根目录按[后端 README](../../backend/README.md)安装锁定依赖，使用 Python 3.12.15 运行以下命令。SQLite 与 MySQL 8.0.31 分别通过 38 项后端测试。启动后执行 README 中的 Q1 请求，预期命中 B、遗漏 A，生成指标为 `not_run`。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
+
+每批运行固定索引版本、排名阶段与 k。看板通过[只读批次接口](contract.md#看板数据约定)获取同一批次的题目、分块和评分。原始响应及执行错误保留在单题明细中。已使用前端 PR #17 的 `d621830` 在 Edge 的 HTTP 模式下验证 Q1 汇总、明细、A/B 原文高亮与返回原批次。
 
 ```powershell
 $py = '.\backend\.venv\Scripts\python.exe'

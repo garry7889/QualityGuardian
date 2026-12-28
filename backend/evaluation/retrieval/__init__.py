@@ -28,6 +28,8 @@ def evaluate_retrieval(
         if not isinstance(ids, (list, tuple)) or not all(isinstance(x, str) and x.strip() for x in ids):
             raise ValueError("chunk ids must be a list of non-empty strings")
     refs = dict.fromkeys(reference_chunk_ids)
+    if expected_refusal and refs:
+        raise ValueError("expected refusal requires empty references")
     if not refs:
         if not expected_refusal:
             raise ValueError("empty references require explicit refusal intent")

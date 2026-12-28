@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from tortoise import Tortoise
 
 from backend.datasets.service import import_cases, publish
-from backend.runner import service
+from backend.runner import batches, service
 from backend.storage.database import connect, database_url
 
 
@@ -27,9 +27,10 @@ def create_app(url: str | None = None) -> FastAPI:
             await Tortoise.close_connections()
 
     api = FastAPI(title="质量卫士 R1 离线评测", lifespan=lifespan)
+    origin = os.getenv("FRONTEND_ORIGIN")
     api.add_middleware(
         CORSMiddleware,
-        allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
+        allow_origins=[origin] if origin else ["http://localhost:5173", "http://127.0.0.1:5173"],
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
@@ -54,6 +55,8 @@ def create_app(url: str | None = None) -> FastAPI:
 
     api.get("/runs/{run_id}")(service.summary)
     api.get("/runs/{run_id}/cases/{case_id}")(service.detail)
+    api.get("/api/v1/evaluation/batches")(batches.list_batches)
+    api.get("/api/v1/evaluation/batches/{batch_id}")(batches.get_batch)
     return api
 
 

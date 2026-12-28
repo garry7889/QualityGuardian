@@ -29,6 +29,8 @@ def test_explicit_refusal_takes_precedence():
     assert evaluate_retrieval([], None, 3, expected_refusal=True).status == "not_applicable"
     with pytest.raises(ValueError):
         evaluate_retrieval([], [], 3)
+    with pytest.raises(ValueError):
+        evaluate_retrieval(["A"], [], 3, expected_refusal=True)
 
 
 @pytest.mark.parametrize("k", [False, -1, 0, 1.5])

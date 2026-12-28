@@ -23,11 +23,18 @@ from backend.storage.models import (
 
 from .scoring import evaluate, summarize
 
+DEFAULT_STAGE = "post_rerank"
+
+
+def ranking_stage(run: Run) -> str:
+    return run.config.get("ranking_stage", DEFAULT_STAGE)
+
 
 class StartRun(Input):
     dataset_version_id: mock.Identifier
     operation_id: mock.Identifier = Field(default_factory=new_id)
     k: int = Field(default=3, ge=1, le=8)
+    ranking_stage: mock.Identifier = DEFAULT_STAGE
     responses: list[mock.Fixture] | None = None
 
 
@@ -39,6 +46,7 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
         raise HTTPException(409, "not_published")
     config = {
         "k": body.k,
+        "ranking_stage": body.ranking_stage,
         "adapter": "mock",
         "judge_status": "not_run",
         "index_version": dataset.index_version,
@@ -76,9 +84,24 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
             previous = await Run.get_or_none(operation_id=body.operation_id)
             if not previous:
                 raise
-    if previous.dataset_id != body.dataset_version_id or previous.config != config:
+    previous_config = {"ranking_stage": DEFAULT_STAGE, **previous.config}
+    if previous.dataset_id != body.dataset_version_id or previous_config != config:
         raise HTTPException(409, "operation_id_conflict")
     return previous, None
+
+
+def validation_error(data: dict, response: dict | None, stage: str) -> str | None:
+    if data["scenario"] == "refusal" and data["reference_chunk_ids"]:
+        return "refusal_with_references"
+    if not response:
+        return "missing_fixture"
+    if response["case_id"] != data["case_id"]:
+        return "case_mismatch"
+    if response["index_version"] != data["index_version"]:
+        return "index_version_mismatch"
+    if response["ranking_stage"] != stage:
+        return "ranking_stage_mismatch"
+    return None
 
 
 async def execute(run: Run, fixtures: dict[str, mock.Fixture]) -> None:
@@ -88,21 +111,14 @@ async def execute(run: Run, fixtures: dict[str, mock.Fixture]) -> None:
         case = item.case
         data = case.data
         fixture = fixtures.get(case.case_id)
-        error = None
         request = response = None
         if data["scenario"] == "coreference" or data["history"]:
             error = "multi_turn_unsupported"
         else:
             query = Question(question=data["question"], kb=data["kb"], top_k=run.config["k"])
             request = query.model_dump()
-            if not fixture:
-                error = "missing_fixture"
-            else:
-                response = mock.reply(query, fixture)
-                if response["case_id"] != case.case_id:
-                    error = "case_mismatch"
-                elif response["index_version"] != data["index_version"]:
-                    error = "index_version_mismatch"
+            response = mock.reply(query, fixture) if fixture else None
+            error = validation_error(data, response, ranking_stage(run))
 
         scores = evaluate(data, response, run.config["k"], error)
         async with in_transaction():
@@ -135,6 +151,7 @@ def describe(run: Run) -> dict:
         "run_id": run.id,
         "dataset_version_id": run.dataset_id,
         "operation_id": run.operation_id,
+        "ranking_stage": ranking_stage(run),
         **{key: v for key, v in run.config.items() if key != "fixtures"},
     }
 
@@ -145,8 +162,7 @@ def selected_attempt(item: RunCase) -> Attempt | None:
     return next((a for a in ordered if not a.error), ordered[0] if ordered else None)
 
 
-def snapshot(item: RunCase, run: Run, recompute: bool = False) -> dict:
-    attempt = selected_attempt(item)
+def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool = False) -> dict:
     record = {
         "case_id": item.case.case_id,
         "scenario": item.case.data["scenario"],
@@ -156,14 +172,22 @@ def snapshot(item: RunCase, run: Run, recompute: bool = False) -> dict:
     }
     if attempt:
         response = attempt.response
+        error = attempt.error
+        # Pre-stage R1 snapshots used the Q1 default and may contain mixed
+        # rankings or incorrect judge states. Revalidate without rewriting them.
+        if "ranking_stage" not in run.config:
+            recompute = True
+            error = error or validation_error(item.case.data, response, DEFAULT_STAGE)
+            if error and item.status == "succeeded":
+                record["status"] = "failed"
         record.update(
             attempt_id=attempt.id,
             request_id=attempt.request_id,
-            answer_status=response["status"] if response and not attempt.error else None,
-            error=attempt.error,
+            answer_status=response["status"] if response and not error else None,
+            error=error,
         )
         if recompute:
-            record["scores"] = evaluate(item.case.data, response, run.config["k"], attempt.error)
+            record["scores"] = evaluate(item.case.data, response, run.config["k"], error)
         else:
             for score in sorted(attempt.scores, key=lambda s: s.revision):
                 record["scores"][score.metric] = {
@@ -185,7 +209,7 @@ def items_for(run: Run):
 
 async def summary(run_id: str, recompute: bool = False) -> dict:
     run = await get_run(run_id)
-    rows = [snapshot(item, run, recompute) for item in await items_for(run)]
+    rows = [snapshot(item, run, selected_attempt(item), recompute) for item in await items_for(run)]
     progress = {
         s: sum(row["status"] == s for row in rows) for s in ("succeeded", "failed", "skipped", "pending")
     }
@@ -206,8 +230,8 @@ async def detail(run_id: str, case_id: str) -> dict:
     item = await items_for(run).filter(case__case_id=case_id).first()
     if not item:
         raise HTTPException(404, "unknown_case")
-    record = {**describe(run), **snapshot(item, run), **item.case.data}
     attempt = selected_attempt(item)
+    record = {**describe(run), **snapshot(item, run, attempt), **item.case.data}
     if attempt:
         record.update(
             request=attempt.request,
@@ -215,7 +239,7 @@ async def detail(run_id: str, case_id: str) -> dict:
             started_at=attempt.started_at,
             finished_at=attempt.finished_at,
         )
-        if not attempt.error:
+        if not record["error"]:
             ranking = attempt.response.get("ranked_chunk_ids")
             result = evaluate_retrieval(
                 record["reference_chunk_ids"],
@@ -226,7 +250,7 @@ async def detail(run_id: str, case_id: str) -> dict:
             if result.status == "valid":
                 record.update(hits=result.hits, missed=result.missed)
     ids = set(item.case.data["reference_chunk_ids"])
-    if attempt and attempt.response and not attempt.error:
+    if attempt and attempt.response and not record["error"]:
         ids.update(attempt.response.get("ranked_chunk_ids") or [])
         ids.update(attempt.response["citations"])
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id, chunk_id__in=ids) if ids else []

@@ -10,9 +10,16 @@ STATES = ("valid", "not_applicable", "missing", "failed", "not_run")
 
 
 def evaluate(data: dict, response: dict | None, k: int, error: str | None) -> dict:
+    # R1 never invokes a judge. An execution error cannot be a judge failure.
+    scores = {
+        key: {"status": "not_run", "value": None, "reason": "judge_disabled"}
+        for key in ("faithfulness", "relevancy")
+    }
     if error:
         status = "not_applicable" if error == "multi_turn_unsupported" else "failed"
-        return {key: {"status": status, "value": None, "reason": error} for key in METRICS}
+        for key in ("recall", "precision"):
+            scores[key] = {"status": status, "value": None, "reason": error}
+        return scores
 
     result = evaluate_retrieval(
         data["reference_chunk_ids"],
@@ -20,12 +27,8 @@ def evaluate(data: dict, response: dict | None, k: int, error: str | None) -> di
         k,
         expected_refusal=data["scenario"] == "refusal",
     )
-    scores = {
-        key: {"status": result.status, "value": getattr(result, key), "reason": result.reason}
-        for key in ("recall", "precision")
-    }
-    for key in ("faithfulness", "relevancy"):
-        scores[key] = {"status": "not_run", "value": None, "reason": "judge_disabled"}
+    for key in ("recall", "precision"):
+        scores[key] = {"status": result.status, "value": getattr(result, key), "reason": result.reason}
     return scores
 
 

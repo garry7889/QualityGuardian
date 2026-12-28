@@ -15,7 +15,7 @@ from pydantic import (
 from tortoise.timezone import now
 from tortoise.transactions import in_transaction
 
-from backend.adapters.mock import ChunkID, Identifier, example_inputs
+from backend.adapters.mock import CaseID, ChunkID, Identifier, example_inputs
 from backend.storage.models import Case, DatasetVersion, EvidenceMap
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -34,6 +34,7 @@ class Chunk(Input):
 class Manifest(Input):
     index_version: Identifier
     source: Text
+    source_text: str | None = None
     parent_id: ChunkID
     children: list[Chunk]
 
@@ -51,7 +52,7 @@ class ImportBody(Input):
 
 
 class Row(Input):
-    case_id: Identifier
+    case_id: CaseID
     index_version: Identifier
     scenario: Literal["single_hop", "multi_hop", "refusal", "coreference"]
     question: Text
@@ -87,6 +88,8 @@ def validate_rows(body: ImportBody) -> tuple[list, dict]:
                 problems.append("index_version_mismatch")
             if not refs and row.scenario != "refusal":
                 problems.append("empty_references")
+            if refs and row.scenario == "refusal":
+                problems.append("refusal_with_references")
             if set(refs) - chunks:
                 problems.append("unknown_child_chunk")
             if row.scenario == "coreference" and not row.history:
@@ -127,7 +130,11 @@ async def import_cases(body: Annotated[ImportBody | list, Body()]) -> dict:
         body = ImportBody(cases=body, chunks=chunks)
     valid, report = validate_rows(body)
     async with in_transaction():
-        draft = await DatasetVersion.create(index_version=body.chunks.index_version, report=report)
+        # Snapshot the source alongside the version. Never open a user-supplied path.
+        manifest = body.chunks.model_dump(exclude={"children"})
+        draft = await DatasetVersion.create(
+            index_version=body.chunks.index_version, report={**report, "manifest": manifest}
+        )
         for n, row in valid:
             await Case.create(dataset=draft, case_id=row.case_id, row_number=n, data=row.model_dump())
         for chunk in body.chunks.children:

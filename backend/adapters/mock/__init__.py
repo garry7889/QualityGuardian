@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from backend.adapters.qa import Question
 
@@ -13,10 +14,19 @@ Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128, patt
 ChunkID = Annotated[str, StringConstraints(min_length=1, max_length=255, pattern=r"^\S+$")]
 
 
+def reject_dot_segment(value: str) -> str:
+    if value in (".", ".."):
+        raise PydanticCustomError("dot_segment", "case_id cannot be a URL dot segment")
+    return value
+
+
+CaseID = Annotated[Identifier, AfterValidator(reject_dot_segment)]
+
+
 class Fixture(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     request_id: Identifier
-    case_id: Identifier
+    case_id: CaseID
     index_version: Identifier
     ranking_stage: Identifier
     ranked_chunk_ids: list[ChunkID] | None = None
@@ -30,7 +40,8 @@ def example_inputs() -> tuple[dict, dict]:
     case = json.loads((EXAMPLES / "evaluation/case.json").read_text(encoding="utf-8"))
     chunks = json.loads((EXAMPLES / "knowledge/chunks.json").read_text(encoding="utf-8"))
     # Known locations in the versioned demo, not a full-text search by chunk text.
-    lines = (EXAMPLES / "knowledge/manual.md").read_text(encoding="utf-8").splitlines()
+    chunks["source_text"] = (EXAMPLES / "knowledge/manual.md").read_text(encoding="utf-8")
+    lines = chunks["source_text"].splitlines()
     for child in chunks["children"]:
         line = {"A": 3, "B": 5, "C": 7}[child["id"]]
         if lines[line - 1] != child["text"]:

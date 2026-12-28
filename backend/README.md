@@ -26,7 +26,7 @@ if($LASTEXITCODE){throw 'migration error'}
 & $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18011
 ```
 
-打开 `http://127.0.0.1:18011/docs` 可查看交互接口，离线可直接使用下方命令或 `/openapi.json`。默认允许前端来源 `http://localhost:5173`，可用 `FRONTEND_ORIGIN` 替换。此版本面向本机的脱敏测试数据，未实现平台鉴权，不对公网开放。Ctrl+C 停止服务。
+打开 `http://127.0.0.1:18011/docs` 可查看交互接口，离线可直接使用下方命令或 `/openapi.json`。默认允许前端来源 `http://localhost:5173` 和 `http://127.0.0.1:5173`。设置 `FRONTEND_ORIGIN` 后只允许指定来源，复制了 `.env.example` 时请核对主机名。此版本面向本机的脱敏测试数据，未实现平台鉴权，不对公网开放。Ctrl+C 停止服务。
 
 ## 用 Q1 跑一轮
 
@@ -41,7 +41,7 @@ function Send-GuardianJson($path, $json) {
 $row = Get-Content -Raw -Encoding UTF8 examples/evaluation/case.json
 $draft = Send-GuardianJson '/datasets/import' "[$row]"
 $version = Send-GuardianJson "/datasets/$($draft.draft_id)/publish" '{"confirm_multi_hop":true}'
-$payload = @{dataset_version_id=$version.dataset_version_id; k=3} | ConvertTo-Json
+$payload = @{dataset_version_id=$version.dataset_version_id; k=3; ranking_stage='post_rerank'} | ConvertTo-Json
 $run = Send-GuardianJson '/runs' $payload
 $url = "$base/runs/$($run.run_id)"
 for ($i=0; $i -lt 50; $i++) {
@@ -62,15 +62,34 @@ Invoke-RestMethod "$url/cases/Q1" | Select-Object case_id, request_id, hits, mis
 | --- | --- | --- |
 | POST /datasets/import | UTF-8 题目数组，默认使用示例分块。自带清单时传对象 `{"cases":[…],"chunks":{…}}` | draft_id、total、valid、有效题的 scenario_counts、errors、requires_review。row 从 1 起，指向原始数组元素。 |
 | POST /datasets/{draft_id}/publish | 传 `{}` 尝试发布。核查错误后可明确传 `exclude_invalid: true`。未提供要点映射的多跳题需 `confirm_multi_hop: true` | 未确认、无有效题返回 409。成功返回 dataset_version_id、count、index_version、excluded_rows。重复发布返回同一结果。 |
-| POST /runs | dataset_version_id、可选 k（1–8，默认 3）、operation_id 和 responses | 202 返回 run_id 及配置。相同操作号重复提交同一输入复用原运行，参数冲突或未发布返回 409。省略操作号会生成新号。 |
+| POST /runs | dataset_version_id、可选 k（1–8，默认 3）、ranking_stage（默认 post_rerank）、operation_id 和 responses | 202 返回 run_id 及配置。相同操作号重复提交同一输入复用原运行，改变阶段等参数或使用未发布版本返回 409。省略操作号会生成新号。 |
 | GET /runs/{run_id} | 可选 recompute=true | status、total、processed、succeeded、failed、pending、skipped、refused、metrics 和 cases。按题计数，refused 属于成功子集。completed 表示已结束，仍需检查 failed。 |
 | GET /runs/{run_id}/cases/{case_id} | 按原题号区分大小写 | 题目和标答、attempt_id、request_id、request、response、scores、error、hits、missed 和 evidence。未知资源返回 404。 |
+| GET /api/v1/evaluation/batches | 看板批次列表 | 返回 `{"items":[…]}`，仅列已结束批次，按创建时间倒序。空列表返回 `{"items":[]}`。 |
+| GET /api/v1/evaluation/batches/{batch_id} | batch_id 取 run_id | 返回批次元数据、metrics、cases、chunks、source_file 和 source_text。未结束返回 409，未知批次返回 404。 |
+
+### 看板 HTTP 联调
+
+先按上节生成 Q1 运行。使用已包含前端工程的工作目录，在 `frontend/` 安装锁定依赖后启动 Vite。
+
+```powershell
+$env:VITE_DATA_SOURCE = 'http'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18011'
+npm run dev
+```
+
+打开 Vite 输出的地址，用 `/?batch=<run_id>` 选中刚才的批次。核对 1 道有效题、召回率 0.500 和精确率 0.333。进入 Q1 明细，应看到命中 B、遗漏 A，忠实度和相关性均未评分。依次回查 A、B 原文，再返回汇总，批次和分母保持不变。
+
+看板用批次接口一次读取所有题目，根据 `case.case_id` 定位明细。运行中的进度和失败尝试的原始响应仍通过 `/runs` 接口查询。字段、异常状态和样例见[看板数据约定](../docs/development/contract.md#看板数据约定)。
 
 ### 导入和模拟响应
 
-- 题目结构参见 Q1。case_id 在版本内唯一。scenario 取 single_hop、multi_hop、refusal（明确预期无证据拒答）或 coreference。仅 refusal 允许显式空参考，不能省略该字段。问题、标答不得为空。kb 默认 it。history 为有序文本数组，指代题必填。
+- 题目结构参见 Q1。case_id 在版本内唯一并区分大小写，单独的 `.` 和 `..` 会被路径规范化，导入时返回 `case_id:dot_segment`。问题、标答不得为空。kb 默认 it。history 为有序文本数组，指代题必填。
+- 每题必须提供 reference_chunk_ids。refusal 表示预期无证据拒答，必须显式传 `[]`，非空报 `refusal_with_references`。single_hop、multi_hop 和 coreference 均需非空参考。按行报告题号和错误，默认阻止发布。
 - 清单结构参见 chunks.json，每个 children 元素可补充从 1 起的 line。只接受对应版本的子块。引用去重后，多跳题至少两块，可附 `"point_evidence":{"类别":["A"],"维护周期":["B"]}`。校验覆盖关系，语义仍需人工复核。R1 只发布离线测试版本。修正后重新导入会产生新 ID，原版本不变。
-- responses 是 [模拟响应](../examples/qa/response.json) 的数组，按 case_id 绑定，每题一个唯一 request_id。status 取 answered 或 refused。省略 responses 时仅为示例 Q1 读取默认响应。其他题请显式传入对应记录。缺响应记 missing_fixture，版本不符记 index_version_mismatch，均不评分。不会把不同请求的排名和答案拼在一起。
+- responses 是[模拟响应](../examples/qa/response.json)的数组，按 case_id 绑定，每题一个唯一 request_id。status 取 answered 或 refused。省略 responses 时仅为示例 Q1 读取默认响应。显式传 `[]` 时各单轮题记 `missing_fixture`。
+- 每次运行固定一个 ranking_stage。测试重排前排名可传 `pre_rerank` 及对应响应。版本不符记 `index_version_mismatch`，阶段不符记 `ranking_stage_mismatch`。保留原响应，冲突题不参与均值。未记录阶段的旧批次按 Q1 默认阶段重新核对，保留原始记录。
+- 运行失败原因记录在题目 error 中。R1 未启用裁判，包括问答失败在内，faithfulness 和 relevancy 始终为 `not_run`，分值为 `null`。
 - 单题 scores 下各指标独立返回 status、value、reason。汇总 metrics 的 recall、precision、faithfulness、relevancy 各有 mean 和五类数量。valid 包含有效零分（zero 是其子集）。missing、not_applicable、failed、not_run 不入分母。无有效值时 mean 为 null。成功返回空排名为零分，缺排名为 missing。预期无证据拒答空参考优先记 not_applicable。
 - R1 用进程内后台任务，按题事务落库。运行中断后尚未执行的题保留 pending，需用新操作号重跑。多轮题标 skipped / multi_turn_unsupported，不计入有效分。首轮未上线自动重试、断点恢复或模型裁判。
 
@@ -86,7 +105,7 @@ $py = '.\backend\.venv\Scripts\python.exe'
 pwsh -NoProfile -File ./scripts/check-examples.ps1
 ```
 
-默认每个集成测试使用独立的 SQLite 临时文件。复测 MySQL 时，将当前终端的 `R1_TEST_MYSQL_URL` 指向**专用测试库**，按需设置 MYSQL_PUBLIC_KEY，再运行同一条 pytest 命令。测试会迁移并写入合成数据，不清空已有表。不要使用共享或生产库。实测两种数据库各 30 项通过，包括关闭连接后复算、大小写区分、错误发布拦截、传输白名单和混合汇总。
+默认每个集成测试使用独立的 SQLite 临时文件。复测 MySQL 时，将当前终端的 `R1_TEST_MYSQL_URL` 指向**专用测试库**，按需设置 MYSQL_PUBLIC_KEY，再运行同一条 pytest 命令。测试会迁移并写入合成数据，不清空已有表。不要使用共享或生产库。两种数据库各通过 38 项后端测试，包括混合阶段隔离、拒答校验、未评分计数、题号回查及看板批次接口。
 
 仅在升级依赖时修改 requirements.in 并执行下列命令。Tortoise ORM 0.25.4 在本次 MySQL 验证中与 asyncmy 0.3.0 读取结果不兼容，当前锁定已验证的 0.2.18。
 
