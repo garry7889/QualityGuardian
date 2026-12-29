@@ -17,15 +17,36 @@
 
 每项指标独立取交集。默认 R3-05 对 R3-06 的共同有效题数依次为 6、6、2、7。计分 k 从 3 变为 5，趋势展示原轮均值，对比按前 3 位排名和各自参考块重算。跨版本以题号、题目、标注、历史和原文锚点核对。有效零分保留，缺值不补零。少于 5 道共同有效题时提示扩样，这只是前端提示，不作验收门槛。样例复测是预设结果，只在当前页面会话中保留，不改写原轮次。单轮汇总已移除重复检索柱状图，保留雷达、场景和五态表。
 
-### R3 HTTP 接线与验证范围
+### R3 HTTP 联调与复验
 
-在下方 HTTP 模式下，前端按时间读取现有批次列表与详情，使用同一份逐题评分构造趋势、共同有效交集和报告。R2 缺少的配置显示未知，不以计分 k 推测上游 top-k。Word 导出在浏览器本地完成。
+本次使用 [后端 #45 的接口契约](https://github.com/garry7889/QualityGuardian/blob/bead20244344c10d0937fab8cfb7e0c04c995727/docs/delivery/r3-experiments-api.md)。后端须包含迁移 004 和 Word 依赖。仅离线样例在浏览器生成报告。
 
-截至集成基线 `72099a7`，[后端 #41](https://github.com/garry7889/QualityGuardian/issues/41) 尚未提供正式 R3 契约。以下为前端适配假设，待接口发布后核对并复验。
+- 趋势读取 `GET /experiments/trends`，正向问答映射为 `direct`。点击节点可查看请求量、生效上限、计分位置、版本及超时。缺值断开，零分保留。
+- 两轮和场景确定后，`POST /experiments` 保存实验快照。刷新、预览和回查复用 URL 中的 `snapshot`。页面使用快照中各指标的共同有效题、排除原因和归因，保留后端给出的警告、限制和结论。下载读取同一快照的 `report.docx`。
+- 按题号去重，向 `POST /experiments/retests` 提交快照号、运行号和筛选指标。按题号和指标读取 `GET /experiments/retests/{run_id}` 的判定。配置冲突时保留实测分并显示不可比原因。同一页面会话内，回执丢失时沿用操作号，已受理后重试只查询进度。
+- [本机 HTTP 报告截图](../docs/product/screenshots/r3-http-report.png)使用 Q1 回放。基线 k=2、实验 k=3，按共同 k=2 对比，Recall 与 Precision 均从 1.000 变为 0.500。实验侧归因是漏检，单轮明细仍按原 k 展示。复测再次回放实验响应，两项仍退步。未启用裁判，两项生成指标均无有效题。
 
-- 批次的可选 `config.top_k / chunk_size / rerank`、`multi_factor_warning`、`cross_granularity` 和逐题 `case.source_anchor`、`attribution` 集中在 `src/api/adapters.ts`。缺少归因标签时，依次核查版本、排名、参考块正文、实际上下文和相关性。
-- `src/api/experiments.ts` 暂按 `POST /experiments/retests` 传两轮运行号、指标、去重题号和操作编号。接受完成结果，或在 202 后轮询 `GET /runs/{run_id}`。404/405 会说明服务尚未开放，不调用普通失败重跑。正式接口及服务端 Word 导出待联调。
-- Codex 协助实现页面、适配、合成样例、DOCX 导出、测试与截图。执行 `npm.cmd run typecheck`、`npm.cmd run test`、`npm.cmd run build` 均通过。现有 FastAPI 加独立 SQLite 验证了 12 项 HTTP 回归和批次读取。另用临时 FastAPI 合成服务验证复测提交、轮询、三种判定和报告下载。Chrome 实测 1024 / 1280 像素的桌面列表，Word 打开并检查了默认样例报告。待团队核验实际控制变量、接口字段及最终结论。
+在独立的 #45 后端目录，按后端 README 安装依赖后执行以下命令。SQLite 路径每次新建，测试会写入 Q1 运行和实验记录。
+
+```powershell
+$env:PYTHON_DOTENV_DISABLED = '1'
+$db = Join-Path $env:TEMP ("qg-r3-" + [guid]::NewGuid() + ".sqlite3")
+$env:DATABASE_URL = 'sqlite://' + $db.Replace('\','/')
+$py = '.\backend\.venv\Scripts\python.exe'
+& $py -m backend.storage.migrate
+& $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18425
+```
+
+在本分支的 `frontend/` 另开终端执行以下命令。测试仅允许本机 18425 端口，使用 mock 适配器并关闭裁判。
+
+```powershell
+$env:VITE_DATA_SOURCE = 'http'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18425'
+$env:QA_R3_HTTP = '1'
+npm.cmd run test -- qa/r3-http.spec.js
+```
+
+2026-12-29 在 #45 的 `bead202` 上验证。常规测试 68 项通过，独立运行 R1/R2 HTTP 20 项和 R3 HTTP 1 项均通过。类型检查、构建及 Q1 样例通过。Chrome 以 1024 和 1280 像素宽度检查对比和报告，下载 Word 后核对差值、归因及限制。Codex 协助接入接口、测试和记录结果。未调用真实问答或付费裁判，生产配置与实验结论仍需团队核验。
 
 ## [Issue #34](https://github.com/garry7889/QualityGuardian/issues/34) 演示与验收
 

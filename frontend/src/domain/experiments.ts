@@ -1,4 +1,4 @@
-import type { EvaluationBatch, EvaluationCase, MetricKey } from './types'
+import type { BatchMeta, EvaluationBatch, EvaluationCase, MetricKey } from './types'
 import { metricValueFor, scenarioGroup, summarizeCases } from './summarize'
 import { metricStatusLabel } from './metrics'
 import { formatChartScore } from '@/charts/chartTheme'
@@ -15,6 +15,8 @@ export const causes = {
 }
 export type Cause = keyof typeof causes
 export interface Settings {
+  requested?: number
+  timeout?: number
   topK?: number
   chunkSize?: number
   rerank?: boolean
@@ -52,10 +54,12 @@ export function signed(n: number | null) {
   return (n != null && n > 0 ? '+' : '') + formatChartScore(n)
 }
 
-export function settingsLine(batch: EvaluationBatch) {
+export function settingsLine(batch: BatchMeta) {
   const cfg = batch.settings
   const rerank = cfg?.rerank == null ? '未知' : cfg.rerank ? '开' : '关'
-  return `top-k ${cfg?.topK ?? '未知'}，计分 k ${batch.k}，分块 ${cfg?.chunkSize ?? '未知'}，重排${rerank}`
+  const request = cfg?.requested == null ? '' : `请求 top-k ${cfg.requested}，生效 `
+  const timeout = cfg?.timeout == null ? '' : `，超时 ${cfg.timeout} 秒`
+  return `${request}top-k ${cfg?.topK ?? '未知'}，计分 k ${batch.k}，分块 ${cfg?.chunkSize ?? '未知'}，重排${rerank}${timeout}`
 }
 
 export function subset(batch: EvaluationBatch, scenario: string) {
@@ -169,4 +173,13 @@ export function compare(baseline: EvaluationBatch, experiment: EvaluationBatch, 
         : '建议在相同场景扩样验证实验配置，并核对耗时和截断损失。')
   return { baseline, experiment, scenario, rows, drops, gains, factor, limits, warnings, conclusion, cut }
 }
-export type Comparison = ReturnType<typeof compare>
+export type Comparison = Omit<ReturnType<typeof compare>, 'baseline' | 'experiment'> & {
+  baseline: BatchMeta
+  experiment: BatchMeta
+  snapshotId?: string
+}
+export interface TrendPoint {
+  id: string
+  failed: number
+  metrics: { key: MetricKey; label: string; average: number | null; validCount: number }[]
+}

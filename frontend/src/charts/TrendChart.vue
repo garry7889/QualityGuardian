@@ -4,11 +4,11 @@ import { init, use, type ECharts } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { metrics, type trendPoint } from '@/domain/experiments'
+import { metrics, type TrendPoint } from '@/domain/experiments'
 import { CHART_COLORS as C, CHART_SCORE_AXIS_BASE, CHART_TOOLTIP_BASE, formatChartScore } from './chartTheme'
 
 use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
-const props = defineProps<{ points: ReturnType<typeof trendPoint>[]; active: number }>()
+const props = defineProps<{ points: TrendPoint[]; active: number }>()
 const emit = defineEmits<{ select: [index: number] }>()
 const colors = [C.recall, C.precision, C.faithfulness, C.relevancy]
 const host = ref<HTMLDivElement>()

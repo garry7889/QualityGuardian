@@ -2,6 +2,7 @@ import { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, 
   TableCell, TableRow, TextRun, WidthType } from 'docx'
 import { formatChartScore as fmt } from '@/charts/chartTheme'
 import { causes, representative, settingsLine, signed, type Comparison } from '@/domain/experiments'
+import { reportUrl } from './snapshot'
 import { scenarioLabel } from '@/domain/metrics'
 
 // Export only identifiers and the public comparison fields, never raw requests or answers.
@@ -73,7 +74,17 @@ export function reportDocument(c: Comparison, sample: boolean) {
 }
 
 export async function downloadReport(c: Comparison, sample: boolean) {
-  const file = await Packer.toBlob(reportDocument(c, sample))
+  let file: Blob
+  if (sample) file = await Packer.toBlob(reportDocument(c, true))
+  else {
+    if (!c.snapshotId) throw Error('缺少实验快照')
+    const response = await fetch(reportUrl(c.snapshotId) + '.docx')
+    if (!response.ok || !response.headers.get('content-type')?.includes('wordprocessingml.document')) {
+      throw Error('无法获取 Word 报告')
+    }
+    file = await response.blob()
+    if (!file.size) throw Error('Word 报告为空')
+  }
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url

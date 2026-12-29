@@ -4,8 +4,9 @@ import { createTestRouter } from '@/test/router'
 import { createHttpQualityApi } from '@/api/httpApi'
 import { loadRounds, readRetest, retest } from '@/api/experiments'
 import { exampleRounds, rawRounds } from '@/api/r3Sample'
-import { compare, representative, trendPoint } from '@/domain/experiments'
-import { publicId } from '@/api/report'
+import { metrics, compare, representative, trendPoint } from '@/domain/experiments'
+import { loadSnapshot } from '@/api/snapshot'
+import { downloadReport, publicId } from '@/api/report'
 import App from '@/App.vue'
 
 const [,gap,,small,base,trial] = exampleRounds
@@ -49,14 +50,24 @@ it('maps HTTP flags and reads real rounds in chronological order without using t
 it('creates a distinct retest for unique case IDs and leaves the source report unchanged', async () => {
   const data = compare(base,trial)
   const before = JSON.stringify(data)
+  const items = data.drops.map(c => ({
+    case_id: c.id, metric: metrics.find(m => m.key === c.key)!.wire, retest: 1,
+    verdict: c.key === 'recallAtK' ? 'incomparable' : 'recovered',
+    reason: c.key === 'recallAtK' ? 'configuration_conflict' : null,
+    conflicts: c.key === 'recallAtK' ? ['top_k'] : [],
+  })).reverse()
+  const receipt = { run_id: 'new', experiment_id: 'e1' }
   const fetch = vi.fn()
-    .mockResolvedValueOnce(Response.json({ run_id: 'new' }, { status: 202 }))
-    .mockResolvedValueOnce(Response.json({ run_id: 'new', status: 'completed', cases: [] }))
+    .mockResolvedValueOnce(Response.json(receipt, { status: 202 }))
+    .mockResolvedValueOnce(Response.json({ ...receipt, status: 'completed', items }))
   vi.stubGlobal('fetch', fetch)
-  const result = await retest(false, base.batchId, trial.batchId, data.drops, 'all')
+  const result = await retest(false, base.batchId, trial.batchId, data.drops, 'all', 'e1')
   expect(fetch.mock.calls[0][0]).toBe('/experiments/retests')
   expect(JSON.parse(fetch.mock.calls[0][1].body).case_ids).toEqual(['Q01','Q02','Q03','Q05'])
-  expect(result.changes.every(c => c.verdict === '不可比')).toBe(true)
+  expect(JSON.parse(fetch.mock.calls[0][1].body).experiment_id).toBe('e1')
+  expect(fetch.mock.calls[1][0]).toBe('/experiments/retests/new')
+  expect(result.changes[0]).toMatchObject({ score: 1, verdict: '不可比', detail: '配置冲突 · top_k' })
+  expect(result.changes[1].verdict).toBe('已恢复')
   expect(JSON.stringify(data)).toBe(before)
   const row = readRetest({ run_id: 'new', cases: [{ case_id: 'Q01', scores: {
     recall: { status: 'valid', value: 1 }, precision: { status: 'valid', value: 0 },
@@ -66,7 +77,7 @@ it('creates a distinct retest for unique case IDs and leaves the source report u
 it('explains a missing R3 interface and never retries through the ordinary failure endpoint', async () => {
   const fetch = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 }))
   vi.stubGlobal('fetch', fetch)
-  await expect(retest(false,base.batchId,trial.batchId,compare(base,trial).drops,'all')).rejects.toThrow('尚未开放')
+  await expect(retest(false,base.batchId,trial.batchId,compare(base,trial).drops,'all','e2')).rejects.toThrow('尚未开放')
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 it('filters regressions, opens case evidence, returns to the retest and previews the same report', async () => {
@@ -94,4 +105,47 @@ it('limits export identifiers to safe values', () => {
   expect(publicId('R3-06')).toBe('R3-06')
   expect(publicId('Bearer token')).toBe('已隐藏')
   expect(publicId('https://example.invalid/?secret=private')).toBe('已隐藏')
+})
+it('reuses a lost retest receipt and never posts again after a polling failure', async () => {
+  const change = compare(base, trial).drops[0]
+  const receipt = { run_id: 'R', experiment_id: 'E' }
+  const fetch = vi.fn().mockRejectedValueOnce(Error('lost'))
+    .mockResolvedValueOnce(Response.json(receipt, {status: 202}))
+    .mockResolvedValueOnce(new Response(null, {status: 503}))
+    .mockResolvedValueOnce(Response.json({ ...receipt, status:'completed', items:[
+      { case_id: change.id, metric:'recall', retest:0, verdict:'still_regressed', reason:null, conflicts:[] },
+    ] }))
+  vi.stubGlobal('fetch', fetch)
+  const perform = () => retest(false,base.batchId,trial.batchId,[change],change.key,'E')
+  await expect(perform()).rejects.toThrow('lost')
+  await expect(perform()).rejects.toThrow('继续查询')
+  expect((await perform()).changes[0]).toMatchObject({score:0,verdict:'仍退步'})
+  expect(fetch.mock.calls[0][1].body).toBe(fetch.mock.calls[1][1].body)
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/experiments/retests','/experiments/retests',
+    '/experiments/retests/R','/experiments/retests/R'])
+})
+
+it('keeps the saved policy warning, limit, conclusion and side-specific causes', async () => {
+  const row = { baseline:1, experiment:0.5, delta:-0.5, count:1, exclusions:[],
+    cases:[{case_id:'Q1', baseline:1, experiment:0.5, delta:-0.5, attribution:'retrieval_miss'}] }
+  const empty = { baseline:null, experiment:null, delta:null, count:0, cases:[],
+    exclusions:[{case_id:'Q1', reasons:{experiment:'context_missing'}}] }
+  const report = { experiment_id:'E', scenario:'direct', common_k:2, changed_factors:['rerank'],
+    baseline:{run_id:'A',config:{k:2}}, experiment:{run_id:'B',config:{k:3}},
+    warnings:['多项变化，无法单独归因。','问答超时（秒） 30 → 60'], limits:['限制原文'], conclusion:'结论原文',
+    metrics:{recall:row, precision:{...row,cases:[{case_id:'Q1', baseline:0, experiment:0.5, delta:0.5,
+      baseline_attribution:'generation_omission', attribution:'context_lost'}],baseline:0,delta:0.5},
+      faithfulness:empty, relevancy:empty} }
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(report))
+    .mockResolvedValueOnce(Response.json(report)).mockResolvedValueOnce(new Response('<html>error</html>'))
+  vi.stubGlobal('fetch',fetch)
+  const c = await loadSnapshot('A','B','single_hop')
+  expect(JSON.parse(fetch.mock.calls[0][1].body).scenario).toBe('direct')
+  expect(c).toMatchObject({warnings:report.warnings, limits:report.limits, conclusion:report.conclusion,cut:2})
+  expect(c.drops[0].cause).toBe('retrieval_miss')
+  expect(c.gains[0].cause).toBe('generation_omission')
+  expect(c.rows[2].exclusions[0].reason).toContain('缺少生成上下文')
+  await expect(loadSnapshot('B','A','single_hop','E')).rejects.toThrow('不一致')
+  await expect(downloadReport(c,false)).rejects.toThrow('无法获取 Word 报告')
+  expect(fetch.mock.calls[2][0]).toBe('/experiments/E/report.docx')
 })

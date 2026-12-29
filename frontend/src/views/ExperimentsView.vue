@@ -3,11 +3,13 @@
 const sessionRetests = ref<Record<string, Retest[]>>({})
 </script>
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { dataSourceMode, qualityApi } from '@/api'
 import { loadRounds, retest, type Retest } from '@/api/experiments'
-import type { EvaluationBatch } from '@/domain/types'
+import { loadSnapshot, loadTrends } from '@/api/snapshot'
+import type { Comparison, TrendPoint } from '@/domain/experiments'
+import type { BatchMeta, EvaluationBatch } from '@/domain/types'
 import { compare, metrics, representative, settingsLine, signed, trendPoint } from '@/domain/experiments'
 import { scenarioLabel } from '@/domain/metrics'
 import { formatChartScore as fmt } from '@/charts/chartTheme'
@@ -18,7 +20,9 @@ const route = useRoute()
 const router = useRouter()
 const report = computed(() => route.name === 'report')
 const sample = dataSourceMode === 'sample'
-const rounds = shallowRef<EvaluationBatch[]>([])
+const rounds = shallowRef<BatchMeta[]>([])
+const points = shallowRef<TrendPoint[]>([])
+const offline = shallowRef<EvaluationBatch[]>([])
 const unavailable = ref<string[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -30,51 +34,100 @@ const scene = computed(() => scenario.value === 'all' ? '全部场景' : scenari
 const selected = computed(() => rounds.value.find(b => b.batchId === route.query.experiment) ?? rounds.value.at(-1))
 const baseline = computed(() => rounds.value.find(b => b.batchId === route.query.base && b !== selected.value)
   ?? rounds.value.filter(b => b !== selected.value).at(-1))
-const points = computed(() => rounds.value.map(b => trendPoint(b, scenario.value)))
+
 const active = computed(() => {
   const index = rounds.value.findIndex(b => b.batchId === route.query.focus)
   return index < 0 ? rounds.value.indexOf(selected.value!) : index
 })
 const focus = computed(() => rounds.value[active.value])
-const analysis = computed(() => baseline.value && selected.value
-  ? compare(baseline.value, selected.value, scenario.value) : null)
+const snapshot = shallowRef<Comparison | null>(null)
+const comparing = ref(false)
+const comparisonError = ref('')
+const analysis = computed<Comparison | null>(() => {
+  if (!baseline.value || !selected.value) return null
+  if (!sample) return snapshot.value
+  return compare(offline.value[rounds.value.indexOf(baseline.value)], offline.value[rounds.value.indexOf(selected.value)], scenario.value)
+})
 const filter = computed<import('@/domain/types').MetricKey | 'all'>(() => metrics.find(m => m.key === route.query.metric)?.key ?? 'all')
 const drops = computed(() => analysis.value?.drops.filter(c => filter.value === 'all' || c.key === filter.value) ?? [])
-const key = computed(() => JSON.stringify([baseline.value?.batchId, selected.value?.batchId, scenario.value, filter.value]))
+const key = computed(() => JSON.stringify([snapshot.value?.snapshotId, baseline.value?.batchId, selected.value?.batchId, scenario.value, filter.value]))
 const results = sessionRetests
 const busy = ref(false)
 const pairQuery = computed(() => ({
   base: baseline.value?.batchId, experiment: selected.value?.batchId,
-  scenario: scenario.value, metric: filter.value,
+  scenario: scenario.value, metric: filter.value, snapshot: snapshot.value?.snapshotId,
 }))
-const summaryLink = (batch: EvaluationBatch) => ({ path: '/', query: {
+const summaryLink = (batch: BatchMeta) => ({ path: '/', query: {
   batch: batch.batchId, scenario: scenario.value === 'all' ? undefined : scenario.value,
 } })
-const caseLink = (batch: EvaluationBatch, id: string) => ({ name: 'case-detail',
+function roundLabel(b: BatchMeta) {
+  return sample ? b.batchId + '　' + b.title
+    : new Date(b.createdAt).toLocaleString('zh-CN', {hour12:false}) + '　' + b.batchId.slice(0, 8)
+}
+const caseLink = (batch: BatchMeta, id: string) => ({ name: 'case-detail',
   params: { batchId: batch.batchId, caseId: id }, query: { ...pairQuery.value, from: String(route.name) } })
 function set(name: string, value: string) {
   const query: import('vue-router').LocationQueryRaw = { ...route.query, ...pairQuery.value, [name]: value }
+  if (['base','experiment','scenario'].includes(name)) delete query.snapshot
   if (name === 'experiment') query.focus = value
   router.replace({ query })
 }
 function choose(name: string, event: Event) {
   set(name, (event.target as HTMLSelectElement).value)
 }
+let request = 0
 async function load() {
+  const ticket = ++request
   loading.value = true
   error.value = ''
   try {
-    const data = await loadRounds(qualityApi, sample)
-    rounds.value = data.rounds
-    unavailable.value = data.unavailable
+    if (sample) {
+      const data = await loadRounds(qualityApi, true)
+      if (ticket !== request) return
+      offline.value = data.rounds
+      rounds.value = data.rounds
+      unavailable.value = data.unavailable
+      points.value = data.rounds.map(b => trendPoint(b, scenario.value))
+    } else {
+      const data = await loadTrends(scenario.value)
+      if (ticket !== request) return
+      rounds.value = data.rounds
+      points.value = data.points
+    }
     if (!rounds.value.length) error.value = '暂无可读取的已完成批次。请先运行评测，再刷新。'
   } catch {
-    error.value = '无法读取评测批次，请检查本机服务和数据源。'
+    if (ticket === request) error.value = '无法读取评测轮次，请检查本机服务及 R3 接口。'
   } finally {
-    loading.value = false
+    if (ticket === request) loading.value = false
   }
 }
-onMounted(load)
+watch(scenario, load, { immediate: true })
+const retry = ref(0)
+watch([loading, baseline, selected, scenario, () => route.query.snapshot, retry], async (_, __, invalidate) => {
+  if (sample) return
+  const current = snapshot.value
+  if (current && route.query.snapshot === current.snapshotId && current.scenario === scenario.value &&
+    current.baseline.batchId === baseline.value?.batchId && current.experiment.batchId === selected.value?.batchId) return
+  snapshot.value = null
+  comparisonError.value = ''
+  comparing.value = false
+  if (loading.value || error.value || !baseline.value || !selected.value) return
+  let stale = false
+  invalidate(() => { stale = true })
+  comparing.value = true
+  try {
+    const id = typeof route.query.snapshot === 'string' ? route.query.snapshot : undefined
+    const data = await loadSnapshot(baseline.value.batchId, selected.value.batchId, scenario.value, id)
+    if (stale) return
+    snapshot.value = data
+    // Keep the exact pair and snapshot through a refresh, even after a retest adds another run.
+    if (!id) void router.replace({ query: { ...route.query, ...pairQuery.value } })
+  } catch (e) {
+    if (!stale) comparisonError.value = e instanceof Error ? e.message : '无法读取实验快照。'
+  } finally {
+    if (!stale) comparing.value = false
+  }
+})
 watch(key, () => { notice.value = '' })
 async function startRetest() {
   const target = key.value
@@ -83,7 +136,7 @@ async function startRetest() {
   notice.value = ''
   try {
     const r = await retest(sample, analysis.value.baseline.batchId, analysis.value.experiment.batchId,
-      drops.value, filter.value)
+      drops.value, filter.value, analysis.value.snapshotId)
     results.value[target] = [r, ...(results.value[target] ?? [])]
   } catch (e) {
     if (target === key.value) notice.value = e instanceof Error ? e.message : '复测失败，请稍后重试。'
@@ -98,6 +151,7 @@ async function download() {
     const { downloadReport } = await import('@/api/report')
     await downloadReport(data, sample)
   } catch {
+    if (data !== analysis.value) return
     notice.value = 'Word 报告下载失败，请检查浏览器下载权限后重试。'
   } finally { loadingExport.value = false }
 }
@@ -127,17 +181,17 @@ async function download() {
       <section class="controls card">
         <label>基线轮次
           <select aria-label="基线轮次" :value="baseline?.batchId" @change="choose('base', $event)">
-            <option v-for="b in rounds" :key="b.batchId" :value="b.batchId" :disabled="b === selected">
-              {{ b.batchId }}　{{ b.title }}
+            <option v-for="b in rounds" :key="b.batchId" :value="b.batchId" :title="b.batchId" :disabled="b === selected">
+              {{ roundLabel(b) }}
             </option>
           </select>
         </label>
         <button v-if="baseline" class="swap" aria-label="交换两轮" title="交换两轮" @click="router.replace({ query: {
-          ...pairQuery, base: selected.batchId, experiment: baseline.batchId, focus: baseline.batchId } })">⇄</button>
+          ...pairQuery, base: selected.batchId, experiment: baseline.batchId, focus: baseline.batchId, snapshot: undefined } })">⇄</button>
         <label>实验轮次
           <select aria-label="实验轮次" :value="selected.batchId" @change="choose('experiment', $event)">
-            <option v-for="b in rounds" :key="b.batchId" :value="b.batchId" :disabled="b === baseline">
-              {{ b.batchId }}　{{ b.title }}
+            <option v-for="b in rounds" :key="b.batchId" :value="b.batchId" :title="b.batchId" :disabled="b === baseline">
+              {{ roundLabel(b) }}
             </option>
           </select>
         </label>
@@ -171,22 +225,25 @@ async function download() {
           </div>
         </aside>
       </section>
-      <p v-if="!analysis">至少需要两个已完成的轮次才能对比。</p>
+      <p v-if="comparing" role="status">正在读取实验快照…</p>
+      <p v-else-if="comparisonError" class="alert" role="alert">{{ comparisonError }} <button class="btn btn-quiet" @click="retry++">重试</button></p>
+      <p v-else-if="!analysis">至少需要两个已完成的轮次才能对比。</p>
       <template v-else>
         <section class="card comparison">
           <div class="section-head">
             <h2>{{ report ? '配置与评测结果' : '共同有效题对比' }}</h2>
             <span class="factor">{{ analysis.factor }}　/　{{ scene }}</span>
           </div>
+          <p v-if="analysis.snapshotId" class="cut">实验快照 {{ analysis.snapshotId }}</p>
           <div class="configs">
-            <div v-for="b in [analysis.baseline, selected]" :key="b.batchId">
-              <RouterLink :to="summaryLink(b)">{{ b === selected ? '实验' : '基线' }}　{{ b.batchId }} ↗</RouterLink>
+            <div v-for="b in [analysis.baseline, analysis.experiment]" :key="b.batchId">
+              <RouterLink :to="summaryLink(b)">{{ b.batchId === selected.batchId ? '实验' : '基线' }}　{{ b.batchId }} ↗</RouterLink>
               <p>{{ settingsLine(b) }}</p>
               <small>{{ b.datasetVersion }}　{{ b.indexVersion }}　{{ b.settings?.stage ?? '阶段未知' }}</small>
             </div>
           </div>
           <p v-for="w in analysis.warnings" :key="w" class="alert" role="status">{{ w }}</p>
-          <p v-if="analysis.baseline.k !== selected.k" class="cut">检索指标统一截断至 k = {{ analysis.cut }}，按每轮自己的参考块复算。</p>
+          <p v-if="analysis.baseline.k !== analysis.experiment.k" class="cut">检索按共同 k = {{ analysis.cut }} 复算。单题明细保留原轮次的计分位置和归因。</p>
           <div class="scroll"><table class="comparison-table">
             <thead><tr><th>指标</th><th>基线</th><th>实验</th><th>差值</th><th>共同有效</th><th>排除明细</th></tr></thead>
             <tbody>
@@ -210,11 +267,11 @@ async function download() {
           <div v-for="(rows, kind) in { 改善: analysis.gains, 退步: analysis.drops }" :key="kind" class="examples">
             <b>{{ kind }}</b><p v-if="!rows.length">没有符合条件的题目</p>
             <div v-for="c in representative(rows)" :key="c.key+c.id" class="example">
-              <RouterLink :to="caseLink(selected,c.id)">{{ c.id }} ↗</RouterLink>
-              <span>{{ c.label }}</span>
+              <RouterLink :to="caseLink(analysis.experiment,c.id)">{{ c.id }} ↗</RouterLink>
+              <span>{{ c.label.replace('@k', '@' + analysis.cut) }}</span>
               <RouterLink :to="caseLink(analysis.baseline,c.id)">{{ fmt(c.before) }}</RouterLink> →
               <RouterLink :to="caseLink(selected,c.id)">{{ fmt(c.after) }}</RouterLink>
-              <CauseBadge v-if="kind === '退步'" :cause="c.cause" />
+              <CauseBadge v-if="kind === '退步' || analysis.snapshotId" :cause="c.cause" />
             </div>
           </div>
         </section>
@@ -244,7 +301,7 @@ async function download() {
             <div class="scroll"><table class="drops">
               <thead><tr><th>题号</th><th>指标</th><th>基线</th><th>实验</th><th>差值</th><th>失败环节</th></tr></thead>
               <tbody><tr v-for="c in drops" :key="c.id+c.key">
-                <th><RouterLink :to="caseLink(selected,c.id)">{{ c.id }} ↗</RouterLink></th><td>{{ c.label }}</td>
+                <th><RouterLink :to="caseLink(selected,c.id)">{{ c.id }} ↗</RouterLink></th><td>{{ c.label.replace('@k', '@' + analysis.cut) }}</td>
                 <td><RouterLink :to="caseLink(analysis.baseline,c.id)">{{ fmt(c.before) }}</RouterLink></td>
                 <td><RouterLink :to="caseLink(selected,c.id)">{{ fmt(c.after) }}</RouterLink></td>
                 <td class="down">{{ signed(c.after - c.before) }}</td><td><CauseBadge :cause="c.cause" /></td>
@@ -256,9 +313,9 @@ async function download() {
             <div class="scroll"><table>
               <thead><tr><th>题号</th><th>指标</th><th>基线</th><th>实验</th><th>复测</th><th>判定</th></tr></thead>
               <tbody><tr v-for="c in run.changes" :key="c.id+c.key">
-                <th>{{ c.id }}</th><td>{{ c.label }}</td><td>{{ fmt(c.before) }}</td><td>{{ fmt(c.after) }}</td>
+                <th>{{ c.id }}</th><td>{{ c.label.replace('@k', '@' + analysis.cut) }}</td><td>{{ fmt(c.before) }}</td><td>{{ fmt(c.after) }}</td>
                 <td>{{ fmt(c.score) }}</td>
-                <td :class="{up:c.verdict==='已恢复',down:c.verdict==='仍退步'}">{{ c.verdict }}</td>
+                <td :class="{up:c.verdict==='已恢复',down:c.verdict==='仍退步'}">{{ c.verdict }}<p v-if="c.detail">{{ c.detail }}</p></td>
               </tr></tbody>
             </table></div>
           </div>
