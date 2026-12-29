@@ -143,6 +143,7 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 - `QA_TIMEOUT` 默认 30 秒，`QA_RETRIES` 默认 2。明确未送达的超时分别退避 1、2 秒，第三次仍超时则失败。收到非 200 或响应格式校验失败时直接记失败。INSUFFICIENT 作为正常结束的实际拒答，单列且不重试。读写超时、断连或协议中断时可能已送达，默认记 `pending_check`，计入剩余数，禁止直接重放。仅在对方确认可按 Idempotency-Key 去重后才可设置 `QA_IDEMPOTENT=true`，此时同组重试使用相同操作号，每次请求号唯一。即使开启去重，同组超时重试耗尽仍未能确认送达情况时，也要先核验再换组。当前不支持多轮，含历史的题单列跳过。
 - 离线演练时给 `POST /runs` 传 `"mock_timeouts":{"Q1":3}`。首组将连续超时。没有题目正在执行时可调用 `POST /runs/{run_id}/retry`，传 `{"operation_id":"retry-01","case_ids":["Q1"]}`。省略 case_ids 时选全部最终失败题。待核验题不能选中，但不阻塞其他失败题重跑。沿用原配置，保留旧尝试。只统计最终结果，不能从上次响应补排名。执行成功但模型评分失败的题也不能重发问答。
 - 对 `pending_check`，用单题明细的 `request_id` 和同组 `operation_id` 与 T7-2 核对。取得脱敏证据编号后调用 `POST /runs/{run_id}/cases/{case_id}/resolve`。已处理时用 `processed` 补录同一次请求的回执，按原设置评分，开启裁判的批次可能产生模型费用。只有确认该操作未受理时才用 `not_received` 转为失败，再显式调用重跑。两种核验都不重发问答。无法确认时保持待核验。上游去重和回执核对方式仍需对接方确认。
+- 如上游按幂等键返回首次请求 A 的缓存回执，而本次待核验请求为 B，补录时外层填 B，回执内保留 A。仅当运行创建时已开启幂等，且历史记录证明两次请求属于同一运行、同一题、同一重试组并且请求内容一致时才接受。补录示例见[核验回执](../docs/development/contract.md#核验回执)。T7-2 是否沿用首次请求号仍待确认。
 - 从明细 `score_refs` 取评分编号和修订号，通过 `POST /reviews` 追加结论和备注。用 `GET /reviews?score_id=3` 查阅，旧修订写入返回 409。详见[看板协议与 JSON 样例](../docs/development/contract.md)。
 
 ## 验证与依赖维护

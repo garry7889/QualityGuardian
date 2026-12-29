@@ -158,8 +158,17 @@ async def list_runs() -> dict:
 
 def outcome(attempt: Attempt) -> tuple[dict | None, str | None]:
     if attempt.resolution:
-        resolution = attempt.resolution
-        return resolution.response, None if resolution.decision == "processed" else "not_received"
+        if attempt.resolution.decision == "not_received":
+            return None, "not_received"
+        response = attempt.resolution.response
+        if response["request_id"] != attempt.request_id:
+            # Keep the raw receipt ID in history and the current request ID in both views.
+            response = {
+                **response,
+                "receipt_request_id": response["request_id"],
+                "request_id": attempt.request_id,
+            }
+        return response, None
     return attempt.response, attempt.error
 
 

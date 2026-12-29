@@ -626,6 +626,150 @@ async def test_resolve_receipt_judged_once(client, monkeypatch):
     assert len(calls) == 1 and len(judge_calls) == 4
 
 
+async def test_resolve_cached_receipt_from_same_idempotent_group(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    version = await publish(client, [case], chunks)
+    monkeypatch.setenv("QA_IDEMPOTENT", "true")
+    sent = []
+    receipt = qa_reply(
+        case["reference_chunk_ids"][0],
+        case_id="Q1",
+        decision="ANSWER",
+        answer=REPLY["answer"],
+        generation_context=REPLY["generation_context"],
+    )
+
+    def cached(request):
+        sent.append((request.headers["X-Request-ID"], request.headers["Idempotency-Key"]))
+        if len(sent) == 1:
+            receipt["request_id"] = sent[0][0]
+            raise httpx.ReadTimeout("reply lost")
+        return httpx.Response(200, json=receipt)
+
+    with monkeypatch.context() as qa_patch:
+        outbound(qa_patch, cached)
+        path = await launch(client, version, adapter="qa", judge=True)
+    (first, key), (current, retry_key) = sent
+    assert first != current and key == retry_key
+    detail = path + "/cases/Q1"
+    url = detail + "/resolve"
+    pending = (await client.get(detail)).json()
+    assert pending["status"] == "pending_check" and pending["request_id"] == current
+    body = {
+        "request_id": current,
+        "decision": "processed",
+        "evidence_ref": "verified",
+        "receipt": receipt,
+    }
+    # The run's frozen policy determines eligibility, even after a config change.
+    monkeypatch.setenv("QA_IDEMPOTENT", "false")
+    judge_calls = model(monkeypatch, OUTPUTS)
+    assert (await client.post(url, json=dict(body, request_id=first))).status_code == 409
+    for invalid, reason in (
+        (dict(receipt, case_id="Q2"), "case_mismatch"),
+        (dict(receipt, index_version="old"), "index_version_mismatch"),
+        (dict(receipt, ranking_stage="pre_rerank"), "ranking_stage_mismatch"),
+        (dict(receipt, citations=[{"chunk_id": "f" * 64}]), "unknown_or_stale_chunk"),
+    ):
+        rejected = await client.post(url, json=dict(body, receipt=invalid))
+        assert rejected.status_code == 422 and rejected.json()["detail"] == reason
+    assert not judge_calls
+    result = await client.post(url, json=body)
+    assert result.status_code == 200 and result.json()["request_id"] == current
+    charged = (await JudgeBudget.get(id=1)).used_micro
+    assert (await client.post(url, json=body)).status_code == 409
+    assert (await JudgeBudget.get(id=1)).used_micro == charged
+    row = (await client.get(detail)).json()
+    assert row["status"] == "succeeded" and row["request_id"] == row["response"]["request_id"] == current
+    assert row["response"]["receipt_request_id"] == first
+    original, retry = row["attempts"]
+    assert original["request_id"] == first and retry["request_id"] == current
+    assert original["operation_id"] == retry["operation_id"] == key
+    assert original["resolution"] is None and retry["resolution"]["evidence_ref"] == "verified"
+    assert retry["resolution"]["response"]["request_id"] == first
+    assert retry["resolution"]["response"]["trace_id"] == receipt["trace_id"]
+    summary = (await client.get(path)).json()
+    assert summary["status"] == "completed" and summary["succeeded"] == summary["total"] == 1
+    assert (await client.get(path + "?recompute=true")).json() == summary
+    board = (await client.get(BATCHES + "/" + summary["run_id"])).json()
+    assert board["cases"][0]["response"]["receipt_request_id"] == first
+    assert board["cases"][0]["response"]["request_id"] == current
+    assert board["ragas"]["paired"] == 1 and len(judge_calls) == 4 and len(sent) == 2
+
+
+async def test_reject_receipts_outside_current_group(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    # Identical payloads and sequence numbers must not bypass run or case isolation.
+    version = await publish(client, [case, dict(case, case_id="Q2")], chunks)
+    monkeypatch.setenv("QA_IDEMPOTENT", "true")
+    monkeypatch.setenv("QA_RETRIES", "1")
+
+    def timeout(request):
+        raise httpx.ReadTimeout("lost")
+
+    outbound(monkeypatch, timeout)
+    path = await launch(client, version, adapter="qa")
+    other = await launch(client, version, adapter="qa")
+    detail = path + "/cases/Q1"
+    url = detail + "/resolve"
+
+    async def assert_rejected(pending, wrong_id):
+        receipt = qa_reply(case["reference_chunk_ids"][0], request_id=wrong_id)
+        body = {
+            "request_id": pending["request_id"],
+            "decision": "processed",
+            "evidence_ref": "checked",
+            "receipt": receipt,
+        }
+        result = await client.post(url, json=body)
+        assert result.status_code == 422 and result.json()["detail"] == "request_mismatch"
+        assert (await client.get(detail)).json() == pending
+
+    old = (await client.get(detail)).json()
+    for foreign in (path + "/cases/Q2", other + "/cases/Q1"):
+        first = (await client.get(foreign)).json()["attempts"][0]
+        await assert_rejected(old, first["request_id"])
+    await assert_rejected(old, uuid4().hex)
+
+    negative = {"request_id": old["request_id"], "decision": "not_received", "evidence_ref": "checked"}
+    assert (await client.post(url, json=negative)).status_code == 200
+    retry = {"operation_id": "next-group", "case_ids": ["Q1"]}
+    assert (await client.post(path + "/retry", json=retry)).status_code == 202
+    pending = (await client.get(detail)).json()
+    assert pending["status"] == "pending_check" and pending["attempts"][-1]["group_no"] == 2
+    assert (await client.post(url, json=negative)).status_code == 409
+    await assert_rejected(pending, old["attempts"][0]["request_id"])
+
+
+async def test_non_idempotent_resolution_requires_current_request(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    version = await publish(client, [case], chunks)
+    sent = []
+
+    def timeout(request):
+        assert "Idempotency-Key" not in request.headers
+        sent.append(request.headers["X-Request-ID"])
+        if len(sent) == 1:
+            raise httpx.ConnectTimeout("not sent")
+        raise httpx.ReadTimeout("unknown delivery")
+
+    outbound(monkeypatch, timeout)
+    path = await launch(client, version, adapter="qa")
+    first, current = sent
+    monkeypatch.setenv("QA_IDEMPOTENT", "true")
+    url = path + "/cases/Q1/resolve"
+    body = {"request_id": current, "decision": "processed", "evidence_ref": "checked"}
+    receipt = qa_reply(case["reference_chunk_ids"][0], request_id=first)
+    assert (await client.post(url, json=dict(body, receipt=receipt))).status_code == 422
+    assert (await client.get(path)).json()["pending_check"] == 1
+    receipt["request_id"] = current
+    assert (await client.post(url, json=dict(body, receipt=receipt))).status_code == 200
+    assert (await client.get(path)).json()["succeeded"] == 1 and len(sent) == 2
+
+
 async def test_judge_retry_per_question_and_concurrency(client, monkeypatch):
     monkeypatch.setenv("RUN_CONCURRENCY", "2")
     monkeypatch.setenv("JUDGE_RETRIES", "1")

@@ -85,6 +85,31 @@ class Resolution(Input):
         return self
 
 
+async def normalize_receipt(run: Run, attempt: Attempt, receipt: qa.QAResult) -> dict:
+    """Only manual verification may use a cached reply for an earlier send."""
+    expected = attempt.request_id
+    if (
+        receipt.request_id is not None
+        and receipt.request_id != expected
+        and run.config["adapter"] == "qa"
+        and run.config.get("policy", {}).get("idempotent") is True
+    ):
+        # RunCase fixes the run and case. Together with group_no this is
+        # exactly the Idempotency-Key used by execute, even after a restart.
+        earlier = await Attempt.filter(
+            item_id=attempt.item_id,
+            group_no=attempt.group_no,
+            sequence__lt=attempt.sequence,
+            request_id=receipt.request_id,
+        ).first()
+        if earlier and earlier.request == attempt.request:
+            expected = earlier.request_id
+    try:
+        return qa.normalize(receipt, expected)
+    except qa.QAError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
 async def resolve(run_id: str, case_id: str, body: Annotated[Resolution, Body()]) -> dict:
     """Attach a verified outcome without replaying QA or changing the original attempt."""
     async with in_transaction():
@@ -102,10 +127,7 @@ async def resolve(run_id: str, case_id: str, body: Annotated[Resolution, Body()]
         response = None
         judge_cfg = cfg.get("judge_config")
         if body.receipt:
-            try:
-                response = qa.normalize(body.receipt, attempt.request_id)
-            except qa.QAError as exc:
-                raise HTTPException(422, str(exc)) from None
+            response = await normalize_receipt(run, attempt, body.receipt)
             error = check_live(data, response, cfg["ranking_stage"], await manifest_locations(run))
             if error:
                 raise HTTPException(422, error)

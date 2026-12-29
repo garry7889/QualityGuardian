@@ -113,6 +113,25 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
 
 返回 200 和 `{"request_id":"req-01","status":"succeeded","decision":"processed"}`。补录沿用原批次裁判设置。在线调用与补录均检查候选、引用列表及引用详情中的显式 `chunk_id`。只有所有编号都在冻结清单且属于当前库时才标 `manifest_ids`，全部为空时标 `no_ids`。普通引用 `id` 不作知识块编号。补录时题号、请求号、版本、阶段或证据有冲突，返回 422 并保留待核验状态。
 
+**幂等重试返回缓存回执**时，外层仍填当前待核验请求号 B，保留上游回执内的首次请求号 A。以下示例假设对接人已核实这两次请求的幂等键相同。
+
+```json
+{
+  "request_id": "B",
+  "decision": "processed",
+  "evidence_ref": "verified",
+  "receipt": {
+    "request_id": "A", "trace_id": "trace-1", "case_id": "Q1",
+    "decision": "INSUFFICIENT", "answer": "材料不足", "latency_ms": 850,
+    "retrieved_chunk_ids": [], "cited_chunk_ids": [], "citations": []
+  }
+}
+```
+
+仅人工核验允许此例外。以运行创建时的幂等开关为准。后端查找同一运行、同一道题和同一重试组内更早的尝试，并核对请求内容。这三个编号共同确定发送时的 `Idempotency-Key`。关闭幂等、跨运行、跨题、跨组或未知的回执编号均不能替代 B，返回 422。外层传过期的 A 或重复补录返回 409。
+
+核验成功后，B 的 `attempts[].resolution.response.request_id` 保留 A，核验凭据记在对应的 `evidence_ref`。单题和看板的 `response.request_id` 仍为 B，仅在回执编号不同时增补 `response.receipt_request_id` 为 A。
+
 **上游确认未受理**时传 `{"request_id":"req-01","decision":"not_received","evidence_ref":"check-02"}`，不得附回执。返回 200 和 `{"request_id":"req-01","status":"failed","decision":"not_received"}`。此时才可选中该题调用 `/retry`。
 
 核验本身不发新问答。单题明细 `attempts[].resolution` 记录 decision、evidence_ref、created_at 和规范化的 response。原始尝试保留，顶层 response 和 scores 显示核验结果。过期或重复提交的核验请求返回 409。启用裁判时，原配置变更或批次中仍有题正在执行，补录也返回 409。全部题目结束后看板可查。
