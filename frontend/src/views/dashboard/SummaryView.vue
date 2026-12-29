@@ -30,6 +30,8 @@ const selectedBatchId = computed(() => queryValue(route.query.batch))
 const filters = computed<CaseFilters>(() => ({
   scenario: queryValue(route.query.scenario) || 'all',
   status: queryValue(route.query.status) || 'all',
+  refusal: queryValue(route.query.refusal) || 'all',
+  context: queryValue(route.query.context) || 'all',
   query: queryValue(route.query.q),
 }))
 
@@ -54,6 +56,14 @@ const statusFilter = computed({
   get: () => filters.value.status,
   set: (value: string) => updateQuery({ status: value === 'all' ? undefined : value }),
 })
+const refusalFilter = computed({
+  get: () => filters.value.refusal,
+  set: (value: string) => updateQuery({ refusal: value === 'all' ? undefined : value }),
+})
+const contextFilter = computed({
+  get: () => filters.value.context,
+  set: (value: string) => updateQuery({ context: value === 'all' ? undefined : value }),
+})
 const searchFilter = computed({
   get: () => filters.value.query,
   set: (value: string) => updateQuery({ q: value.trim() ? value : undefined }),
@@ -63,7 +73,12 @@ const filteredCases = computed(() => filterCases(batch.value?.cases ?? [], filte
 const summary = computed(() => summarizeCases(filteredCases.value, batch.value?.k ?? 3))
 const scenarios = computed(() => [...new Set((batch.value?.cases ?? []).map((item) => item.scenario))])
 const hasActiveFilters = computed(
-  () => filters.value.scenario !== 'all' || filters.value.status !== 'all' || Boolean(filters.value.query),
+  () =>
+    filters.value.scenario !== 'all' ||
+    filters.value.status !== 'all' ||
+    filters.value.refusal !== 'all' ||
+    filters.value.context !== 'all' ||
+    Boolean(filters.value.query),
 )
 const chartPoints = computed(() => {
   const points: Array<{ key: string; label: string; value: number; color: string }> = []
@@ -118,7 +133,13 @@ function onBatchChange(event: Event): void {
 }
 
 function clearFilters(): void {
-  updateQuery({ scenario: undefined, status: undefined, q: undefined })
+  updateQuery({
+    scenario: undefined,
+    status: undefined,
+    refusal: undefined,
+    context: undefined,
+    q: undefined,
+  })
 }
 
 function openCase(caseId: string): void {
@@ -218,6 +239,9 @@ watch(
           <span>当前筛选共 {{ filteredCases.length }} 题</span>
           <span>单轮汇总纳入 {{ includedCaseCount }} 题</span>
           <span v-if="excludedCaseCount > 0">多轮暂不支持，单列 {{ excludedCaseCount }} 题</span>
+          <span>预期拒答 {{ summary.expectedRefusalCases }} / 实际拒答 {{ summary.actualRefusalCases }}</span>
+          <span v-if="summary.pendingContextCases > 0">上下文待补充 {{ summary.pendingContextCases }} 题</span>
+          <span v-if="summary.dataAnomalyCases > 0">标注异常 {{ summary.dataAnomalyCases }} 题</span>
         </div>
       </section>
 
@@ -247,9 +271,14 @@ watch(
           <small>Faithfulness / Relevancy</small>
         </article>
         <article class="kpi-card">
-          <span class="kpi-label">拒答题</span>
-          <strong class="kpi-value">{{ summary.refusedCases }}</strong>
-          <small>预期无证据拒答</small>
+          <span class="kpi-label">实际拒答</span>
+          <strong class="kpi-value">{{ summary.actualRefusalCases }}</strong>
+          <small>response.status = refused</small>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">预期拒答</span>
+          <strong class="kpi-value">{{ summary.expectedRefusalCases }}</strong>
+          <small>scenario = refusal</small>
         </article>
       </section>
 
@@ -310,16 +339,31 @@ watch(
             </select>
           </label>
           <label class="filter-field">
-            <span>题目状态</span>
+            <span>实际状态</span>
             <select v-model="statusFilter">
-              <option value="all">全部状态</option>
+              <option value="all">全部实际状态</option>
               <option value="answered">{{ CASE_STATE_LABELS.answered }}</option>
               <option value="refused">{{ CASE_STATE_LABELS.refused }}</option>
-              <option value="pending_context">{{ CASE_STATE_LABELS.pending_context }}</option>
+              <option value="error">{{ CASE_STATE_LABELS.error }}</option>
               <option value="unsupported_multi_turn">
                 {{ CASE_STATE_LABELS.unsupported_multi_turn }}
               </option>
-              <option value="error">{{ CASE_STATE_LABELS.error }}</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>拒答口径</span>
+            <select v-model="refusalFilter">
+              <option value="all">不限</option>
+              <option value="expected">预期拒答</option>
+              <option value="actual">实际拒答</option>
+              <option value="mismatch">预期与实际不一致</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>上下文</span>
+            <select v-model="contextFilter">
+              <option value="all">不限</option>
+              <option value="pending">待补充上下文</option>
             </select>
           </label>
           <label class="filter-field filter-search">
@@ -340,7 +384,7 @@ watch(
         <EmptyState
           v-else
           title="当前筛选没有题目"
-          description="调整场景、状态或搜索词，也可以切换到另一个批次查看五态样例。"
+          description="调整场景、实际状态、拒答口径、上下文或搜索词，也可以切换到另一个批次查看状态样例。"
         />
       </section>
     </template>
@@ -486,7 +530,7 @@ watch(
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
 }
 .kpi-card {
@@ -601,7 +645,7 @@ watch(
 }
 .filter-field select,
 .filter-field input {
-  min-width: 150px;
+  min-width: 132px;
   height: 35px;
   border: 1px solid #d3dce6;
   border-radius: 8px;
@@ -612,7 +656,7 @@ watch(
 }
 .filter-search {
   flex: 1;
-  max-width: 310px;
+  max-width: 250px;
 }
 .filter-search input {
   width: 100%;

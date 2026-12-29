@@ -3,6 +3,7 @@ import type { EvaluationCase } from '@/domain/types'
 import {
   CASE_STATE_LABELS,
   caseStateTone,
+  dataWarningLabel,
   metricStatusClass,
   scenarioLabel,
   valueDisplay,
@@ -66,11 +67,45 @@ const emit = defineEmits<{
             </div>
           </td>
           <td>
-            <StatusBadge
-              :label="CASE_STATE_LABELS[item.state]"
-              :tone="caseStateTone(item.state)"
-              dot
-            />
+            <div class="state-cell">
+              <StatusBadge
+                :label="CASE_STATE_LABELS[item.state]"
+                :tone="caseStateTone(item.state)"
+                dot
+              />
+              <div
+                v-if="
+                  item.expectedRefusal !== null ||
+                  item.actualRefusal ||
+                  item.dataWarning !== null
+                "
+                class="refusal-tags"
+              >
+                <span v-if="item.expectedRefusal === true" class="refusal-tag expected">
+                  预期拒答
+                </span>
+                <span v-if="item.expectedRefusal === null" class="refusal-tag warning">
+                  意图未知
+                </span>
+                <span v-if="item.actualRefusal" class="refusal-tag actual">实际拒答</span>
+                <span
+                  v-if="
+                    item.expectedRefusal !== null &&
+                    item.expectedRefusal !== item.actualRefusal
+                  "
+                  class="refusal-tag mismatch"
+                >
+                  预期≠实际
+                </span>
+                <span
+                  v-if="item.dataWarning"
+                  class="refusal-tag warning"
+                  :title="dataWarningLabel(item.dataWarning)"
+                >
+                  标注异常
+                </span>
+              </div>
+            </div>
           </td>
           <td class="open-cell">
             <button
@@ -192,6 +227,43 @@ const emit = defineEmits<{
   color: #667085;
   font-size: 10px;
   font-weight: 700;
+}
+.state-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.refusal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.refusal-tag {
+  border: 1px solid #d5dce6;
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: #f8fafc;
+  color: #667085;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.refusal-tag.expected {
+  border-color: #bdd6fa;
+  background: #f0f7ff;
+  color: #175cd3;
+}
+.refusal-tag.actual {
+  border-color: #f1c8a6;
+  background: #fff3e8;
+  color: #9a4b00;
+}
+.refusal-tag.mismatch,
+.refusal-tag.warning {
+  border-color: #f1bdb7;
+  background: #fff3f2;
+  color: #b42318;
 }
 .open-cell {
   text-align: right;

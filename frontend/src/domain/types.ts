@@ -15,14 +15,9 @@ export type MetricKey =
   | 'faithfulness'
   | 'relevancy'
 
-export type ResponseStatus = 'answered' | 'refused' | 'error'
+export type ResponseStatus = 'answered' | 'refused' | 'error' | 'unsupported_multi_turn'
 
-export type CaseState =
-  | 'answered'
-  | 'refused'
-  | 'error'
-  | 'pending_context'
-  | 'unsupported_multi_turn'
+export type CaseState = 'answered' | 'refused' | 'error' | 'unsupported_multi_turn'
 
 export interface MetricValue {
   status: MetricStatus
@@ -79,6 +74,10 @@ export interface EvaluationCase {
   retrieval: RetrievalMetrics
   generation: GenerationMetrics
   state: CaseState
+  expectedRefusal: boolean | null
+  actualRefusal: boolean
+  executionError: string | null
+  dataWarning: string | null
   flags: CaseFlags
   includeInSingleTurnSummary: boolean
 }
@@ -104,6 +103,8 @@ export interface EvaluationBatch extends BatchMeta {
 export interface CaseFilters {
   scenario: string
   status: string
+  refusal: string
+  context: string
   query: string
 }
 
@@ -135,7 +136,11 @@ export interface BatchSummary {
   totalCases: number
   includedCases: number
   excludedCases: number
-  refusedCases: number
+  expectedRefusalCases: number
+  actualRefusalCases: number
+  refusalMismatchCases: number
+  pendingContextCases: number
+  dataAnomalyCases: number
   metrics: MetricSummary[]
   retrieval: {
     recallAtK: MetricSummary

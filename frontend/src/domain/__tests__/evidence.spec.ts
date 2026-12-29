@@ -35,6 +35,18 @@ describe('R1 retrieval evidence', () => {
     expect(evidence.precisionFraction).toBe('0/3')
   })
 
+  it('does not produce a precision fraction for an expected refusal', () => {
+    const states = batch('R1-STATES-001')
+    const refusalCase = states.cases.find((item) => item.caseId === 'S-NA')
+    if (!refusalCase) throw new Error('missing S-NA')
+    const evidence = buildRetrievalEvidence(refusalCase, states.k)
+
+    expect(evidence.available).toBe(true)
+    expect(evidence.referenceIds).toEqual([])
+    expect(evidence.recallFraction).toBe('—')
+    expect(evidence.precisionFraction).toBe('—')
+  })
+
   it('does not invent ranking evidence when the upstream ranking is missing', () => {
     const states = batch('R1-STATES-001')
     const missingCase = states.cases.find((item) => item.caseId === 'S-MISS')

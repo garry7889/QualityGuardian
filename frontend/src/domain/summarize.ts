@@ -87,7 +87,13 @@ function summarizeMetric(
 export function summarizeCases(cases: EvaluationCase[], k = 3): BatchSummary {
   const included = cases.filter((item) => item.includeInSingleTurnSummary)
   const excluded = cases.length - included.length
-  const refused = included.filter((item) => item.state === 'refused').length
+  const expectedRefusal = included.filter((item) => item.expectedRefusal === true).length
+  const actualRefusal = included.filter((item) => item.actualRefusal).length
+  const refusalMismatch = included.filter(
+    (item) => item.expectedRefusal !== null && item.expectedRefusal !== item.actualRefusal,
+  ).length
+  const pendingContext = included.filter((item) => item.flags.pendingContext).length
+  const dataAnomalies = included.filter((item) => item.dataWarning !== null).length
   const retrievalKeys: MetricKey[] = ['recallAtK', 'precisionAtK']
   const generationKeys: MetricKey[] = ['faithfulness', 'relevancy']
 
@@ -109,7 +115,11 @@ export function summarizeCases(cases: EvaluationCase[], k = 3): BatchSummary {
     totalCases: cases.length,
     includedCases: included.length,
     excludedCases: excluded,
-    refusedCases: refused,
+    expectedRefusalCases: expectedRefusal,
+    actualRefusalCases: actualRefusal,
+    refusalMismatchCases: refusalMismatch,
+    pendingContextCases: pendingContext,
+    dataAnomalyCases: dataAnomalies,
     metrics,
     retrieval: {
       recallAtK: byKey.recallAtK,
@@ -130,6 +140,19 @@ export function caseMatchesFilters(item: EvaluationCase, filters: CaseFilters): 
   }
   if (filters.status && filters.status !== 'all' && item.state !== filters.status) {
     return false
+  }
+  if (filters.refusal && filters.refusal !== 'all') {
+    if (filters.refusal === 'expected' && item.expectedRefusal !== true) return false
+    if (filters.refusal === 'actual' && !item.actualRefusal) return false
+    if (
+      filters.refusal === 'mismatch' &&
+      (item.expectedRefusal === null || item.expectedRefusal === item.actualRefusal)
+    ) {
+      return false
+    }
+  }
+  if (filters.context && filters.context !== 'all') {
+    if (filters.context === 'pending' && !item.flags.pendingContext) return false
   }
   const query = filters.query.trim().toLowerCase()
   if (!query) return true

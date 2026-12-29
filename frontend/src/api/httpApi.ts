@@ -35,8 +35,9 @@ function createHttpQualityApi(baseUrl = ''): QualityApi {
 
 export { createHttpQualityApi }
 
-// The path above is a proposed R1 integration point. The backend contract is
-// intentionally isolated here; components never read upstream snake_case fields.
+// Confirmed R1 dashboard endpoints in docs/development/contract.md.
+// The backend contract is intentionally isolated here; components never read
+// upstream snake_case fields.
 export const HTTP_API_PATHS = {
   batches: '/api/v1/evaluation/batches',
   batch: (batchId: string) => `/api/v1/evaluation/batches/${encodeURIComponent(batchId)}`,

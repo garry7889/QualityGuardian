@@ -7,6 +7,7 @@ import type { RetrievalEvidence } from '@/domain/evidence'
 import {
   CASE_STATE_LABELS,
   caseStateTone,
+  dataWarningLabel,
   metricLabel,
   metricStatusClass,
   metricStatusLabel,
@@ -79,14 +80,20 @@ const retrievalItems = computed(() => {
       key: 'recall' as const,
       label: metricLabel('recallAtK', batch.value?.k ?? 3),
       metric: item.retrieval.recallAtK,
-      fraction: evidence.value?.recallFraction ?? '—',
+      fraction:
+        item.retrieval.recallAtK.status === 'valid'
+          ? evidence.value?.recallFraction ?? '—'
+          : '—',
       note: retrievalNote('recall', item, evidence.value),
     },
     {
       key: 'precision' as const,
       label: metricLabel('precisionAtK', batch.value?.k ?? 3),
       metric: item.retrieval.precisionAtK,
-      fraction: evidence.value?.precisionFraction ?? '—',
+      fraction:
+        item.retrieval.precisionAtK.status === 'valid'
+          ? evidence.value?.precisionFraction ?? '—'
+          : '—',
       note: retrievalNote('precision', item, evidence.value),
     },
   ]
@@ -95,8 +102,30 @@ const retrievalItems = computed(() => {
 const rankingNote = computed(() => {
   if (!caseItem.value) return ''
   if (caseItem.value.state === 'unsupported_multi_turn') return '多轮单列'
-  if (caseItem.value.response.rankedChunkIds === null) return '缺失'
+  if (caseItem.value.state === 'error') return '执行失败'
+  if (caseItem.value.expectedRefusal === true) return '不适用'
+  if (caseItem.value.expectedRefusal === null) return '意图未知'
+  if (caseItem.value.flags.missingRanking) return '缺失'
   return `k = ${batch.value?.k ?? 3}`
+})
+
+const rankingEmptyText = computed(() => {
+  const item = caseItem.value
+  if (!item) return ''
+  if (item.state === 'unsupported_multi_turn') {
+    return '当前接口暂不支持多轮，这道指代题单列展示，不计算单轮排名。'
+  }
+  if (item.state === 'error') return '执行失败，未生成有效检索排名。'
+  if (item.expectedRefusal === true) return '预期无证据拒答，检索排名不适用。'
+  if (item.expectedRefusal === null) return '缺少预期回答意图，不能推断空排名的适用性。'
+  if (item.flags.missingRanking) return '排名数据缺失。'
+  if (
+    item.retrieval.recallAtK.status === 'valid' ||
+    item.retrieval.precisionAtK.status === 'valid'
+  ) {
+    return '空排名，按约定计为有效 0 分。'
+  }
+  return '空排名，但当前没有有效检索得分。'
 })
 
 interface DetailAlert {
@@ -109,6 +138,15 @@ const alerts = computed<DetailAlert[]>(() => {
   const item = caseItem.value
   if (!item) return []
   const result: DetailAlert[] = []
+  if (item.state === 'error') {
+    result.push({
+      tone: 'status-scoring-failed',
+      title: '执行失败',
+      detail: item.executionError
+        ? `后端错误：${item.executionError}；检索指标未能完成，生成指标未评分。`
+        : '问答执行失败，检索指标未能完成，生成指标未评分。',
+    })
+  }
   if (item.state === 'unsupported_multi_turn') {
     result.push({
       tone: 'status-unsupported',
@@ -120,21 +158,37 @@ const alerts = computed<DetailAlert[]>(() => {
     result.push({
       tone: 'status-pending',
       title: '待补充上下文（忠实度暂不可评）',
-      detail: '上游未返回实际入模上下文；忠实度 / RAGAS 暂不可评，严格保留为空缺状态。',
+      detail: '上游未返回实际入模上下文；忠实度暂不可评，相关性独立按裁判状态展示。',
     })
   }
-  if (item.flags.missingRanking && item.state !== 'unsupported_multi_turn') {
+  if (item.flags.missingRanking && item.state !== 'error') {
     result.push({
       tone: 'status-missing',
       title: '检索排名数据缺失',
-      detail: '上游没有返回有序排名，检索指标显示数据缺失，不计入有效题均值。',
+      detail: '上游没有返回有效有序排名，检索指标显示数据缺失，不计入有效题均值。',
     })
   }
-  if (item.flags.scoringFailed) {
+  if (item.flags.scoringFailed && item.state !== 'error') {
     result.push({
       tone: 'status-scoring-failed',
-      title: '生成评分执行失败',
-      detail: '裁判调用失败，生成指标显示评分失败，不能写成 0 分。',
+      title: '指标评分失败',
+      detail: '后端返回 failed 状态，对应指标显示评分失败，不能写成 0 分。',
+    })
+  }
+  if (item.expectedRefusal !== null && item.expectedRefusal !== item.actualRefusal) {
+    result.push({
+      tone: 'status-missing',
+      title: '拒答预期与实际不一致',
+      detail: item.expectedRefusal
+        ? '预期无证据拒答，但实际返回了回答。'
+        : '预期可以回答，但实际返回了拒答。',
+    })
+  }
+  if (item.dataWarning) {
+    result.push({
+      tone: 'status-missing',
+      title: dataWarningLabel(item.dataWarning),
+      detail: '题目标注与参考块存在矛盾或缺少预期意图；不据此猜测状态，保留原始评分结果。',
     })
   }
   return result
@@ -146,12 +200,14 @@ function chunkText(chunkId: string): string {
 
 function referenceTone(chunkId: string): string {
   if (caseItem.value?.state === 'unsupported_multi_turn') return 'status-unsupported'
+  if (caseItem.value?.state === 'error') return 'status-scoring-failed'
   if (!evidence.value?.available) return 'status-missing'
   return evidence.value.hitIds.includes(chunkId) ? 'status-valid' : 'status-missed'
 }
 
 function referenceLabel(chunkId: string): string {
   if (caseItem.value?.state === 'unsupported_multi_turn') return '不适用'
+  if (caseItem.value?.state === 'error') return '执行失败'
   if (!evidence.value?.available) return '数据缺失'
   return evidence.value.hitIds.includes(chunkId) ? '命中' : '遗漏'
 }
@@ -244,6 +300,11 @@ watch([batchId, caseId], () => {
             :tone="caseStateTone(caseItem.state)"
             dot
           />
+          <StatusBadge
+            v-if="caseItem.expectedRefusal === true"
+            label="预期拒答"
+            tone="status-not-run"
+          />
           <span v-if="!caseItem.includeInSingleTurnSummary" class="excluded-chip">多轮单列</span>
         </div>
       </section>
@@ -294,8 +355,8 @@ watch([batchId, caseId], () => {
                 <h2>题目对照</h2>
               </div>
               <StatusBadge
-                :label="caseItem.response.status === 'refused' ? '已拒答' : '已回答'"
-                :tone="caseItem.response.status === 'refused' ? 'status-not-applicable' : 'status-valid'"
+                :label="CASE_STATE_LABELS[caseItem.state]"
+                :tone="caseStateTone(caseItem.state)"
               />
             </div>
             <div class="qa-block">
@@ -313,6 +374,30 @@ watch([batchId, caseId], () => {
                 <span class="citation-label">引用</span>
                 <span v-for="citation in caseItem.response.citations" :key="citation" class="citation-chip">
                   {{ citation }}
+                </span>
+              </div>
+              <div class="refusal-fact-row">
+                <span>
+                  预期意图：
+                  {{
+                    caseItem.expectedRefusal === null
+                      ? '未知'
+                      : caseItem.expectedRefusal
+                        ? '拒答'
+                        : '可答'
+                  }}
+                </span>
+                <span>
+                  实际结果：
+                  {{
+                    caseItem.actualRefusal
+                      ? '拒答'
+                      : caseItem.state === 'error'
+                        ? '执行失败'
+                        : caseItem.state === 'unsupported_multi_turn'
+                          ? '未执行'
+                          : '未拒答'
+                  }}
                 </span>
               </div>
             </div>
@@ -370,8 +455,14 @@ watch([batchId, caseId], () => {
                 重复块 {{ chunkId }}（不补位）
               </span>
             </div>
-            <p v-else-if="caseItem.state === 'refused'" class="inline-note">
+            <p v-else-if="caseItem.expectedRefusal === true" class="inline-note">
               预期无证据拒答，检索指标不适用。
+            </p>
+            <p v-else-if="caseItem.expectedRefusal === null" class="inline-note">
+              缺少预期回答意图，无法判断检索指标是否适用。
+            </p>
+            <p v-else-if="caseItem.state === 'error'" class="inline-note">
+              执行失败，检索指标未能完成。
             </p>
             <p v-else-if="caseItem.state === 'unsupported_multi_turn'" class="inline-note">
               当前接口暂不支持多轮，这道指代题单列展示，不计算单轮命中与遗漏。
@@ -479,13 +570,7 @@ watch([batchId, caseId], () => {
                 </div>
               </li>
             </ol>
-            <div v-else class="inline-empty">
-              <template v-if="caseItem.state === 'unsupported_multi_turn'">
-                当前接口暂不支持多轮，该题不计算检索排名。
-              </template>
-              <template v-else-if="caseItem.flags.missingRanking">排名数据缺失。</template>
-              <template v-else>空排名，按约定计为有效 0 分。</template>
-            </div>
+            <div v-else class="inline-empty">{{ rankingEmptyText }}</div>
           </section>
 
           <section class="card context-card">
@@ -510,7 +595,12 @@ watch([batchId, caseId], () => {
               <template v-if="caseItem.state === 'unsupported_multi_turn'">
                 当前接口暂不支持多轮，不提供生成上下文。
               </template>
-              <template v-else-if="caseItem.state === 'refused'">预期拒答，无生成上下文。</template>
+              <template v-else-if="caseItem.state === 'error'">
+                问答执行失败，未产生生成上下文。
+              </template>
+              <template v-else-if="caseItem.expectedRefusal === true">
+                预期拒答，无生成上下文。
+              </template>
               <template v-else>待补充上下文（忠实度暂不可评）。</template>
             </div>
           </section>
@@ -784,6 +874,19 @@ watch([batchId, caseId], () => {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
+}
+.refusal-fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #dce4ed;
+  color: #667085;
+  font-size: 10px;
+}
+.refusal-fact-row span {
+  white-space: nowrap;
 }
 .score-grid,
 .generation-grid {

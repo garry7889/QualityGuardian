@@ -15,7 +15,14 @@ import type {
   RetrievalMetrics,
 } from '@/domain/types'
 import { adaptRawBatch } from './adapters'
-import type { RawBatchPayload, RawCase, RawChunkSet, RawExpected, RawResponse } from './types'
+import type {
+  RawBatchPayload,
+  RawCase,
+  RawChunkSet,
+  RawExpected,
+  RawResponse,
+  RawScores,
+} from './types'
 
 const q1Raw: RawBatchPayload = {
   batch_id: 'R1-Q1-001',
@@ -31,6 +38,12 @@ const q1Raw: RawBatchPayload = {
       case: exampleCase as RawCase,
       response: exampleResponse as RawResponse,
       expected: exampleExpected as RawExpected,
+      scores: {
+        recall: { status: 'valid', value: (exampleExpected as RawExpected).recall, reason: null },
+        precision: { status: 'valid', value: (exampleExpected as RawExpected).precision, reason: null },
+        faithfulness: { status: 'not_run', value: null, reason: 'judge_disabled' },
+        relevancy: { status: 'not_run', value: null, reason: 'judge_disabled' },
+      } satisfies RawScores,
     },
   ],
   chunks: exampleChunks as RawChunkSet,
@@ -75,6 +88,8 @@ interface SyntheticCaseInput {
   answer: string
   responseStatus: ResponseRecord['status']
   state: CaseState
+  executionError?: string | null
+  dataWarning?: string | null
   retrieval: RetrievalMetrics
   generation: GenerationMetrics
   citations?: string[]
@@ -83,14 +98,34 @@ interface SyntheticCaseInput {
 
 function makeCase(input: SyntheticCaseInput): EvaluationCase {
   const multiTurn = input.state === 'unsupported_multi_turn'
+  const executionError = input.executionError ?? null
   const pendingContext =
-    input.state === 'pending_context' ||
-    ((input.generationContext === null || input.generationContext.length === 0) &&
-      input.state !== 'refused' &&
-      !multiTurn)
-  const scoringFailedFlag =
-    input.generation.faithfulness.status === 'scoring_failed' ||
-    input.generation.relevancy.status === 'scoring_failed'
+    !multiTurn &&
+    !executionError &&
+    input.state !== 'error' &&
+    (input.generationContext === null || input.generationContext.length === 0)
+  const expectedRefusal = input.scenario ? input.scenario === 'refusal' : null
+  const actualRefusal = input.responseStatus === 'refused'
+  let dataWarning = input.dataWarning ?? null
+  if (dataWarning === null) {
+    if (expectedRefusal === null) dataWarning = 'missing_scenario'
+    else if (expectedRefusal && input.referenceChunkIds.length > 0) dataWarning = 'refusal_with_references'
+    else if (!expectedRefusal && input.referenceChunkIds.length === 0) {
+      dataWarning = 'answerable_without_references'
+    }
+  }
+  const allMetricValues = [
+    input.retrieval.recallAtK,
+    input.retrieval.precisionAtK,
+    input.generation.faithfulness,
+    input.generation.relevancy,
+  ]
+  const scoringFailedFlag = allMetricValues.some((value) => value.status === 'scoring_failed')
+  const missingRanking =
+    !multiTurn &&
+    input.state !== 'error' &&
+    (input.retrieval.recallAtK.status === 'missing' ||
+      input.retrieval.precisionAtK.status === 'missing')
   return {
     caseId: input.caseId,
     batchId: input.batchId,
@@ -112,10 +147,14 @@ function makeCase(input: SyntheticCaseInput): EvaluationCase {
     retrieval: input.retrieval,
     generation: input.generation,
     state: input.state,
+    expectedRefusal,
+    actualRefusal,
+    executionError,
+    dataWarning,
     flags: {
       pendingContext,
       multiTurnUnsupported: multiTurn,
-      missingRanking: input.rankedChunkIds === null,
+      missingRanking,
       scoringFailed: scoringFailedFlag,
     },
     includeInSingleTurnSummary: input.includeInSingleTurnSummary ?? !multiTurn,
@@ -164,7 +203,7 @@ const stateCases: EvaluationCase[] = [
   makeCase({
     batchId: statesBatchId,
     caseId: 'S-NA',
-    scenario: 'boundary',
+    scenario: 'refusal',
     question: '知识库没有证据时应该怎么回答？',
     groundTruth: '应明确说明资料不足，不猜测。',
     referenceChunkIds: [],
@@ -178,8 +217,8 @@ const stateCases: EvaluationCase[] = [
       precisionAtK: notApplicable('预期无证据拒答，检索指标不适用'),
     },
     generation: {
-      faithfulness: notApplicable('预期拒答，不适用生成评分'),
-      relevancy: notApplicable('预期拒答，不适用生成评分'),
+      faithfulness: notRun('待补充上下文，暂不可评测', 'context_missing'),
+      relevancy: notRun('自动裁判未运行'),
     },
   }),
   makeCase({
@@ -230,12 +269,12 @@ const stateCases: EvaluationCase[] = [
     generationContext: null,
     answer: 'QG-1 属于甲类设备。',
     responseStatus: 'answered',
-    state: 'pending_context',
+    state: 'answered',
     citations: ['A'],
     retrieval: { recallAtK: valid(1), precisionAtK: valid(1 / 3) },
     generation: {
       faithfulness: notRun('待补充上下文，暂不可评测', 'context_missing'),
-      relevancy: notRun('待补充上下文，暂不可评测', 'context_missing'),
+      relevancy: notRun('自动裁判未运行'),
     },
   }),
   makeCase({
@@ -248,17 +287,40 @@ const stateCases: EvaluationCase[] = [
     rankedChunkIds: null,
     generationContext: null,
     answer: '当前接口暂不支持多轮历史。',
-    responseStatus: 'answered',
+    responseStatus: 'unsupported_multi_turn',
     state: 'unsupported_multi_turn',
+    executionError: 'multi_turn_unsupported',
     retrieval: {
       recallAtK: notApplicable('当前接口暂不支持多轮', 'multi_turn_unsupported'),
       precisionAtK: notApplicable('当前接口暂不支持多轮', 'multi_turn_unsupported'),
     },
     generation: {
-      faithfulness: notApplicable('当前接口暂不支持多轮', 'multi_turn_unsupported'),
-      relevancy: notApplicable('当前接口暂不支持多轮', 'multi_turn_unsupported'),
+      faithfulness: notRun('自动裁判未运行'),
+      relevancy: notRun('自动裁判未运行'),
     },
     includeInSingleTurnSummary: false,
+  }),
+  makeCase({
+    batchId: statesBatchId,
+    caseId: 'S-ERROR',
+    scenario: 'positive',
+    question: '执行失败时，题目状态和检索指标应该怎么显示？',
+    groundTruth: '应显示执行失败；检索指标评分失败，不能写成 0 分。',
+    referenceChunkIds: ['A'],
+    rankedChunkIds: null,
+    generationContext: null,
+    answer: '',
+    responseStatus: 'error',
+    state: 'error',
+    executionError: 'index_version_mismatch',
+    retrieval: {
+      recallAtK: scoringFailed('执行失败，未能完成检索评分'),
+      precisionAtK: scoringFailed('执行失败，未能完成检索评分'),
+    },
+    generation: {
+      faithfulness: notRun('问答执行失败，裁判未运行'),
+      relevancy: notRun('问答执行失败，裁判未运行'),
+    },
   }),
 ]
 
@@ -271,16 +333,105 @@ const statesBatch = batch(
     k: 3,
     caseCount: 0,
     createdAt: '2026-12-28',
-    description: '包含有效零分、不适用、数据缺失、评分失败、未评分、待补充上下文和暂不支持多轮。',
+    description: '包含有效零分、不适用、数据缺失、评分失败、未评分、待补充上下文、暂不支持多轮和执行失败。',
   },
   stateCases,
+)
+
+const refusalBatchId = 'R1-REFUSAL-001'
+
+const refusalBatch = batch(
+  {
+    batchId: refusalBatchId,
+    title: 'R1 预期拒答与实际拒答对照',
+    datasetVersion: 'r1-refusal-v1',
+    indexVersion: mockIndexVersion,
+    k: 3,
+    caseCount: 0,
+    createdAt: '2026-12-28',
+    description: '分别演示应拒题被回答、可答题被误拒，以及预期与实际一致的拒答；用于核对两种拒答口径与筛选。',
+  },
+  [
+    makeCase({
+      batchId: refusalBatchId,
+      caseId: 'R-ANSWER-ANSWERED',
+      scenario: 'positive',
+      question: '正常可答题：检索、回答和预期一致时应如何计分？',
+      groundTruth: '预期可答，实际回答；检索指标为有效题。',
+      referenceChunkIds: ['A'],
+      rankedChunkIds: ['A'],
+      generationContext: ['QG-1 属于甲类设备。'],
+      answer: 'QG-1 属于甲类设备。',
+      responseStatus: 'answered',
+      state: 'answered',
+      retrieval: { recallAtK: valid(1), precisionAtK: valid(1 / 3) },
+      generation: notRunGeneration,
+    }),
+    makeCase({
+      batchId: refusalBatchId,
+      caseId: 'R-ANSWER-REFUSED',
+      scenario: 'positive',
+      question: '误拒样例：可答题被实际拒答时，预期与实际分别怎么计数？',
+      groundTruth: '预期可答、实际拒答；预期拒答 0，实际拒答 1，属于误拒。',
+      referenceChunkIds: ['A'],
+      rankedChunkIds: [],
+      generationContext: null,
+      answer: '资料不足，无法回答。',
+      responseStatus: 'refused',
+      state: 'refused',
+      retrieval: { recallAtK: valid(0), precisionAtK: valid(0) },
+      generation: {
+        faithfulness: notRun('待补充上下文，暂不可评测', 'context_missing'),
+        relevancy: notRun('自动裁判未运行'),
+      },
+    }),
+    makeCase({
+      batchId: refusalBatchId,
+      caseId: 'R-REFUSAL-ANSWERED',
+      scenario: 'refusal',
+      question: '漏拒样例：预期无证据拒答，但模型仍然作答时怎么显示？',
+      groundTruth: '预期拒答、实际作答；检索仍不适用，预期拒答 1、实际拒答 0。',
+      referenceChunkIds: [],
+      rankedChunkIds: [],
+      generationContext: ['QG-1 属于甲类设备。'],
+      answer: 'QG-1 属于甲类设备。',
+      responseStatus: 'answered',
+      state: 'answered',
+      retrieval: {
+        recallAtK: notApplicable('预期无证据拒答，检索指标不适用'),
+        precisionAtK: notApplicable('预期无证据拒答，检索指标不适用'),
+      },
+      generation: notRunGeneration,
+    }),
+    makeCase({
+      batchId: refusalBatchId,
+      caseId: 'R-REFUSAL-REFUSED',
+      scenario: 'refusal',
+      question: '正常拒答：预期无证据拒答且实际拒答时怎么显示？',
+      groundTruth: '预期拒答、实际拒答；两项检索指标均不适用，生成指标未评分。',
+      referenceChunkIds: [],
+      rankedChunkIds: [],
+      generationContext: [],
+      answer: '资料不足，无法回答。',
+      responseStatus: 'refused',
+      state: 'refused',
+      retrieval: {
+        recallAtK: notApplicable('预期无证据拒答，检索指标不适用'),
+        precisionAtK: notApplicable('预期无证据拒答，检索指标不适用'),
+      },
+      generation: {
+        faithfulness: notRun('待补充上下文，暂不可评测', 'context_missing'),
+        relevancy: notRun('自动裁判未运行'),
+      },
+    }),
+  ],
 )
 
 const noValidCases: EvaluationCase[] = [
   makeCase({
     batchId: noValidBatchId,
     caseId: 'N-NA',
-    scenario: 'boundary',
+    scenario: 'refusal',
     question: '没有证据时，检索题应计入有效题吗？',
     groundTruth: '不应计入，显示不适用。',
     referenceChunkIds: [],
@@ -294,8 +445,8 @@ const noValidCases: EvaluationCase[] = [
       precisionAtK: notApplicable('预期无证据拒答，检索指标不适用'),
     },
     generation: {
-      faithfulness: notApplicable('预期拒答，不适用生成评分'),
-      relevancy: notApplicable('预期拒答，不适用生成评分'),
+      faithfulness: notRun('待补充上下文，暂不可评测', 'context_missing'),
+      relevancy: notRun('自动裁判未运行'),
     },
   }),
   makeCase({
@@ -362,7 +513,7 @@ const zeroBatch = batch(
   ],
 )
 
-export const sampleBatches: EvaluationBatch[] = [q1Batch, statesBatch, noValidBatch, zeroBatch]
+export const sampleBatches: EvaluationBatch[] = [q1Batch, statesBatch, refusalBatch, noValidBatch, zeroBatch]
 
 function toMeta(batchItem: EvaluationBatch): BatchMeta {
   return {

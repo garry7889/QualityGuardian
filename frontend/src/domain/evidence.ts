@@ -65,6 +65,6 @@ export function buildRetrievalEvidence(item: EvaluationCase, k: number): Retriev
     hits,
     k,
     recallFraction: available && referenceIds.length > 0 ? formatFraction(hits, referenceIds.length) : '—',
-    precisionFraction: available ? formatFraction(hits, k) : '—',
+    precisionFraction: available && referenceIds.length > 0 ? formatFraction(hits, k) : '—',
   }
 }

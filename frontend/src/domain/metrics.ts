@@ -31,9 +31,8 @@ export const METRIC_STATUS_LABELS: Record<MetricStatus, string> = {
 export const CASE_STATE_LABELS: Record<CaseState, string> = {
   answered: '已回答',
   refused: '已拒答',
-  error: '执行异常',
-  pending_context: '待补充上下文',
-  unsupported_multi_turn: '不支持多轮',
+  error: '执行失败',
+  unsupported_multi_turn: '当前接口暂不支持多轮',
 }
 
 export function metricLabel(key: MetricKey, k: number): string {
@@ -60,9 +59,18 @@ export function caseStateTone(state: CaseState): string {
     answered: 'status-valid',
     refused: 'status-not-applicable',
     error: 'status-scoring-failed',
-    pending_context: 'status-pending',
     unsupported_multi_turn: 'status-unsupported',
   }[state]
+}
+
+export function dataWarningLabel(code: string): string {
+  return (
+    {
+      refusal_with_references: '数据异常：预期拒答但存在参考块',
+      answerable_without_references: '数据异常：可答题缺少参考块',
+      missing_scenario: '数据异常：缺少预期回答意图',
+    }[code] ?? `数据异常：${code}`
+  )
 }
 
 export function metricStatusClass(value: MetricValue): string {
@@ -122,6 +130,7 @@ export function scenarioLabel(scenario: string): string {
       positive: '正向问答',
       multi_hop: '多跳推理',
       boundary: '边界拒答',
+      refusal: '预期拒答',
       coreference: '指代消解',
     }[scenario] ?? scenario
   )
@@ -132,7 +141,8 @@ export function responseStatusLabel(status: string): string {
     {
       answered: '已回答',
       refused: '已拒答',
-      error: '调用异常',
+      error: '执行失败',
+      unsupported_multi_turn: '当前接口暂不支持多轮',
     }[status] ?? status
   )
 }

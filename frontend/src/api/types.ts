@@ -37,6 +37,21 @@ export interface RawExpected {
   judge_status: 'not_run' | 'completed' | 'failed' | string
 }
 
+export type RawScoreStatus = 'valid' | 'not_applicable' | 'missing' | 'failed' | 'not_run'
+
+export interface RawScore {
+  status: RawScoreStatus
+  value: number | null
+  reason?: string | null
+}
+
+export interface RawScores {
+  recall: RawScore
+  precision: RawScore
+  faithfulness: RawScore
+  relevancy: RawScore
+}
+
 export interface RawChunkSet {
   index_version: string
   source: string
@@ -48,6 +63,9 @@ export interface RawCaseBundle {
   case: RawCase
   response: RawResponse
   expected?: RawExpected | null
+  scores?: RawScores | null
+  status?: string | null
+  error?: string | null
 }
 
 export interface RawBatchMeta {
@@ -55,6 +73,7 @@ export interface RawBatchMeta {
   title: string
   dataset_version: string
   index_version: string
+  ranking_stage?: string
   k: number
   case_count: number
   created_at: string
