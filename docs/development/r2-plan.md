@@ -31,17 +31,17 @@
 
 ## 二、R2 角色调整与五人任务总览表
 
-> **R1 → R2 角色互换与交接约定**：本轮**前端（FE）与测试（QA）互换**——由 **王天航** 接任 **R2-FE**，**席子家** 接任 **R2-QA**。
-> - **交接动作**：席子家先将 R1 前端最后修复合入 `develop` 并交接 `frontend/` 现状后切入 R2-QA；王天航用 `H01–H10` 完成 R1 终验闭环并交接 `docs/development/r1-qa-retest.md` 与验收脚本后无缝切入 R2-FE。
+> **R1 → R2 角色互换与交接现状**：本轮**前端（FE）与测试（QA）互换**——由 **王天航** 接任 **R2-FE**，**席子家** 接任 **R2-QA**。
+> - **R1 闭环状态**：R1 前端修复（#24）、V2 界面优化与 R1→R2 视觉交接口径（#28/#31）及 R1 稳定基线发布至 `main`（#32）均已完成，R2-FE 与 R2-QA 可直接基于最新 `develop` 开工。
 
 | Issue 槽位 | 认领人与角色 | GitHub Issue 标题 | 覆盖故事与依赖 | GitHub Issue 号（建完回填） |
 | --- | --- | --- | --- | --- |
-| R2-BE | 吴玥呈（架构与后端） | `[R2][BE] 实现 DeepSeek 裁判、RAGAS 对照、自动重试与真接口适配` | US11/13/14/26（M）+ US12/15 后端接口（S）；无外部阻塞，离线+真联调双轨 | 待填写 |
-| R2-FE | 王天航（前端与交互，原 QA 互换） | `[R2][FE] 实现 ECharts 雷达图、四类场景分组、裁判明细与复核交互` | US16/17/18（M）+ US12/15 前端入口（S）；完成 R1 `H01–H10` 终验后接手 `frontend/` | 待填写 |
-| R2-QA | 席子家（质量与交付，原 FE 互换） | `[R2][QA] 完成 R2 裁判/RAGAS/重跑边界验收与 Q5 真实端到端联调` | 覆盖 US10–18/25/26 验收；合完 R1 前端最后 fix 后切入 QA | 待填写 |
-| R2-PO | 李子曦（产品负责人） | `[R2][PO] 完成 50 题正式版映射定稿、裁判 Prompt 校准与人工抽查评审` | US10/25（M）+ 人工抽查标尺；170 子块清单到位后完成 40 题映射 | 待填写 |
-| R1-收尾 / PO-UI | 李子曦（产品负责人） | `[R1][PO] 评审前端界面优化并确认 R1→R2 视觉交接口径` | 衔接期小单：跟进当前前端界面优化与五态视觉走查，放行 R1 终验与 `develop → main` | 待填写 |
-| R2-SM | 宫正（Scrum Master / 集成） | `[R2][SM] 推进 R1 关单燃尽图更新、催收跨组回件与维护 R2 集成基线` | 持续推进；跟进 T7-1 170 子块清单、T7-2 首题回执与 SSH 凭据 | 待填写 |
+| R2-BE | 吴玥呈（架构与后端） | `[R2][BE] 实现 DeepSeek 裁判、RAGAS 对照、自动重试与真接口适配` | US11/13/14/26（M）+ US12/15 后端接口与 `pending_check` 核验（已合入 `develop`：PR #30） | 已随 PR #30 闭环 |
+| R2-FE | 王天航（前端与交互，原 QA 互换） | `[R2][FE] 实现 ECharts 雷达图、四类场景分组、裁判明细与重跑/复核交互` | US16/17/18（M）+ US12/15 与 `pending_check` 前端对接（已合入 `develop`：PR #36） | #34 |
+| R2-QA | 席子家（质量与交付，原 FE 互换） | `[R2][QA] 完成 R2 裁判/RAGAS/重跑与核验边界验收及 Q5 真联调` | 覆盖 US10–18/25/26 及 `/retry`、`/resolve`、`/reviews` 边界验收（进行中：`test/r2-qa-judge-e2e`） | #35 |
+| R2-PO | 李子曦（产品负责人） | `[R2][PO] 完成 50 题正式版映射定稿、裁判 Prompt 校准与人工抽查评审` | US10/25（M）+ 人工抽查标尺；已完成 50 题初审、Prompt 评审与看板验收，待 170 子块清单与试评抽查 | #26 |
+| R1-收尾 / PO-UI | 李子曦（产品负责人） | `[R1][PO] 评审前端界面优化并确认 R1→R2 视觉交接口径` | 已完成（PR #31 归档 V2 视觉基线，PR #32 合入 `main`） | #28 |
+| R2-SM | 宫正（Scrum Master / 集成） | `[R2][SM] 推进 R1 关单燃尽图更新、催收跨组回件与维护 R2 集成基线` | 持续推进；跟进 T7-1 170 子块清单、T7-2 首题回执与 SSH 凭据 | #27 |
 
 ---
 
@@ -87,74 +87,73 @@
 
 ### Issue 2 · 前端（R2-FE · 角色互换：王天航接任）
 
-**标题**：`[R2][FE] 实现 ECharts 雷达图、四类场景分组、裁判明细与复核交互`
+**标题**：`[R2][FE] 实现 ECharts 雷达图、四类场景分组、裁判明细与重跑/复核交互`
 
 ```markdown
 ## 目标
-完成 R1 `H01–H10` 终验交接后，正式接管 `frontend/`，在 R1 汇总与明细看板基础上完成 R2 核心可视化（ECharts 雷达图、四类场景分组对比、低分筛选）与裁判/RAGAS 明细展示，优先保证 `US16`、`US17`、`US18`（9 点 M）达标，视后端进度同步挂接 `US12`/`US15` 交互入口。
-
-## 角色交接前置
-- [ ] 配合席子家合入 R1 前端最后修复后，重跑 `frontend/qa/r1-http.spec.js`（`H01–H10`）确认 R1 闭环并交接 QA 文档与脚本
-- [ ] 熟悉 `frontend/README.md`、`docs/product/dashboard.md` 与现有 `src/api/adapters.ts`、`src/domain/summarize.ts` 状态枚举规范
+基于已闭环的 R1 V2 前端基线接管 `frontend/`，完成 R2 核心可视化（ECharts 雷达图、四类场景分组对比、低分筛选）与自动裁判/RAGAS 明细展示，并按后端已落地契约对接失败题重跑（US12）、人工复核（US15）与待核验状态（`pending_check`）提示。
 
 ## 参考资料
-- `docs/product/backlog.md`（US-09、US-10 与五态不混零分底线）
-- `docs/product/T7-3-需求分析说明书-28项评审稿.docx`（US16、US17、US18、US12、US15）
-- `docs/development/contract.md` 与 `docs/collaboration/README.md`
+- `docs/product/dashboard.md`（重点对齐第 10 节：R1→R2 视觉 Token、反框套框、色彩降噪与布局扩展位）
+- `frontend/src/charts/chartTheme.ts`（必须复用 `CHART_COLORS`、`formatChartScore` 与坐标/提示基线）
+- `docs/development/contract.md`（待 `feature/r2-be-judge-runner` 合入 `develop` 后核对 R2 完整接口字段）
+- `docs/product/backlog.md`（五态不混零分底线与 R2 裁判/RAGAS 口径）
 
 ## 任务清单
 ### 必须完成（M 项核心）
-- [ ] **ECharts 四项指标雷达图（US16）**：在汇总页接入 ECharts 雷达图展示 `Recall@k`、`Precision@k`、`Faithfulness`、`Relevancy` 均值，同步标明各项有效题数；任一指标无有效样本（`null` / `context_missing` / `not_run`）时显式提示状态并做缺值处理，严禁画成 `0` 分误导
-- [ ] **四类场景分组对比图（US17）**：按 `direct` / `multi_hop` / `refusal` / `coreference` 分组展示指标对比与有效题数，点击场景分组可联动筛选下方题目列表（图表与列表严格共用同一筛选条件）
-- [ ] **低分筛选与逐题裁判明细（US18）**：支持按低分阈值、失败态、拒答态与场景筛选定位错题；逐题明细页新增展示 `Faithfulness`（含原子事实拆解与证据定位）、`Relevancy`（`0 / 0.5 / 1` 与理由）、**RAGAS 忠实度对照列**（本组分 vs RAGAS 分、差值、版本与排除原因），清晰区分 `0 分`、`不适用`、`缺上下文（context_missing）`、`评分失败（judge_failed）`、`未评分（not_run）`
-- [ ] **单题重试/多尝试留痕展示**：单题明细可查看同题历次尝试记录（状态、耗时、失败原因），并清楚标示哪一次计入最终汇总
+- [ ] **复用 V2 扩展位与主题**：在 `AppHeader.vue` 的 `.header-nav` 按需挂接 R2 视图导航，图表统一复用 `frontend/src/charts/chartTheme.ts`，保持 `1024px+` 视口下 `CaseTable.vue` 无横向裁切
+- [ ] **ECharts 四项指标雷达图（US16）**：在汇总页使用 `0–1` 刻度雷达图展示 `Recall@k`、`Precision@k`、`Faithfulness`、`Relevancy` 均值及有效题数；无基线轮次显式标注「无基线」；任意指标为 `missing` / `not_applicable` / `scoring_failed` / `not_run` / `context_missing` 时严禁折算或绘成 `0`
+- [ ] **四类场景分组对比图（US17）**：按 `single_hop`（正向问答）/ `multi_hop` / `refusal` / `coreference` 分组柱状对比（`0–1` 刻度与浅灰背景槽），点击分组直接联动筛选下方题目列表，图表与列表共用同一筛选条件
+- [ ] **低分筛选与逐题裁判明细（US18）**：支持低分/失败/拒答/场景筛选；在 `DetailView.vue` 右侧「回答质量」区纵向扩展 `Faithfulness`（原子事实拆解与证据定位）、`Relevancy`（`0 / 0.5 / 1` 与理由）及 **RAGAS 忠实度对照**（本组分 vs RAGAS 分、差值、版本与排除原因），延续「文字 + 色彩」双重状态区分
+- [ ] **多尝试留痕与 `pending_check` 兼容**：在单题明细展示同题历次 `attempts`（状态、耗时、失败原因、核验结果），当批次处于 `pending_check` 导致看板详情返回 `409` 时给出清晰的「存在待核验请求」提示而非白屏报错
 
-### 缓冲项（S 项，对齐后端接口状态）
-- [ ] **US12 失败题重跑入口**：在批次汇总与失败题列表提供「仅重跑失败题」触发按钮，展示重跑进度与新增尝试结果
-- [ ] **US15 人工复核抽屉**：在单题明细页提供人工复核表单（结论 + 理由），提交后独立展示人工意见且保留原始模型裁判得分
+### 对接后端已实现交互（S 项：US12 / US15）
+- [ ] **US12 失败题重跑入口**：对接 `POST /runs/{run_id}/retry`，支持触发「仅重跑最终失败题」并展示重跑进度与新增尝试；对后端返回的 `409`（含 `pending_check` / 无失败题 / 运行中）给出明确反馈
+- [ ] **US15 人工复核面板**：在明细页「回答质量」区对接 `POST /reviews` 与 `GET /reviews?score_id=...`，按 `score_refs` 提交结论与备注，独立展示历次追加复核记录且不覆写模型原分；遇到旧 `revision` 返回 `409` 时提示刷新后重试
 
 ## 验收标准
-- 离线样例模式与连接本地 FastAPI 的 HTTP 模式均可完整渲染雷达图、场景分组对比、低分筛选与单题裁判/RAGAS 明细
-- 切换场景筛选后，图表、有效题数分母与下方列表严格同步；从明细返回列表保留筛选与批次上下文
-- `npm.cmd run typecheck`、`npm.cmd run test`、`npm.cmd run build` 全通过；更新 `frontend/README.md` 与关键界面截图至 `docs/product/screenshots/`
+- 离线样例模式与连接 R2 本机 FastAPI 的 HTTP 模式均可完整渲染雷达图、分组对比、低分筛选、裁判/RAGAS 明细及重跑/复核交互
+- 切换场景筛选后，雷达图、分组图、有效题数分母与下方列表严格同步；从明细返回保留批次与筛选上下文
+- `npm.cmd run typecheck`、`npm.cmd run test`、`npm.cmd run build` 全绿；更新 `frontend/README.md` 与 R2 关键界面截图至 `docs/product/screenshots/`
 
 ## 协作提醒
-- 从 `develop` 切短期分支（如 `feature/r2-fe-radar-judge`），PR 描述写 `Closes #<本Issue号>`
-- 严禁在前端代码或构建产物中写入任何 API Key
+- 从最新 `develop` 切短期分支（如 `feature/r2-fe-radar-judge`），PR 描述写 `Closes #<本Issue号>`；后端 `feature/r2-be-judge-runner` 合入 `develop` 前可先用离线样例 + 契约字段并行开发
+- 严禁在前端代码中写入任何 API Key
 ```
 
 ---
 
 ### Issue 3 · 测试与交付（R2-QA · 角色互换：席子家接任）
 
-**标题**：`[R2][QA] 完成 R2 裁判/RAGAS/重跑边界验收与 Q5 真实端到端联调`
+**标题**：`[R2][QA] 完成 R2 裁判/RAGAS/重跑与核验边界验收及 Q5 真联调`
 
 ```markdown
 ## 目标
-合入 R1 前端最后修复并交接 `frontend/` 后，正式接任 R2-QA：构建 R2 自动化验收测试（自动裁判边界、RAGAS 对照、自动重试与重跑去重、前后端 R2 HTTP 联调），并在上游回执与 SSH 凭据到位后完成首题 D09 Q5 的真实端到端联调验算。
-
-## 角色交接前置
-- [ ] 将 R1 前端最后修复（`H01–H10` 与 PO 复查尾项）提 PR 合入 `develop`，向王天航交接 `frontend/` 目录与状态映射约定
-- [ ] 接手 `docs/development/test-cases.md`、`docs/development/r1-qa-retest.md` 与 `frontend/qa/r1-http.spec.js` 隔离环境复测流程
+正式接任 R2-QA：针对已落地的 R2 后端（DeepSeek 裁判、RAGAS 对照、自动重试/重跑、回执核验 `pending_check` 与人工复核）及 R2 前端看板建立完整自动化验收体系，并在上游回执与 SSH 凭据到位后完成首题 D09 Q5 真实端到端联调验算。
 
 ## 参考资料
-- `docs/development/r1-qa-retest.md` 与 `docs/development/test-cases.md`
+- `docs/development/r1-qa-retest.md` 与 `docs/development/test-cases.md`（R1 隔离环境复测范式与用例表）
+- `docs/development/contract.md`（含 R2 重跑 `/retry`、复核 `/reviews` 与核验回执 `/resolve` 契约）
 - `docs/product/backlog.md`（F03、F05、F06、F07 验收例与第六节预算/RAGAS 约束）
 - `docs/collaboration/README.md`（首题 Q5 联调口径与脱敏规范）
 
 ## 任务清单
-- [ ] **扩展验收用例表（`docs/development/test-cases.md`）**：补齐 R2 裁判、RAGAS 对照、自动重试/重跑、人工复核与场景筛选的手算预期值与通过判据
-- [ ] **裁判与 RAGAS 边界自动化测试**：覆盖必测反例与边界——两条原子事实仅一条有支持得 `0.5` 并定位无支持项、无事实时记 `not_applicable`、`Relevancy` 严格落在 `0 / 0.5 / 1`、缺上下文标 `context_missing`、裁判报错/超时记 `judge_failed` 不入分母、RAGAS 失败或空值不被自研分覆盖
-- [ ] **容错重试与重跑去重验证**：构造 10 题中 1 题连续超时失败、1 题业务拒答（验证拒答不触发重试）及成功重跑场景，核验首轮 9 成 1 败、重跑后汇总不重复计数且全部尝试可回查；核验请求出站不泄露 `ground_truth` 与 `reference_chunk_ids`
-- [ ] **前后端 R2 HTTP 联调复测**：扩展 `frontend/qa/` 自动化脚本，在干净隔离环境核验雷达图、场景分组筛选一致性、裁判明细、缺值不画 `0` 分及（若交付）`US12`/`US15` 交互，记录 `docs/development/r2-qa-retest.md`
-- [ ] **首题 Q5 真实端到端联调验算**：待 T7-2 回传脱敏 `qa_q5.json`、关联检索记录及 SSH 凭据后，本地跑通通道与首题《FAQ》Q5（`kb: "it"`，`top_k: 3`），核对 `decision`、`retrieved_chunk_ids`（64 位 T7-1 ID）、`citations`、`latency_ms` 并留存脱敏验算记录
+- [ ] **扩展验收用例表（`docs/development/test-cases.md`）**：补齐 R2 自动裁判、RAGAS 对照、自动重试/人工重跑、`pending_check` 回执核验、人工复核与场景分组筛选的手算预期与判据
+- [ ] **裁判与 RAGAS 边界验收**：复验两条原子事实仅一条有支持得 `0.5` 并定位无支持项、无事实记 `not_applicable`、`Relevancy` 落在 `0 / 0.5 / 1`、缺上下文记 `context_missing`、裁判失败记 `judge_failed` 不入分母、RAGAS 失败或空值不被自研分覆盖；核验后端 SQLite 与 MySQL 双库执行 `002_r2.sql`、`003_receipt_resolution.sql` 迁移及全量 `pytest` 通过
+- [ ] **容错重试、重跑（US12）与核验回执（`pending_check`）验证**：
+  - 构造超时自动重试（退避 1s/2s、连续 3 次记失败）、业务拒答 `INSUFFICIENT` 不重试、出站请求不泄露 `ground_truth` / `reference_chunk_ids`；
+  - 验 `POST /runs/{run_id}/retry`：重跑去重不重复计数、选成功/跳过/`pending_check` 题返 `409`、执行成功但仅裁判失败的题禁止重发问答；
+  - 验 `POST /runs/{run_id}/cases/{case_id}/resolve`：`pending_check` 期间看板详情返 `409`、`processed` 补录（含同幂等组缓存回执 A/B 校验与 `422`/`409` 拦截）、`not_received` 转 `failed` 后才允许重跑、`unknown_or_stale_chunk` 拒绝混算
+- [ ] **人工复核（US15）验证**：验 `POST /reviews` 追加留痕不覆写原模型分、`GET /reviews?score_id=...` 回查一致、旧 `revision` 写入返回 `409`
+- [ ] **前后端 R2 HTTP 联调复测**：扩展 `frontend/qa/` 自动化脚本，在干净隔离环境核验雷达图、场景分组筛选一致性、裁判与 RAGAS 明细、缺值不画 `0` 分、重跑与人工复核交互，产出 `docs/development/r2-qa-retest.md`
+- [ ] **首题 Q5 真实端到端联调验算**：待 T7-2 回传脱敏 `qa_q5.json`、关联检索记录及 SSH 凭据后，本地跑通通道与首题《FAQ》Q5（`kb: "it"`，`top_k: 3`），核对 `decision`、64 位 T7-1 `retrieved_chunk_ids`、`citations`、`latency_ms` 并留存脱敏验算记录
 
 ## 验收标准
-- R2 边界单测与前后端 HTTP 联调脚本在干净环境复测全绿，记录完整复现命令与差异清单
+- R2 边界测试、双库迁移复测与前后端 HTTP 联调脚本在干净环境全绿，保留完整复现命令与差异清单
 - 真实联调记录完全脱敏，不含任何 API Key、SSH 密码、指纹或完整认证头；不代签人工验收结论
 
 ## 协作提醒
-- 从 `develop` 切短期分支（如 `test/r2-qa-judge-e2e`），PR 描述写 `Closes #<本Issue号>`
+- 从最新 `develop` 切短期分支（如 `test/r2-qa-judge-e2e`），PR 描述写 `Closes #<本Issue号>`
 - 严禁将任何凭证、`.env` 或含明文认证头的截图提交进仓库
 ```
 
