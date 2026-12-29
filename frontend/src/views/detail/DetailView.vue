@@ -4,7 +4,7 @@ import CauseBadge from '@/components/CauseBadge.vue'
 import { isRefusalMismatch } from '@/domain/summarize'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { qualityApi } from '@/api'
+import { dataSourceMode, qualityApi } from '@/api'
 import { buildRetrievalEvidence } from '@/domain/evidence'
 import type { RetrievalEvidence } from '@/domain/evidence'
 import {
@@ -39,20 +39,28 @@ function routeParam(value: string | string[] | undefined): string {
 }
 
 const batchId = computed(() => routeParam(route.params.batchId))
-const caseId = computed(() => routeParam(route.params.caseId))
-const caseIndex = computed(() =>
-  (batch.value?.cases ?? []).findIndex((item) => item.caseId === caseId.value),
-)
+const routeId = computed(() => routeParam(route.params.caseId))
+const byAttempt = computed(() => dataSourceMode === 'http' && !!sourcePage.value)
+function detailKey(item: EvaluationCase) {
+  return byAttempt.value ? item.attemptId : item.caseId
+}
+const caseIndex = computed(() => {
+  const rows = batch.value?.cases ?? []
+  if (byAttempt.value && (!routeId.value || routeId.value === 'unresolved')) return -1
+  const matches = rows.filter(item => detailKey(item) === routeId.value)
+  return matches.length === 1 ? rows.indexOf(matches[0]) : -1
+})
 const caseItem = computed<EvaluationCase | null>(() =>
   caseIndex.value >= 0 ? batch.value?.cases[caseIndex.value] ?? null : null,
 )
+const caseId = computed(() => caseItem.value?.caseId ?? '')
 const prevCaseId = computed(() =>
-  caseIndex.value > 0 ? batch.value?.cases[caseIndex.value - 1]?.caseId ?? null : null,
+  caseIndex.value > 0 ? detailKey(batch.value!.cases[caseIndex.value - 1]) ?? null : null,
 )
 const nextCaseId = computed(() => {
   const total = batch.value?.cases.length ?? 0
   return caseIndex.value >= 0 && caseIndex.value < total - 1
-    ? batch.value?.cases[caseIndex.value + 1]?.caseId ?? null
+    ? detailKey(batch.value!.cases[caseIndex.value + 1]) ?? null
     : null
 })
 
@@ -278,9 +286,10 @@ async function load(): Promise<void> {
     const next = await qualityApi.getBatch(batchId.value)
     if (current !== request) return
     batch.value = next
-    const found = next.cases.find((item) => item.caseId === caseId.value)
+    const found = caseItem.value
     if (!found) {
-      error.value = `批次 ${batchId.value} 中没有题目 ${caseId.value}`
+      error.value = byAttempt.value ? '无法唯一定位该轮次的原始尝试，请返回实验核对快照。'
+        : `批次 ${batchId.value} 中没有题目 ${routeId.value}`
       return
     }
     selectedChunkId.value = initialChunk(found)
@@ -315,7 +324,7 @@ function goToCase(targetCaseId: string | null): void {
 }
 
 watch(
-  [batchId, caseId],
+  [batchId, routeId, byAttempt],
   () => {
     void load()
   },

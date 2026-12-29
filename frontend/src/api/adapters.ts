@@ -45,6 +45,7 @@ function notRun(reason: string, transition?: MetricValue['transition']): MetricV
 export function adaptRawBatchMeta(raw: RawBatchMeta): BatchMeta {
   return {
     settings: {
+      judge: raw.config?.judge_status === 'enabled' ? true : raw.config?.judge_status === 'not_run' ? false : undefined,
       topK: typeof raw.config?.top_k === 'number' ? raw.config.top_k : undefined,
       chunkSize: typeof raw.config?.chunk_size === 'number' ? raw.config.chunk_size : undefined,
       rerank: typeof raw.config?.rerank === 'boolean' ? raw.config.rerank : undefined,
@@ -272,6 +273,7 @@ function adaptRawCase(bundle: RawCaseBundle, batchId: string): EvaluationCase {
     judgment: adaptJudgment(bundle),
     business: bundle.business,
     finalFailed: bundle.status === 'failed',
+    attemptId: bundle.attempt_id,
     caseId: rawCase.case_id,
     batchId,
     indexVersion: rawCase.index_version,

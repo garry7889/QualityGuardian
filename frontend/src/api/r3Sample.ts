@@ -12,19 +12,19 @@ const cases = [
   ['QG-1 与乙类设备的维护周期各是多少？', texts.join(''), 'multi_hop', 'ABC'],
 ]
 const rounds = [
-  ['初始检索', 2, 512, false, ['CA','C','A','A','C','','AC']],
-  ['关闭裁判', 3, 512, false, ['A','BC','CB','A','B','','AC']],
-  ['重排试验', 3, 512, true, ['A','BC','AB','C','B','','AC']],
-  ['小块索引', 3, 256, true, ['A','B','A','C','B','','ABC']],
-  ['基线', 3, 512, false, ['A','B','AB','B','B','','BC']],
-  ['扩大检索范围', 5, 512, false, ['C','B','AB','C','B','','ABC']],
+  ['初始检索', 2, 512, false, true, ['CA','C','A','A','C','','AC']],
+  ['关闭裁判', 3, 512, false, false, ['A','BC','CB','A','B','','AC']],
+  ['重排试验', 3, 512, true, true, ['A','BC','AB','C','B','','AC']],
+  ['小块索引', 3, 256, true, true, ['A','B','A','C','B','','ABC']],
+  ['基线', 3, 512, false, true, ['A','B','AB','B','B','','BC']],
+  ['扩大检索范围', 5, 512, false, true, ['C','B','AB','C','B','','ABC']],
 ] as const
 const valid = (value: number): RawScore => ({ status: 'valid', value })
 const na: RawScore = { status: 'not_applicable', value: null }
 const off: RawScore = { status: 'not_run', value: null, reason: 'judge_disabled' }
 
 // The reference set, ranking, context, and verdict are generated together.
-export const rawRounds: RawBatchPayload[] = rounds.map(([title,k,size,rerank,rankings], round) => {
+export const rawRounds: RawBatchPayload[] = rounds.map(([title,k,size,rerank,judge,rankings], round) => {
   const id = 'R3-0' + (round + 1)
   const index = 'manual-' + size
   const chunk = (key: string) => size === 256 ? key + '-v2' : key
@@ -40,10 +40,10 @@ export const rawRounds: RawBatchPayload[] = rounds.map(([title,k,size,rerank,ran
     const absent = (round === 5 && i === 4) || (round === 2 && i === 2)
     const contexts = absent ? null : lost ? [texts[2]] : [...keys].map(key => texts['ABC'.indexOf(key)])
     const answer = absent && i === 4 ? '这类设备需要维护，未确认周期。' : omitted ? texts[0] : lost ? texts[2] : full ? truth : '证据不足，无法完整回答。'
-    const faithfulness = round === 1 ? off : absent
+    const faithfulness = !judge ? off : absent
       ? { status: 'failed' as const, value: null, reason: 'context_missing' }
       : refusal || !full ? na : valid(1)
-    const relevancy = round === 1 ? off : valid(lost || !full ? 0 : omitted || (absent && i === 4) ? 0.5 : 1)
+    const relevancy = !judge ? off : valid(lost || !full ? 0 : omitted || (absent && i === 4) ? 0.5 : 1)
     return {
       case: { case_id: caseId, question, scenario, ground_truth: truth, index_version: index,
         source_anchor: size === 256 && i === 6 ? undefined : 'manual/paragraph-' + (i + 1),
@@ -54,13 +54,13 @@ export const rawRounds: RawBatchPayload[] = rounds.map(([title,k,size,rerank,ran
         status: refusal || !full ? 'refused' : 'answered', answer, citations: [] },
       scores: { recall: refusal ? na : valid(hits / refs.length), precision: refusal ? na : valid(hits / k),
         faithfulness, relevancy },
-      judge: round === 1 ? {} : { relevancy: { reason: omitted ? '遗漏维护周期。' :
+      judge: !judge ? {} : { relevancy: { reason: omitted ? '遗漏维护周期。' :
         lost ? '返回了乙类设备的信息。' : absent && i === 4 ? '未说明具体周期。' : !full ? '未完整回答。' : '对照问题核查回答。' } },
     }
   })
   return { batch_id: id, title, dataset_version: 'maintenance-v1', index_version: index,
     k, case_count: items.length, created_at: '2026-12-30T0' + (round + 1) + ':00:00Z',
-    config: { top_k: k, chunk_size: size, rerank }, ranking_stage: 'final',
+    config: { top_k: k, chunk_size: size, rerank, judge_status: judge ? 'enabled' : 'not_run' }, ranking_stage: 'final',
     chunks: { source: 'manual.md', index_version: index, children }, source_text: texts.join('\n'),
     cases: items, description: 'R3 合成评测，用于演示趋势、共同有效题与退步复测。' }
 })

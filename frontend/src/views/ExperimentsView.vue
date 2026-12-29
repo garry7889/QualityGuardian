@@ -8,7 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { dataSourceMode, qualityApi } from '@/api'
 import { loadRounds, retest, type Retest } from '@/api/experiments'
 import { loadSnapshot, loadTrends } from '@/api/snapshot'
-import type { Comparison, TrendPoint } from '@/domain/experiments'
+import type { Change, Comparison, TrendPoint } from '@/domain/experiments'
 import type { BatchMeta, EvaluationBatch } from '@/domain/types'
 import { compare, metrics, representative, settingsLine, signed, trendPoint } from '@/domain/experiments'
 import { scenarioLabel } from '@/domain/metrics'
@@ -64,8 +64,12 @@ function roundLabel(b: BatchMeta) {
   return sample ? b.batchId + '　' + b.title
     : new Date(b.createdAt).toLocaleString('zh-CN', {hour12:false}) + '　' + b.batchId.slice(0, 8)
 }
-const caseLink = (batch: BatchMeta, id: string) => ({ name: 'case-detail',
-  params: { batchId: batch.batchId, caseId: id }, query: { ...pairQuery.value, from: String(route.name) } })
+function caseLink(batch: BatchMeta, change: Change) {
+  const side = batch.batchId === baseline.value?.batchId ? 'baseline' : 'experiment'
+  const id = sample ? change.id : change.attempts?.[side] || 'unresolved'
+  return { name: 'case-detail', params: { batchId: batch.batchId, caseId: id },
+    query: { ...pairQuery.value, from: String(route.name) } }
+}
 function set(name: string, value: string) {
   const query: import('vue-router').LocationQueryRaw = { ...route.query, ...pairQuery.value, [name]: value }
   if (['base','experiment','scenario'].includes(name)) delete query.snapshot
@@ -267,10 +271,10 @@ async function download() {
           <div v-for="(rows, kind) in { 改善: analysis.gains, 退步: analysis.drops }" :key="kind" class="examples">
             <b>{{ kind }}</b><p v-if="!rows.length">没有符合条件的题目</p>
             <div v-for="c in representative(rows)" :key="c.key+c.id" class="example">
-              <RouterLink :to="caseLink(analysis.experiment,c.id)">{{ c.id }} ↗</RouterLink>
+              <RouterLink :to="caseLink(analysis.experiment,c)">{{ c.id }} ↗</RouterLink>
               <span>{{ c.label.replace('@k', '@' + analysis.cut) }}</span>
-              <RouterLink :to="caseLink(analysis.baseline,c.id)">{{ fmt(c.before) }}</RouterLink> →
-              <RouterLink :to="caseLink(selected,c.id)">{{ fmt(c.after) }}</RouterLink>
+              <RouterLink :to="caseLink(analysis.baseline,c)">{{ fmt(c.before) }}</RouterLink> →
+              <RouterLink :to="caseLink(selected,c)">{{ fmt(c.after) }}</RouterLink>
               <CauseBadge v-if="kind === '退步' || analysis.snapshotId" :cause="c.cause" />
             </div>
           </div>
@@ -301,9 +305,9 @@ async function download() {
             <div class="scroll"><table class="drops">
               <thead><tr><th>题号</th><th>指标</th><th>基线</th><th>实验</th><th>差值</th><th>失败环节</th></tr></thead>
               <tbody><tr v-for="c in drops" :key="c.id+c.key">
-                <th><RouterLink :to="caseLink(selected,c.id)">{{ c.id }} ↗</RouterLink></th><td>{{ c.label.replace('@k', '@' + analysis.cut) }}</td>
-                <td><RouterLink :to="caseLink(analysis.baseline,c.id)">{{ fmt(c.before) }}</RouterLink></td>
-                <td><RouterLink :to="caseLink(selected,c.id)">{{ fmt(c.after) }}</RouterLink></td>
+                <th><RouterLink :to="caseLink(selected,c)">{{ c.id }} ↗</RouterLink></th><td>{{ c.label.replace('@k', '@' + analysis.cut) }}</td>
+                <td><RouterLink :to="caseLink(analysis.baseline,c)">{{ fmt(c.before) }}</RouterLink></td>
+                <td><RouterLink :to="caseLink(selected,c)">{{ fmt(c.after) }}</RouterLink></td>
                 <td class="down">{{ signed(c.after - c.before) }}</td><td><CauseBadge :cause="c.cause" /></td>
               </tr></tbody>
             </table></div>

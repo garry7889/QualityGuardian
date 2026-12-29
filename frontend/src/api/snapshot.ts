@@ -12,6 +12,7 @@ interface Round {
   total: number
   failed: number
   config: {
+    judge_status?: string
     k: number; requested_top_k: number; top_k: number | null; chunk_size: number | null
     rerank: boolean | null; ranking_stage: string; policy?: { timeout?: number }
   }
@@ -23,6 +24,8 @@ interface Snapshot {
   baseline: Round
   experiment: Round
   common_k: number
+  trace?: { case_id: string; baseline: { attempt_id: string } | null; experiment: { attempt_id: string } | null }[]
+  other_changes?: string[]
   changed_factors: string[]
   warnings: string[]
   limits: string[]
@@ -49,7 +52,8 @@ function meta(r: Round): BatchMeta {
   const c = r.config
   return { batchId: r.run_id, title: r.dataset_version_id, datasetVersion: r.dataset_version_id,
     indexVersion: r.index_version, createdAt: r.created_at, k: c.k, caseCount: r.total,
-    settings: { topK: c.top_k ?? undefined, requested: c.requested_top_k, chunkSize: c.chunk_size ?? undefined,
+    settings: { judge: c.judge_status === 'enabled' ? true : c.judge_status === 'not_run' ? false : undefined,
+      topK: c.top_k ?? undefined, requested: c.requested_top_k, chunkSize: c.chunk_size ?? undefined,
       rerank: c.rerank ?? undefined, stage: c.ranking_stage, timeout: c.policy?.timeout } }
 }
 
@@ -79,12 +83,20 @@ export async function loadSnapshot(base: string, trial: string, scenario: string
   const data: Snapshot = await res.json()
   if (!data.experiment_id || (id && data.experiment_id !== id) || data.baseline.run_id !== base ||
     data.experiment.run_id !== trial || data.scenario !== scene(scenario)) throw Error('实验快照与当前选择不一致。')
+  // A trace belongs to the frozen comparison, not to the latest attempt for a question.
+  const trace = new Map<string, { baseline?: string; experiment?: string } | undefined>()
+  for (const t of data.trace ?? []) {
+    trace.set(t.case_id, trace.has(t.case_id) ? undefined :
+      { baseline: t.baseline?.attempt_id, experiment: t.experiment?.attempt_id })
+  }
+  const factors = data.changed_factors.map(k => names[k] ?? k)
+  if (data.other_changes?.includes('judge_status')) factors.push('裁判启用状态')
   const rows = metrics.map(({ key, label, wire }): ComparisonRow => {
     const m = data.metrics[wire]
     return { key, label, baseline: m.baseline, experiment: m.experiment, delta: m.delta, count: m.count,
       changes: m.cases.filter(c => c.delta !== 0).map(c => {
         const cause = c.delta < 0 ? c.attribution : c.baseline_attribution
-        return { id: c.case_id, key, label, before: c.baseline, after: c.experiment,
+        return { id: c.case_id, attempts: trace.get(c.case_id), key, label, before: c.baseline, after: c.experiment,
           cause: Object.hasOwn(causes, cause) ? cause : 'insufficient_evidence' }
       }),
       exclusions: m.exclusions.map(e => ({ id: e.case_id, reason: Object.entries(e.reasons)
@@ -94,6 +106,6 @@ export async function loadSnapshot(base: string, trial: string, scenario: string
   const changes = rows.flatMap(row => row.changes)
   return { snapshotId: data.experiment_id, scenario, baseline: meta(data.baseline), experiment: meta(data.experiment),
     cut: data.common_k, rows, drops: changes.filter(c => c.after < c.before), gains: changes.filter(c => c.after > c.before),
-    factor: data.changed_factors.map(k => names[k] ?? k).join('、') || '未检出已知配置差异',
+    factor: factors.join('、') || '未检出已知配置差异',
     warnings: data.warnings, limits: data.limits, conclusion: data.conclusion }
 }

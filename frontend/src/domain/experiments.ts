@@ -20,6 +20,7 @@ export interface Settings {
   topK?: number
   chunkSize?: number
   rerank?: boolean
+  judge?: boolean
   stage?: string
   multiFactor?: boolean
   observation?: boolean
@@ -30,6 +31,7 @@ export interface Change {
   label: string
   before: number
   after: number
+  attempts?: { baseline?: string; experiment?: string }
   cause: Cause
 }
 export function representative(changes: Change[]) {
@@ -57,9 +59,10 @@ export function signed(n: number | null) {
 export function settingsLine(batch: BatchMeta) {
   const cfg = batch.settings
   const rerank = cfg?.rerank == null ? '未知' : cfg.rerank ? '开' : '关'
+  const judge = cfg?.judge == null ? '未知' : cfg.judge ? '开启' : '关闭'
   const request = cfg?.requested == null ? '' : `请求 top-k ${cfg.requested}，生效 `
   const timeout = cfg?.timeout == null ? '' : `，超时 ${cfg.timeout} 秒`
-  return `${request}top-k ${cfg?.topK ?? '未知'}，计分 k ${batch.k}，分块 ${cfg?.chunkSize ?? '未知'}，重排${rerank}${timeout}`
+  return `${request}top-k ${cfg?.topK ?? '未知'}，计分 k ${batch.k}，分块 ${cfg?.chunkSize ?? '未知'}，重排${rerank}，裁判${judge}${timeout}`
 }
 
 export function subset(batch: EvaluationBatch, scenario: string) {
@@ -115,9 +118,9 @@ export function compare(baseline: EvaluationBatch, experiment: EvaluationBatch, 
   const right = new Map(subset(experiment, scenario).map(c => [c.caseId, c]))
   const ids = new Set([...left.keys(), ...right.keys()])
   const a = baseline.settings, b = experiment.settings
-  const factors = (['topK', 'chunkSize', 'rerank'] as const)
+  const factors = (['topK', 'chunkSize', 'rerank', 'judge'] as const)
   const changed = factors.filter(k => a?.[k] != null && b?.[k] != null && a[k] !== b[k])
-  const labels = { topK: 'top-k', chunkSize: '分块大小', rerank: '重排序' }
+  const labels = { topK: 'top-k', chunkSize: '分块大小', rerank: '重排序', judge: '裁判启用状态' }
   const grain = changed.includes('chunkSize') || !!b?.observation || !!a?.observation
   const remap = grain || baseline.indexVersion !== experiment.indexVersion
   const warnings: string[] = []

@@ -69,3 +69,52 @@ it.skipIf(process.env.QA_R3_HTTP !== '1')('binds the common-k snapshot, retests 
     })
   } finally { page.unmount() }
 }, 20000)
+
+it.skipIf(process.env.QA_R3_HTTP !== '1')('opens the correct attempt even when a raw ID equals another report alias', async () => {
+  expect(root).toBe('http://127.0.0.1:18425')
+  const alias = 'ref-50d68acfacae4cce'
+  const ids = ['custom-case', alias, 'Q1']
+  const draft = await json('/datasets/import', ids.map((case_id, i) => ({
+    ...row, case_id, question: row.question + ' ' + i,
+  })))
+  const version = await json('/datasets/' + draft.draft_id + '/publish', {confirm_multi_hop:true})
+  async function start(k) {
+    const {run_id} = await json('/runs', {
+      dataset_version_id:version.dataset_version_id, k, top_k:3, adapter:'mock', judge:false,
+      responses: ids.map(case_id => ({...reply,case_id,request_id:crypto.randomUUID(),
+        ranked_chunk_ids:k === 2 ? ['A','B','C'] : ['B','C','A']})),
+    })
+    await vi.waitFor(async () => expect((await json('/runs/'+run_id)).status).toBe('completed'))
+    return run_id
+  }
+  const base = await start(2), experiment = await start(3)
+  const router = createTestRouter()
+  await router.push({path:'/experiments',query:{base,experiment,scenario:'multi_hop',metric:'recallAtK'}})
+  const page = mount(App,{global:{plugins:[router]}})
+  try {
+    await vi.waitFor(() => expect(page.get('.drops').text()).toContain(alias))
+    const snapshot = router.currentRoute.value.query.snapshot
+    async function visit(selector, index, expected) {
+      for (let n=0;n<3;n++) {
+        const a = page.findAll(selector)[index].findAll('a')[n]
+        expect(a.attributes('href')).not.toContain('custom-case')
+        expect(a.attributes('href')).not.toContain(alias)
+        await a.trigger('click')
+        await vi.waitFor(() => expect(page.get('.detail-view h1').text()).toBe(expected))
+        expect(router.currentRoute.value.params.batchId).toBe(n===1 ? base : experiment)
+        await page.get('.back-link').trigger('click')
+        await vi.waitFor(() => expect(page.findAll(selector).length).toBe(3))
+        expect(router.currentRoute.value.query).toMatchObject({snapshot,scenario:'multi_hop',metric:'recallAtK'})
+      }
+    }
+    const rows = '.drops tbody tr'
+    for (let i=0;i<3;i++) await visit(rows,i,ids[i])
+    await page.get('.lab-head a').trigger('click')
+    await vi.waitFor(() => expect(page.findAll('.example')).toHaveLength(3))
+    await visit('.example',0,ids[0])
+    await router.push({name:'case-detail',params:{batchId:experiment,caseId:alias},
+      query:{from:'report',snapshot}})
+    await vi.waitFor(() => expect(page.get('.error-card').text()).toContain('无法唯一定位'))
+    expect(page.find('.detail-view h1').exists()).toBe(false)
+  } finally { page.unmount() }
+},20000)

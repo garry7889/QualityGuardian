@@ -130,7 +130,7 @@ it('keeps the saved policy warning, limit, conclusion and side-specific causes',
     cases:[{case_id:'Q1', baseline:1, experiment:0.5, delta:-0.5, attribution:'retrieval_miss'}] }
   const empty = { baseline:null, experiment:null, delta:null, count:0, cases:[],
     exclusions:[{case_id:'Q1', reasons:{experiment:'context_missing'}}] }
-  const report = { experiment_id:'E', scenario:'direct', common_k:2, changed_factors:['rerank'],
+  const report = { experiment_id:'E', scenario:'direct', common_k:2, changed_factors:['rerank'], other_changes:['judge_status'],
     baseline:{run_id:'A',config:{k:2}}, experiment:{run_id:'B',config:{k:3}},
     warnings:['多项变化，无法单独归因。','问答超时（秒） 30 → 60'], limits:['限制原文'], conclusion:'结论原文',
     metrics:{recall:row, precision:{...row,cases:[{case_id:'Q1', baseline:0, experiment:0.5, delta:0.5,
@@ -142,10 +142,30 @@ it('keeps the saved policy warning, limit, conclusion and side-specific causes',
   const c = await loadSnapshot('A','B','single_hop')
   expect(JSON.parse(fetch.mock.calls[0][1].body).scenario).toBe('direct')
   expect(c).toMatchObject({warnings:report.warnings, limits:report.limits, conclusion:report.conclusion,cut:2})
+  expect(c.factor).toBe('重排序、裁判启用状态')
   expect(c.drops[0].cause).toBe('retrieval_miss')
   expect(c.gains[0].cause).toBe('generation_omission')
   expect(c.rows[2].exclusions[0].reason).toContain('缺少生成上下文')
   await expect(loadSnapshot('B','A','single_hop','E')).rejects.toThrow('不一致')
   await expect(downloadReport(c,false)).rejects.toThrow('无法获取 Word 报告')
   expect(fetch.mock.calls[2][0]).toBe('/experiments/E/report.docx')
+})
+
+it('distinguishes a judge switch from a rerank-only change without filling missing scores', async () => {
+  const reranked = exampleRounds[2]
+  const both = compare(gap, reranked)
+  expect(both.factor).toBe('重排序、裁判启用状态')
+  expect(both.warnings.join()).toContain('多项变化，无法单独归因')
+  expect(both.rows.map(r => r.count)).toEqual([6,6,0,0])
+  expect(both.rows.slice(2).every(r => r.baseline === null && r.experiment === null && r.delta === null)).toBe(true)
+  const single = compare(base,reranked)
+  expect(single.factor).toBe('重排序')
+  expect(single.warnings).toEqual([])
+  const router = createTestRouter()
+  await router.push('/report?base=R3-02&experiment=R3-03')
+  const page = mount(App, { global:{ plugins:[router] } })
+  await flushPromises()
+  expect(page.get('.configs').text()).toMatch(/裁判关闭.*裁判开启/)
+  expect(page.get('.conclusions').text()).toContain('无法单独归因')
+  page.unmount()
 })

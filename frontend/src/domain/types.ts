@@ -75,6 +75,7 @@ export interface BusinessObservation {
 }
 
 export interface EvaluationCase {
+  attemptId?: string
   attribution?: import('./experiments').Cause
   anchor?: string
   historyKey?: string
