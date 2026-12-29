@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from datetime import datetime
 from uuid import uuid4
 
 import httpx
@@ -122,19 +123,35 @@ async def test_judge_tool_dashboard_and_reviews(client, monkeypatch):
     assert (await client.get(path + "?recompute=true")).json() == summary and len(calls) == 4
     opinion = {**detail["score_refs"]["faithfulness"], "conclusion": "不同意", "note": "复核原文第3行"}
     assert (await client.post("/reviews", json=dict(opinion, revision=2))).status_code == 409
-    response = await client.post("/reviews", json=opinion)
-    assert response.status_code == 201
-    reviews = (await client.get("/reviews", params={"score_id": opinion["score_id"]})).json()["items"]
-    assert reviews[0]["review_id"] == response.json()["review_id"]
+    submitted = []
+    for body in (opinion, dict(opinion, conclusion="同意", note="核对后确认第二条缺少依据")):
+        response = await client.post("/reviews", json=body)
+        assert response.status_code == 201
+        submitted.append({"review_id": response.json()["review_id"], **body})
+    assert submitted[0]["review_id"] != submitted[1]["review_id"]
+
+    async def read_reviews():
+        result = await client.get("/reviews", params={"score_id": opinion["score_id"]})
+        assert result.status_code == 200
+        return result.json()["items"]
+
+    reviews = await read_reviews()
+    assert len(reviews) == 2
+    for saved, expected in zip(reviews, submitted, strict=True):
+        assert {key: saved[key] for key in expected} == expected
+    first, second = (datetime.fromisoformat(row["created_at"]) for row in reviews)
+    assert first <= second
     after = (await client.get(path + "/cases/Q1")).json()
     assert (
         after["reviews"] == reviews
         and after["scores"] == detail["scores"]
         and after["judge"] == detail["judge"]
+        and after["ragas"] == detail["ragas"]
     )
     old = await Score.get(id=opinion["score_id"])
     await Score.create(attempt_id=old.attempt_id, metric=old.metric, revision=2, status="valid", value=1)
     assert (await client.post("/reviews", json=opinion)).status_code == 409
+    assert await read_reviews() == reviews
 
 
 @pytest.mark.parametrize(
@@ -155,6 +172,7 @@ async def test_judge_tool_dashboard_and_reviews(client, monkeypatch):
         ),
         ([OUTPUTS[0], 502, *OUTPUTS[2:]], REPLY["generation_context"], "judge_failed", None),
         ([*OUTPUTS[:2], 502], REPLY["generation_context"], None, "http_502"),
+        ([*OUTPUTS[:2], {"statements": []}], REPLY["generation_context"], None, "no_facts"),
     ],
 )
 async def test_independent_scores_and_exclusions(client, monkeypatch, outputs, context, reason, tool):
@@ -176,8 +194,12 @@ async def test_independent_scores_and_exclusions(client, monkeypatch, outputs, c
         assert row["scores"]["faithfulness"]["status"] == "not_applicable"
     assert row["ragas"]["reason"] == tool
     assert row["ragas"]["delta"] is None and report["ragas"]["paired"] == 0
+    assert report["ragas"]["mean_delta"] is None
     if tool:
         assert row["ragas"]["value"] is None
+        assert row["ragas"]["exclusion"] == tool
+        if reason is None:
+            assert row["ragas"]["custom"] == row["scores"]["faithfulness"]["value"] == 0.5
     assert "private-error" not in str(report)
 
 
@@ -936,3 +958,67 @@ async def test_answer_to_judge_boundaries_and_dashboard(client, monkeypatch):
     assert batch["metrics"] == summary["metrics"] and batch["metrics"]["faithfulness"]["valid"] == 0
     assert summary["succeeded"] == 1 and summary["failed"] == 0
     assert (await client.post(path + "/retry", json={"operation_id": "denied"})).status_code == 409
+
+
+async def test_qa_ten_cases_one_timeout_and_one_refusal(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    key = case["reference_chunk_ids"][0]
+    cases = [dict(case, case_id=str(i), question=str(i)) for i in range(10)]
+    version = await publish(client, cases, chunks)
+    seen = {str(i): 0 for i in range(10)}
+    delays = []
+    original_sleep = asyncio.sleep
+
+    async def fake_sleep(delay):
+        delays.append(delay)
+        await original_sleep(0)
+
+    monkeypatch.setattr("backend.runner.execution.asyncio.sleep", fake_sleep)
+    monkeypatch.setenv("QA_IDEMPOTENT", "false")
+
+    def handle(request):
+        payload = json.loads(request.content)
+        q = payload["question"]
+        assert set(payload) == {"question", "kb", "top_k"}
+        assert payload == {"question": q, "kb": "it", "top_k": 3}
+        assert "ground_truth" not in str(payload) and "reference_chunk_ids" not in str(payload)
+        seen[q] += 1
+        if q == "0" and seen[q] <= 3:
+            raise httpx.ConnectTimeout("not delivered")
+        if q == "9":
+            return httpx.Response(
+                200, json=qa_reply(key, decision="INSUFFICIENT", answer="材料不足")
+            )
+        return httpx.Response(
+            200,
+            json=qa_reply(
+                key,
+                decision="ANSWER",
+                answer="甲类设备。",
+                cited_chunk_ids=[key],
+                citations=[{"chunk_id": key}],
+            ),
+        )
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    first = (await client.get(path)).json()
+    assert first["total"] == 10
+    assert first["succeeded"] == 9 and first["failed"] == 1 and first["refused"] == 1
+    assert delays == [1, 2]
+    assert seen["0"] == 3 and all(seen[str(i)] == 1 for i in range(1, 10))
+
+    retry = {"operation_id": uuid4().hex, "case_ids": ["0"]}
+    retried = await client.post(path + "/retry", json=retry)
+    assert retried.status_code == 202 and retried.json()["groups"] == {"0": 2}
+    final = (await client.get(path)).json()
+    assert seen == {str(i): 4 if i == 0 else 1 for i in range(10)}
+    assert final["succeeded"] == final["total"] == 10 and final["failed"] == 0
+    assert final["refused"] == 1
+    assert final["metrics"]["recall"]["valid"] == final["metrics"]["precision"]["valid"] == 10
+    attempts = (await client.get(path + "/cases/0")).json()["attempts"]
+    assert [attempt["error"] for attempt in attempts] == ["timeout"] * 3 + [None]
+    assert [attempt["group_no"] for attempt in attempts] == [1, 1, 1, 2]
+    assert len({attempt["request_id"] for attempt in attempts}) == 4
+    assert delays == [1, 2]

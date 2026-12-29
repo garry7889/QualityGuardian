@@ -21,6 +21,13 @@ const busy = ref(false)
 const error = ref('')
 const message = ref('')
 
+// Match the judge's whitespace rule without changing either displayed string.
+function hasQuote(context: string | undefined, quote: string | null) {
+  const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
+  const needle = normalize(quote ?? '')
+  return !!context && !!needle && normalize(context).includes(needle)
+}
+
 watch(target, async (score, _, onCleanup) => {
   records.value = []
   note.value = error.value = message.value = ''
@@ -70,8 +77,8 @@ async function submit() {
       <div v-for="(fact, i) in data.facts" :key="i" class="fact">
         <b :class="{ unsupported: !fact.supported }">{{ fact.supported ? '有依据' : '无依据' }}</b>
         {{ fact.statement }}
-        <button v-if="fact.supported && fact.contextIndex != null && fact.quote &&
-          contexts?.[fact.contextIndex]?.includes(fact.quote)" type="button" class="locate"
+        <button v-if="fact.supported && fact.contextIndex != null &&
+          hasQuote(contexts?.[fact.contextIndex], fact.quote)" type="button" class="locate"
           @click="emit('locate', fact.contextIndex)">
           上下文 {{ fact.contextIndex + 1 }} · 「{{ fact.quote }}」 ↗
         </button>
