@@ -62,15 +62,15 @@ def summarize(items: list[dict]) -> dict:
     return result
 
 
+def scenario_group(scenario: str) -> str:
+    return "direct" if scenario == "single_hop" else scenario
+
+
 def dashboard(rows: list[dict]) -> dict:
     metrics = summarize(rows)
     scenarios = {}
     for name in ("direct", "multi_hop", "refusal", "coreference"):
-        subset = [
-            r
-            for r in rows
-            if r["scenario"] == name or (name == "direct" and r["scenario"] == "single_hop")
-        ]
+        subset = [r for r in rows if scenario_group(r["scenario"]) == name]
         scenarios[name] = {
             "total": len(subset),
             "metrics": summarize(subset),

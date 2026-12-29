@@ -45,10 +45,41 @@ class Export(BaseModel):
     # Freeze the same per-document baseline with the import, not at scoring time.
     @cached_property
     def baseline(self):
-        return json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+        # A rebuild needs a separately reviewed server snapshot, never a
+        # manifest supplied alongside the caller's own child rows.
+        path = Path(os.getenv("KNOWLEDGE_SNAPSHOT_FILE") or SNAPSHOT)
+        try:
+            info = json.loads(path.read_text(encoding="utf-8"))
+            aliases = {k["kb_id"]: k["kb_alias"] for k in info["kbs"]}
+            docs = info["documents"]
+            if (
+                len(aliases) != 3
+                or set(aliases.values()) != {"it", "people", "travel"}
+                or info["health"]["status"] != "ok"
+                or not docs
+                or len({d["doc_id"] for d in docs}) != len(docs)
+                or any(
+                    d["kb_id"] not in aliases
+                    or d["status"] != "ready"
+                    or not d["name"]
+                    or not d["active"]
+                    or d["children"] < 1
+                    for d in docs
+                )
+                or (
+                    "chunk_size" in info
+                    and (type(info["chunk_size"]) is not int or info["chunk_size"] < 1)
+                )
+            ):
+                raise ValueError
+            return info
+        except (OSError, ValueError, KeyError, TypeError):
+            raise ValueError("invalid_knowledge_snapshot") from None
 
     @model_validator(mode="after")
     def check_export(self):
+        if self.baseline.get("index_version", self.index_version) != self.index_version:
+            raise ValueError("snapshot_index_mismatch")
         expected = {
             (d["kb_id"], d["doc_id"], d["active"]): d["children"] for d in self.baseline["documents"]
         }
