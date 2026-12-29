@@ -80,6 +80,17 @@ class Attempt(Model):
         unique_together = (("item", "group_no", "sequence"),)
 
 
+class ReceiptResolution(Model):
+    attempt = fields.OneToOneField("models.Attempt", related_name="resolution", primary_key=True)
+    decision = fields.CharField(24)
+    evidence_ref = fields.CharField(128)
+    response = fields.JSONField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "receipt_resolution"
+
+
 class Score(Model):
     attempt = fields.ForeignKeyField("models.Attempt", related_name="scores")
     metric = fields.CharField(24)

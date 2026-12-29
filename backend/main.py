@@ -56,6 +56,7 @@ def create_app(url: str | None = None) -> FastAPI:
 
     api.post("/knowledge/retrieve")(retrieve)
     api.post("/runs/{run_id}/retry", status_code=202)(actions.retry)
+    api.post("/runs/{run_id}/cases/{case_id}/resolve")(actions.resolve)
     api.post("/reviews", status_code=201)(actions.review)
     api.get("/reviews")(actions.reviews)
     api.get("/runs")(service.list_runs)

@@ -11,7 +11,7 @@ from tortoise.transactions import in_transaction
 
 from backend.adapters import mock
 from backend.datasets.service import Input
-from backend.evaluation.judge import replay
+from backend.evaluation.judge import pair_scores, replay
 from backend.evaluation.retrieval import evaluate_retrieval
 from backend.storage.models import (
     Attempt,
@@ -156,10 +156,17 @@ async def list_runs() -> dict:
     }
 
 
+def outcome(attempt: Attempt) -> tuple[dict | None, str | None]:
+    if attempt.resolution:
+        resolution = attempt.resolution
+        return resolution.response, None if resolution.decision == "processed" else "not_received"
+    return attempt.response, attempt.error
+
+
 def selected_attempt(item: RunCase) -> Attempt | None:
     # Select a whole attempt, never the most favorable score from each request.
     ordered = sorted(item.attempts, key=lambda a: (a.group_no, a.sequence), reverse=True)
-    return next((a for a in ordered if not a.error), ordered[0] if ordered else None)
+    return next((a for a in ordered if not outcome(a)[1]), ordered[0] if ordered else None)
 
 
 def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool = False) -> dict:
@@ -173,7 +180,8 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
     if item.status == "pending":
         attempt = None
     info = attempt.judgment.data if attempt and attempt.judgment else {}
-    exclusion = (attempt.error if attempt else "pending") or "judge_disabled"
+    response, error = outcome(attempt) if attempt else (None, "pending")
+    exclusion = error or "judge_disabled"
     record.update(
         judge=info.get("judge", {}),
         score_refs={},
@@ -190,8 +198,6 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
         ),
     )
     if attempt:
-        response = attempt.response
-        error = attempt.error
         # Pre-stage R1 snapshots used the Q1 default and may contain mixed
         # rankings or incorrect judge states. Revalidate without rewriting them.
         if "ranking_stage" not in run.config:
@@ -207,10 +213,11 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
         )
         for score in sorted(attempt.scores, key=lambda s: s.revision):
             record["score_refs"][score.metric] = {"score_id": score.id, "revision": score.revision}
+            missing_value = score.status == "valid" and score.value is None
             record["scores"][score.metric] = {
-                "status": score.status,
-                "value": score.value,
-                "reason": score.reason,
+                "status": "failed" if missing_value else score.status,
+                "value": score.value if score.status == "valid" else None,
+                "reason": score.reason or ("missing_score_value" if missing_value else None),
             }
         if recompute:
             deterministic = evaluate(item.case.data, response, run.config["k"], error)
@@ -219,12 +226,14 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
                     deterministic[metric] = record["scores"][metric]
             record["scores"] = deterministic
             if info:
-                replay(record, info["judge_trace"])
+                replay(record, info["judge_trace"], initial_revision=info.get("initial_revision", 1))
         else:
             # Keep snapshots from before context_missing consistent with recomputation.
             faithfulness = record["scores"].get("faithfulness")
             if faithfulness and faithfulness["reason"] == "judge_disabled":
                 faithfulness["reason"] = faithfulness_reason(response, error)
+        if info:
+            record["ragas"] = pair_scores(record["ragas"], record["scores"]["faithfulness"])
     return record
 
 
@@ -232,7 +241,7 @@ def items_for(run: Run):
     return (
         RunCase.filter(run=run)
         .select_related("case")
-        .prefetch_related("attempts__scores", "attempts__judgment")
+        .prefetch_related("attempts__scores", "attempts__judgment", "attempts__resolution")
         .order_by("case__row_number")
     )
 
@@ -276,6 +285,14 @@ async def detail(run_id: str, case_id: str) -> dict:
             "request": a.request,
             "response": a.response,
             "error": a.error,
+            "resolution": {
+                "decision": a.resolution.decision,
+                "evidence_ref": a.resolution.evidence_ref,
+                "created_at": a.resolution.created_at,
+                "response": a.resolution.response,
+            }
+            if a.resolution
+            else None,
             "started_at": a.started_at,
             "finished_at": a.finished_at,
         }
@@ -285,14 +302,15 @@ async def detail(run_id: str, case_id: str) -> dict:
     if item.status == "pending":
         attempt = None
     if attempt:
+        response, _ = outcome(attempt)
         record.update(
             request=attempt.request,
-            response=attempt.response,
+            response=response,
             started_at=attempt.started_at,
             finished_at=attempt.finished_at,
         )
         if not record["error"]:
-            ranking = attempt.response.get("ranked_chunk_ids")
+            ranking = response.get("ranked_chunk_ids")
             result = evaluate_retrieval(
                 record["reference_chunk_ids"],
                 ranking,
@@ -302,9 +320,10 @@ async def detail(run_id: str, case_id: str) -> dict:
             if result.status == "valid":
                 record.update(hits=result.hits, missed=result.missed)
     ids = set(item.case.data["reference_chunk_ids"])
-    if attempt and attempt.response and not record["error"]:
-        ids.update(attempt.response.get("ranked_chunk_ids") or [])
-        ids.update(attempt.response["citations"])
+    if attempt and response and not record["error"]:
+        ids.update(response.get("ranked_chunk_ids") or [])
+        ids.update(response["citations"])
+        ids.update(e["chunk_id"] for e in response.get("citation_details", []) if "chunk_id" in e)
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id, chunk_id__in=ids) if ids else []
     record["evidence"] = {c.chunk_id: c.location for c in chunks}
     return record

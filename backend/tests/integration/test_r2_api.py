@@ -386,6 +386,246 @@ async def test_ambiguous_read_timeout_not_replayed(client, monkeypatch):
     assert (await client.get(BATCHES + "/" + report["run_id"])).status_code == 409
 
 
+async def test_resolve_receipt_while_retrying_only_failed_case(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    key = case["reference_chunk_ids"][0]
+    version = await publish(client, [case, dict(case, case_id="Q2", question="Q2")], chunks)
+    calls = {case["question"]: [], "Q2": []}
+
+    def handle(request):
+        q = json.loads(request.content)["question"]
+        calls[q].append(request.headers["X-Request-ID"])
+        if q == case["question"]:
+            raise httpx.ReadTimeout("unknown")
+        if len(calls[q]) == 1:
+            return httpx.Response(502)
+        return httpx.Response(200, json=qa_reply(key))
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    original = (await client.get(path)).json()
+    assert original["pending_check"] == original["failed"] == 1
+    batch = BATCHES + "/" + original["run_id"]
+    retry = {"operation_id": "retry-q2", "case_ids": ["Q2"]}
+    assert (await client.post(path + "/retry", json=retry)).status_code == 202
+    result = (await client.get(path)).json()
+    assert result["succeeded"] == result["pending_check"] == 1 and not result["failed"]
+    assert (await client.get(batch)).status_code == 409
+    detail = path + "/cases/Q1"
+    url = detail + "/resolve"
+    request_id = calls[case["question"]][0]
+    receipt = qa_reply(key, decision="ANSWER", answer="合成回答", case_id="Q1")
+    body = {
+        "request_id": request_id,
+        "decision": "processed",
+        "evidence_ref": "check-1",
+        "receipt": receipt,
+    }
+    assert (await client.post(url, json=dict(body, request_id="other"))).status_code == 409
+    for bad in (
+        None,
+        dict(receipt, case_id="Q2"),
+        dict(receipt, request_id="other"),
+        dict(receipt, citations=[{"chunk_id": "f" * 64}]),
+    ):
+        assert (await client.post(url, json=dict(body, receipt=bad))).status_code == 422
+    assert (await client.get(path)).json()["pending_check"] == 1
+    assert (await client.post(url, json=body)).status_code == 200
+    assert (await client.post(url, json=body)).status_code == 409
+    row = (await client.get(detail)).json()
+    (attempt,) = row["attempts"]
+    assert attempt["error"] == "pending_check" and attempt["response"] is None
+    assert attempt["resolution"]["decision"] == "processed"
+    assert attempt["resolution"]["evidence_ref"] == "check-1" and attempt["resolution"]["created_at"]
+    assert row["response"]["trace_id"] == receipt["trace_id"]
+    assert row["request_id"] == row["response"]["request_id"] == attempt["request_id"] == request_id
+    assert row["error"] is None and row["scores"]["recall"]["value"] == 0.5
+    final = (await client.get(path)).json()
+    assert final["status"] == "completed" and final["succeeded"] == final["processed"] == 2
+    assert (await client.get(path + "?recompute=true")).json() == final
+    board = (await client.get(batch)).json()
+    assert board["metrics"] == final["metrics"] and board["cases"][0]["response"] == dict(
+        row["response"], ranking_stage="post_rerank", index_version="frozen"
+    )
+    assert len(calls[case["question"]]) == 1 and len(calls["Q2"]) == 2
+
+
+@pytest.mark.parametrize(
+    "failure", [httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError, httpx.WriteTimeout]
+)
+async def test_disconnect_requires_confirmation_before_retry(client, monkeypatch, failure):
+    chunks = export()
+    case = real_case(chunks)
+    version = await publish(client, [case], chunks)
+    calls = []
+
+    def handle(request):
+        calls.append(request.headers["X-Request-ID"])
+        if len(calls) == 1:
+            raise failure("after send")
+        return httpx.Response(200, json=qa_reply(case["reference_chunk_ids"][0]))
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    retry = {"operation_id": "retry-1", "case_ids": ["Q1"]}
+    assert (await client.post(path + "/retry", json=retry)).status_code == 409
+    assert (await client.get(path)).json()["pending_check"] == len(calls) == 1
+    detail = path + "/cases/Q1"
+    body = {"request_id": calls[0], "decision": "not_received", "evidence_ref": "log-42"}
+    for bad in (dict(body, evidence_ref=" "), dict(body, receipt=qa_reply("x"))):
+        assert (await client.post(detail + "/resolve", json=bad)).status_code == 422
+    assert (await client.post(detail + "/resolve", json=body)).status_code == 200
+    report = (await client.get(path)).json()
+    assert report["failed"] == 1 and report["pending"] == 0 and len(calls) == 1
+    assert report["cases"][0]["error"] == "not_received"
+    assert (await client.post(path + "/retry", json=retry)).status_code == 202
+    row = (await client.get(detail)).json()
+    assert row["status"] == "succeeded" and row["answer_status"] == "refused"
+    assert len(set(calls)) == 2 and [a["request_id"] for a in row["attempts"]] == calls
+    assert row["attempts"][0]["resolution"]["decision"] == "not_received"
+
+
+@pytest.mark.parametrize("uncertain", [False, True])
+async def test_delivery_timeout_limit(client, monkeypatch, uncertain):
+    chunks = export()
+    version = await publish(client, [real_case(chunks)], chunks)
+    monkeypatch.setenv("QA_IDEMPOTENT", str(uncertain))
+    calls = []
+
+    def handle(request):
+        calls.append(request.headers)
+        if uncertain:
+            raise httpx.ReadTimeout("lost receipt")
+        raise httpx.ConnectTimeout("not sent")
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    result = (await client.get(path)).json()
+    assert len(calls) == len({h["X-Request-ID"] for h in calls}) == 3
+    if uncertain:
+        assert len({h["Idempotency-Key"] for h in calls}) == 1
+        assert result["pending_check"] == 1
+        assert (await client.post(path + "/retry", json={"operation_id": "unsafe"})).status_code == 409
+    else:
+        assert result["failed"] == 1 and result["cases"][0]["error"] == "timeout"
+
+
+async def test_latest_revision_controls_ragas_pairing(client, monkeypatch):
+    calls = model(monkeypatch, OUTPUTS)
+    path = await launch(client, await publish(client, [CASE]), judge=True, responses=[REPLY])
+    report = (await client.get(path)).json()
+    assert report["ragas"]["mean_delta"] == 0.5
+    batch = BATCHES + "/" + report["run_id"]
+    for rev, status, value, delta in [
+        (2, "valid", 1, 0),
+        (3, "failed", None, None),
+        (4, "valid", 0, 1),
+        (5, "valid", None, None),
+    ]:
+        await Score.create(
+            attempt_id=report["cases"][0]["attempt_id"],
+            metric="faithfulness",
+            revision=rev,
+            status=status,
+            value=value,
+        )
+        for url in (path, batch, path + "?recompute=true"):
+            result = (await client.get(url)).json()
+            row = result["cases"][0]
+            tool = row["ragas"]
+            assert row["score_refs"]["faithfulness"]["revision"] == rev
+            assert tool["value"] == 1 and tool["custom"] == value and tool["delta"] == delta
+            assert result["ragas"]["paired"] == int(delta is not None)
+            assert result["metrics"]["faithfulness"]["valid"] == int(delta is not None)
+            assert result["ragas"]["mean_delta"] == delta
+            if delta is None:
+                assert tool["exclusion"] and result["ragas"]["exclusions"] == {tool["exclusion"]: 1}
+            else:
+                assert tool["exclusion"] is None and not result["ragas"]["exclusions"]
+    assert len(calls) == 4
+
+
+async def test_citation_details_checked_against_frozen_kb(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    key = case["reference_chunk_ids"][0]
+    other = next(r["chunk_id"] for r in chunks["rows"] if r["kb_id"] != chunks["rows"][0]["kb_id"])
+    ids = [key, "f" * 64, other, None, []]
+    cases = [dict(case, case_id=str(i), question=str(i)) for i in range(len(ids) + 1)]
+    version = await publish(client, cases, chunks)
+
+    def handle(request):
+        i = int(json.loads(request.content)["question"])
+        if i == len(ids):
+            return httpx.Response(200, json=qa_reply(key, retrieved_chunk_ids=[]))
+        return httpx.Response(
+            200,
+            json=qa_reply(
+                key,
+                decision="ANSWER",
+                cited_chunk_ids=[key],
+                citations=[{"id": "citation-1", "chunk_id": key}, {"chunk_id": ids[i]}],
+            ),
+        )
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    report = (await client.get(path)).json()
+    assert report["succeeded"] == 2 and report["refused"] == 1
+    assert report["metrics"]["recall"]["valid"] == 2
+    for i in range(len(cases)):
+        row = (await client.get(path + "/cases/" + str(i))).json()
+        if i == 0:
+            assert row["response"]["index_check"] == "manifest_ids"
+        elif i == len(ids):
+            assert row["response"]["index_check"] == "no_ids" and row["answer_status"] == "refused"
+        else:
+            assert row["error"] == ("unknown_or_stale_chunk" if i in (1, 2) else "invalid_response")
+            assert (row["response"] or {}).get("index_check") != "manifest_ids"
+            assert row["scores"]["recall"]["status"] == "failed"
+
+
+async def test_resolve_receipt_judged_once(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    version = await publish(client, [case], chunks)
+    calls = []
+
+    def handle(request):
+        calls.append(request.headers["X-Request-ID"])
+        raise httpx.ReadError("after send")
+
+    with monkeypatch.context() as qa_patch:
+        outbound(qa_patch, handle)
+        path = await launch(client, version, adapter="qa", judge=True)
+    detail = path + "/cases/Q1"
+    receipt = qa_reply(
+        case["reference_chunk_ids"][0],
+        decision="ANSWER",
+        answer=REPLY["answer"],
+        generation_context=REPLY["generation_context"],
+    )
+    body = {
+        "request_id": calls[0],
+        "decision": "processed",
+        "evidence_ref": "log-73",
+        "receipt": receipt,
+    }
+    monkeypatch.setenv("DEEPSEEK_MODEL", "changed")
+    assert (await client.post(detail + "/resolve", json=body)).status_code == 409
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-chat")
+    judge_calls = model(monkeypatch, OUTPUTS)
+    submitted = await asyncio.gather(*(client.post(detail + "/resolve", json=body) for _ in range(2)))
+    assert sorted(r.status_code for r in submitted) == [200, 409]
+    row = (await client.get(detail)).json()
+    assert row["score_refs"]["faithfulness"]["revision"] == 2
+    assert row["ragas"]["delta"] == 0.5 and len(row["attempts"]) == 1
+    report = (await client.get(path)).json()
+    assert (await client.get(path + "?recompute=true")).json() == report
+    assert len(calls) == 1 and len(judge_calls) == 4
+
+
 async def test_judge_retry_per_question_and_concurrency(client, monkeypatch):
     monkeypatch.setenv("RUN_CONCURRENCY", "2")
     monkeypatch.setenv("JUDGE_RETRIES", "1")

@@ -17,7 +17,7 @@ uv pip check --python $py
 
 - 无需配置即可使用本地 SQLite，默认文件为 `backend/guardian.sqlite3`。此模式便于前端和 QA 断网复现。
 - 组内集成使用 MySQL 8.0（实测 8.0.31）。先准备独立空库和对该库有建表、读写权限的账号。在本机复制 `backend/.env.example` 为 `backend/.env`，启用 MySQL 的 `DATABASE_URL` 并替换示例内容。密码中的特殊符号需 URL 编码。使用本地 MySQL 的 caching_sha2_password 时，可将 `MYSQL_PUBLIC_KEY` 指向已核实的服务端 **公钥** public_key.pem。不要上传配置或密钥。进程环境变量优先于文件。
-- 每次换库后先迁移。迁移按数据库类型和文件名排序执行，已记录的版本自动跳过。MySQL 的 ID 列继承表级 utf8mb4_0900_bin，SQLite 使用默认 BINARY。请在同一目录下启动单进程服务。
+- 升级代码或换库后先迁移。`003_receipt_resolution.sql` 新增核验记录表，已有 002 的库也需要执行下方迁移命令。迁移按数据库类型和文件名排序执行，已记录的版本自动跳过。MySQL 的 ID 列继承表级 utf8mb4_0900_bin，SQLite 使用默认 BINARY。请在同一目录下启动单进程服务。
 
 ```powershell
 $py='.\backend\.venv\Scripts\python.exe'
@@ -127,7 +127,7 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 2026-12-29 的单题实测使用上述合成内容，另设题号 CAL-25。请求模型 `deepseek-chat`，4 次回执均标识为 `deepseek-flash`。回答覆盖两个诉求，相关性 1。上下文只支持设备类别，维护周期没有依据。自研忠实度与 RAGAS 0.4.3 各 1/2，差值 0。重开后按落库证据复算一致。此结果只验证调用链，提示词与量表校准仍由 PO 抽查。原始 Q1 默认未评分。
 
 - 单题明细的 `judge_config` 包含模型参数、提示词、依赖摘要和 RAGAS 版本。`judge_trace` 保存每步实际消息、输出或安全错误码、回执模型和用量。复算读取已保存的事实、相关性量表输出与 RAGAS 逐条判定，重算原始修订的分数，不重发推理请求。相关性按 0、0.5、1 计分，区分合理拒答和编造。自研忠实度按有据事实数除以总数，支持项必须在相应上下文定位到逐字原文。
-- 缺实际上下文时忠实度为 `failed/context_missing`，相关性独立执行。没有可核查事实时为 `not_applicable/no_facts`。裁判调用或格式失败记 `failed/judge_failed`，均不进入有效分母。工具无分保持 null，`ragas.delta` 仅在双有效时取工具分减自研分。工具步骤使用锁定的 `ragas.metrics.collections.Faithfulness.ascore`，不走额外的 SDK 重试或遥测。
+- 缺实际上下文时忠实度为 `failed/context_missing`，相关性独立执行。没有可核查事实时为 `not_applicable/no_facts`。裁判调用或格式失败记 `failed/judge_failed`，均不进入有效分母。工具无分保持 null，`ragas.delta` 仅在双有效时取工具分减自研分。运行摘要、单题明细、看板和复算均取同一次尝试的最新忠实度修订。修订无效时保留工具原分，配对数不增加，差值为空，排除原因见 `exclusion`。工具步骤使用锁定的 `ragas.metrics.collections.Faithfulness.ascore`，不走额外的 SDK 重试或遥测。
 - `RUN_CONCURRENCY` 限制单批并发 1–3。`JUDGE_RETRIES` 是每题两项裁判和工具共享的重试次数（0–2），仅重试超时、输出不完整或校验失败。`JUDGE_FAILURE_LIMIT` 默认连续 3 次异常熔断本批后续模型请求，401/403 立即熔断。
 - R2–R3 需共用计费数据库。数据库迁移不会重置余额。每次调用按 UTF-8 输入字节数加 1024 余量与 `JUDGE_MAX_TOKENS` 预留，原子检查 `JUDGE_BUDGET_CNY`（至多 50 元）。收到用量后按输入、输出 token 和配置的每百万 token 费率结算，计数单位为百万分之一元。缺用量或超时保留预留。通过 `SELECT used_micro FROM judge_budget WHERE id=1` 核对。示例费率是保守估算，使用前核实覆盖实际价格，另在服务商设置消费限额。跨库、其他程序调用和费率变化不在本地计数内。
 
@@ -139,9 +139,10 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 ### T7-2 执行、重跑与复核
 
-- 接通已核验的 SSH 本地转发后设置 `QA_BASE_URL` 和 `QA_API_KEY`。运行请求 `{"dataset_version_id":"D1","adapter":"qa","k":3,"operation_id":"run-01"}`，可另加 `judge:true`。真实模式只接受已发布的 T7-1 清单、post_rerank 阶段，不得混入模拟响应。每次只向 T7-2 发送 question、kb、top_k。单题明细保留原始 trace_id 与本次 request_id。未回传索引版本时按方案 A 核对每个候选与引用编号的分库及冻结清单，`index_check` 标明核对依据，空结果为 no_ids。看板的阶段和版本取该批配置，未经回传的字段在明细原响应中仍为空。
-- `QA_TIMEOUT` 默认 30 秒，`QA_RETRIES` 默认 2。明确未送达的超时分别退避 1、2 秒，第三次仍超时则失败。非 200、断流及响应校验异常直接失败。INSUFFICIENT 作为正常结束的实际拒答，单列且不重试。已发出但回执不明时记 pending_check，计入剩余数，需人工核对，禁止直接重放。仅在对方确认可按 Idempotency-Key 去重后才可设置 `QA_IDEMPOTENT=true`，此时同组重试使用相同操作号，每次请求号唯一。当前不支持多轮，含历史的题单列跳过。
-- 离线演练时给 `POST /runs` 传 `"mock_timeouts":{"Q1":3}`。首组将连续超时。对已结束批次调用 `POST /runs/{run_id}/retry`，传 `{"operation_id":"retry-01","case_ids":["Q1"]}`。省略 case_ids 时选全部最终失败题。沿用原配置，保留旧尝试。只统计最终结果，不能从上次响应补排名。执行成功但模型评分失败的题也不能重发问答。
+- 接通已核验的 SSH 本地转发后设置 `QA_BASE_URL` 和 `QA_API_KEY`。运行请求 `{"dataset_version_id":"D1","adapter":"qa","k":3,"operation_id":"run-01"}`，可另加 `judge:true`。真实模式只接受已发布的 T7-1 清单、post_rerank 阶段，不得混入模拟响应。每次只向 T7-2 发送 question、kb、top_k。单题明细保留原始 trace_id 与本次 request_id。按方案 A 逐个核对 `retrieved_chunk_ids`、`cited_chunk_ids` 和 `citations[].chunk_id` 的分库及冻结清单。任一未知或跨库编号记 `unknown_or_stale_chunk`，不评分。`index_check` 标明核对依据，空结果为 no_ids。看板的阶段和版本取该批配置，未经回传的字段在明细原响应中仍为空。
+- `QA_TIMEOUT` 默认 30 秒，`QA_RETRIES` 默认 2。明确未送达的超时分别退避 1、2 秒，第三次仍超时则失败。收到非 200 或响应格式校验失败时直接记失败。INSUFFICIENT 作为正常结束的实际拒答，单列且不重试。读写超时、断连或协议中断时可能已送达，默认记 `pending_check`，计入剩余数，禁止直接重放。仅在对方确认可按 Idempotency-Key 去重后才可设置 `QA_IDEMPOTENT=true`，此时同组重试使用相同操作号，每次请求号唯一。即使开启去重，同组超时重试耗尽仍未能确认送达情况时，也要先核验再换组。当前不支持多轮，含历史的题单列跳过。
+- 离线演练时给 `POST /runs` 传 `"mock_timeouts":{"Q1":3}`。首组将连续超时。没有题目正在执行时可调用 `POST /runs/{run_id}/retry`，传 `{"operation_id":"retry-01","case_ids":["Q1"]}`。省略 case_ids 时选全部最终失败题。待核验题不能选中，但不阻塞其他失败题重跑。沿用原配置，保留旧尝试。只统计最终结果，不能从上次响应补排名。执行成功但模型评分失败的题也不能重发问答。
+- 对 `pending_check`，用单题明细的 `request_id` 和同组 `operation_id` 与 T7-2 核对。取得脱敏证据编号后调用 `POST /runs/{run_id}/cases/{case_id}/resolve`。已处理时用 `processed` 补录同一次请求的回执，按原设置评分，开启裁判的批次可能产生模型费用。只有确认该操作未受理时才用 `not_received` 转为失败，再显式调用重跑。两种核验都不重发问答。无法确认时保持待核验。上游去重和回执核对方式仍需对接方确认。
 - 从明细 `score_refs` 取评分编号和修订号，通过 `POST /reviews` 追加结论和备注。用 `GET /reviews?score_id=3` 查阅，旧修订写入返回 409。详见[看板协议与 JSON 样例](../docs/development/contract.md)。
 
 ## 验证与依赖维护

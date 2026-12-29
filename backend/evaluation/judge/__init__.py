@@ -122,13 +122,33 @@ def score(value=None, reason=None, status="valid"):
     return {"value": value, "reason": reason, "status": status}
 
 
-def replay(record: dict, trace: list[dict]) -> None:
-    """Recheck valid revision-1 arithmetic locally, without paying for another inference."""
+def pair_scores(tool: dict, custom: dict) -> dict:
+    """Pair the original tool result with the current revision, never a cached delta."""
+    tool_ok = tool["status"] == "valid" and tool["value"] is not None
+    custom_ok = custom["status"] == "valid" and custom["value"] is not None
+    exclusion = None
+    if not tool_ok:
+        exclusion = tool.get("reason") or "ragas_unavailable"
+    elif not custom_ok:
+        exclusion = custom.get("reason") or "faithfulness_unavailable"
+    return {
+        **tool,
+        "custom": custom["value"] if custom_ok else None,
+        "exclusion": exclusion,
+        "delta": tool["value"] - custom["value"] if tool_ok and custom_ok else None,
+    }
+
+
+def replay(record: dict, trace: list[dict], initial_revision: int = 1) -> None:
+    """Recheck original model arithmetic locally, preserving later revisions."""
     outputs = {step["step"]: step["output"] for step in trace if "output" in step}
     tool = record["ragas"].copy()
     scores = record["scores"]
     for metric in ("faithfulness", "relevancy"):
-        if scores[metric]["status"] != "valid" or record["score_refs"][metric]["revision"] != 1:
+        if (
+            scores[metric]["status"] != "valid"
+            or record["score_refs"][metric]["revision"] != initial_revision
+        ):
             continue
         raw = outputs[metric]
         result = (
@@ -138,9 +158,6 @@ def replay(record: dict, trace: list[dict]) -> None:
     if tool["status"] == "valid":
         verdicts = outputs["NLIStatementOutput"]["statements"]
         tool["value"] = sum(item["verdict"] for item in verdicts) / len(verdicts)
-    tool["custom"] = scores["faithfulness"]["value"]
-    if not tool["exclusion"]:
-        tool["delta"] = tool["value"] - tool["custom"]
     record["ragas"] = tool
 
 
@@ -191,16 +208,10 @@ async def assess(batch: BatchJudge, data: dict, response: dict, scores: dict) ->
         except Exception:  # noqa: BLE001
             # Isolate optional library/import failures. Never expose raw SDK messages.
             tool = score(None, "ragas_failed", "failed")
-    exclusion = tool["reason"] or custom["reason"]
     return {
         "judge": judge,
-        "ragas": {
-            **tool,
-            "version": batch.config["ragas_version"],
-            "input": inputs,
-            "custom": custom["value"],
-            "exclusion": exclusion,
-            "delta": None if exclusion else tool["value"] - custom["value"],
-        },
+        "ragas": pair_scores(
+            {**tool, "version": batch.config["ragas_version"], "input": inputs}, custom
+        ),
         "judge_trace": session.trace,
     }

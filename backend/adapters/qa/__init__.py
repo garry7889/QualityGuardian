@@ -3,7 +3,7 @@
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 
 class Question(BaseModel):
@@ -14,7 +14,9 @@ class Question(BaseModel):
 
 
 class QAResult(BaseModel):
+    model_config = ConfigDict(strict=True)
     trace_id: str = Field(min_length=1, max_length=128)
+    request_id: str | None = None
     decision: Literal["ANSWER", "INSUFFICIENT"]
     answer: str
     generation_context: list[str] | None = None
@@ -25,6 +27,19 @@ class QAResult(BaseModel):
     retrieved_chunk_ids: list[str] | None = None
     cited_chunk_ids: list[str]
     latency_ms: float = Field(ge=0, allow_inf_nan=False)
+
+    @field_validator("citations")
+    @classmethod
+    def check_chunk_ids(cls, entries: list) -> list:
+        # Reject malformed explicit IDs before filtering citation metadata.
+        for entry in entries:
+            if (
+                isinstance(entry, dict)
+                and "chunk_id" in entry
+                and not isinstance(entry["chunk_id"], str)
+            ):
+                raise ValueError("invalid_chunk_id")
+        return entries
 
 
 class QAError(Exception):
@@ -51,16 +66,26 @@ async def answer(
         response = await client.send(outgoing)
     except (httpx.ConnectTimeout, httpx.PoolTimeout):
         raise QAError("timeout") from None
-    except httpx.TimeoutException:
-        raise QAError("timeout" if operation else "pending_check") from None
-    except httpx.RequestError:
+    except httpx.ConnectError:
         raise QAError("transport_error") from None
+    except httpx.TimeoutException:
+        raise QAError("idempotent_timeout" if operation else "pending_check") from None
+    except httpx.RequestError:
+        # A write/read failure or truncated response cannot prove non-delivery.
+        raise QAError("pending_check") from None
     if response.status_code != 200:
         raise QAError(f"http_{response.status_code}")
     try:
         result = QAResult.model_validate_json(response.content, strict=True)
     except ValidationError:
         raise QAError("invalid_response") from None
+    return normalize(result, request_id)
+
+
+def normalize(result: QAResult, request_id: str | None) -> dict:
+    """Use the same allowlist for live and manually recovered receipts."""
+    if request_id and result.request_id is not None and result.request_id != request_id:
+        raise QAError("request_mismatch")
     return {
         "request_id": request_id or result.trace_id,
         "status": "answered" if result.decision == "ANSWER" else "refused",

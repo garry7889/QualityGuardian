@@ -32,7 +32,7 @@ def bundle(item: RunCase, run: Run) -> dict:
         raise HTTPException(409, "run_in_progress")
     row = service.snapshot(item, run, attempt)
     data, scores = item.case.data, row["scores"]
-    raw = attempt.response or {}
+    raw = service.outcome(attempt)[0] or {}
     # Keep the original failed attempt in /runs/.../cases/..., never present
     # a mismatched ranking as valid evidence or an empty (zero-score) list.
     if row["error"]:
