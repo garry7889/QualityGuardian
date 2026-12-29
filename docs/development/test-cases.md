@@ -1,8 +1,10 @@
-# R1 质量验收用例与手算记录
+# R1/R2 质量验收用例与手算记录
 
 [Issue #13](https://github.com/garry7889/QualityGuardian/issues/13) · QA-01 · [PR #16](https://github.com/garry7889/QualityGuardian/pull/16) · 2026-12-29
 
-本轮核对逐题评分、证据留存和汇总分母。后端离线评分及汇总回归通过。前后端 HTTP 验收 10 项中 5 项通过，另 5 项涉及拒答或异常状态。详见第 6 节和[复测记录](r1-qa-retest.md)。真实 Q5 联调待执行。
+> R2 验收章节（第 7–13 节）由 [Issue #35](https://github.com/garry7889/QualityGuardian/issues/35) 接续，覆盖自动裁判、RAGAS 对照、自动重试/人工重跑、核验回执、人工复核、场景分组与 Q5 联调边界。执行记录见 [r2-qa-retest.md](r2-qa-retest.md)。
+
+第 1–6 节保留 R1 初测记录。当前集成版本的 H01–H10 及两项重跑恢复已通过，R2 前端专项覆盖进度见第 11 节。真实 Q5 待执行。
 
 依据 [F03–F06 需求说明](../../request/T7-3质量卫士需求分析说明书.docx)、[概要设计第 9–13 节](T7-3-质量卫士概要设计说明书.docx)、[样例约定](contract.md) 和 [R1 任务单](r1-plan.md)。接口以 [12 月 28 日联调记录](../collaboration/README.md) 为准。
 
@@ -113,3 +115,100 @@ J02–J04 用于核对裁判规则，需在裁判接入后验证。当前真实�
 1. **通道连通，待验证。** 经授权且核对 SSH 主机指纹后，向 `POST /api/v1/qa/answer` 仅发送 `{"question":"整机质保期是多久？","kb":"it","top_k":3}`。记录脱敏问答回执中的 `decision`、`retrieved_chunk_ids`、`cited_chunk_ids`、`citations`、`trace_id`、`latency_ms`。取得同一次调用的检索回执，记录上游如何将 `trace_id` 关联到 `X-Request-ID`，不能假设两者相等。
 2. **检索可评分，待确认。** 保留 `results[].chunk_id` 原始顺序。逐项核对问答排名阶段、索引版本、文档代次和父子块粒度。核实 D09 Q5 主出处。若命中 D06 第二条，核对整机质保及凭证顺延条件。分开记录子块直接命中和父块扩展。团队确认同版参考集并完成回执关联后才报正式检索分。
 3. **生成可评分，待确认。** 若执行模型生成，核对父块扩展、实际排序、裁剪与最终入模正文，再比对回答及引用。缺实际上下文时忠实度和 RAGAS 暂不可评，排名、引用均不能替代正文。相关性单独判断。仅留脱敏记录，不保存凭据、指纹、认证头及原始会话。
+
+---
+
+## 7. R2 自动裁判与 RAGAS 对照
+
+R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但执行真实的 `ragas==0.4.3` 两步判定与分数计算；不调用真实 DeepSeek，也不把合成分数当作真实模型验收。
+
+| 编号 | 输入与操作 | 手算预期与判据 | 自动化证据 |
+| --- | --- | --- | --- |
+| J05 | 回答含两个原子事实：`甲类设备每 90 天维护一次`（有上下文）、`免检`（无上下文）；上下文同时包含甲类与乙类维护周期。 | 忠实度 = 1/2 = `0.5`；`judge.faithfulness.facts[1].supported=false`、`context_index=null`、`quote=null`；模型理由保留。RAGAS 忠实度与自研分并列，不被自研分覆盖。 | `test_r2_judge.py::test_ratio_and_absence`；`test_r2_api.py::test_judge_tool_dashboard_and_reviews`（`ragas.value=1`、`delta=0.5`） |
+| J06 | 裁判输出 `facts: []`，无事实。 | `scores.faithfulness.status="not_applicable"`、`reason="no_facts"`，有效分母不增加；相关性仍独立执行。 | `test_r2_api.py::test_independent_scores_and_exclusions` |
+| J07 | `Relevancy` 量表返回 `0 / 0.5 / 1`；分别构造漏答、部分满足、完整满足。 | 只接受这三个值；`0` 是有效零分，`0.5` 是部分满足，`1` 是完整满足；非法值（`0.25`、`true`、`1.5`、字符串）使该指标失败，不折算。 | `test_r2_judge.py::test_scale`、`test_reject_invalid_scale`；`test_refusal_scale_and_zero` |
+| J08 | 问答成功但 `generation_context` 缺失；裁判开启。 | 仅忠实度 `failed/context_missing`，相关性照常；RAGAS `value=null`、`exclusion="context_missing"`；不计入忠实度有效分母。 | `test_answer_to_judge_boundaries_and_dashboard` |
+| J09 | 裁判返回非法格式、重复 ID 或 HTTP 502。 | 忠实度记为 `judge_failed`（或对应原因），不进入有效分母；不把失败写成 `0`；已成功的相关性/检索分保留。 | `test_r2_judge.py::test_reject_invalid_evidence`；`test_r2_api.py::test_independent_scores_and_exclusions`、`test_judge_retry_per_question_and_concurrency` |
+| J10 | 自研忠实度为 0.5，分别模拟 RAGAS 返回 HTTP 502、抽取到空事实列表。 | 两种情况下 `ragas.custom=0.5`，`ragas.value` 和 `ragas.delta` 均为 `null`。`ragas.exclusion` 分别为 `http_502` 和 `no_facts`。批次 `ragas.paired=0`，`ragas.mean_delta=null`。 | `test_independent_scores_and_exclusions` |
+| J11 | 同一评分存在多个修订；最新修订有效/失效。 | 运行、明细、看板、`?recompute=true` 都使用同一次尝试的最新忠实度修订；最新修订失效时保留工具原分，`custom`/`delta` 为空并写排除原因。 | `test_latest_revision_controls_ragas_pairing` |
+| J12 | 对同一运行再次 `GET /runs/{run_id}?recompute=true`。 | 复算只读落库事实、相关性和 RAGAS 判定，不重发裁判请求；结果与首次一致。 | `test_judge_tool_dashboard_and_reviews`、`test_independent_scores_and_exclusions` |
+
+裁判预算与熔断作为边界补充：`JUDGE_BUDGET_CNY > 50` 启动返回 `503`；预算耗尽记 `budget_exhausted`；401/403 立即熔断，连续异常达到阈值后后续请求记 `circuit_open`；缺用量时保留预留。证据：`test_budget_and_breaker`、`test_budget_reservation_cross_runs`。
+
+---
+
+## 8. R2 自动重试与失败题重跑
+
+| 编号 | 输入与操作 | 预期与判据 | 自动化证据 |
+| --- | --- | --- | --- |
+| E06 | 题号 0 连续三次连接超时，9 返回 `INSUFFICIENT`，1–8 正常。仅重跑 0。 | 首轮 9 成功、1 失败、1 实际拒答。0 调用 3 次，其余各 1 次，退避 1、2 秒。重跑后 0 累计 4 次，组号 `[1, 1, 1, 2]`，请求号互异。1–9 仍各 1 次。最终 10 成功、0 失败、1 实际拒答，召回和精确率有效数均为 10。 | `test_qa_ten_cases_one_timeout_and_one_refusal` |
+| E07 | 上游返回 `INSUFFICIENT`。 | 属于正常业务拒答，不自动重试：单题只发一次请求，`response.status="refused"`；实际拒答独立于预期意图；缺生成上下文时忠实度 `context_missing`，不把问答记成失败。 | `test_qa_payload_retries_and_refusal`、`test_ten_cases_retry_only_failure` |
+| E08 | 出站捕获 `POST /api/v1/qa/answer`。 | 请求体只能是 `question`、`kb`、`top_k`；不得出现 `ground_truth`、`reference_chunk_ids`、标答备注、前题历史或凭据；请求头中的密钥不入库、不回显。 | 新增 E06 用例；`test_qa_payload_retries_and_refusal`、`test_answer_to_judge_boundaries_and_dashboard` |
+| E09 | 对 `POST /runs/{run_id}/retry` 传不同 `case_ids` 与 `operation_id`。 | 只允许最终失败题；选成功、跳过（多轮）、`pending_check`、运行中仍有待执行题、无失败题均 `409`；同号同参返回原组；不同参数复用同号 `409`；重跑不重复计数，旧尝试保留。 | `test_ten_cases_retry_only_failure`、`test_ambiguous_read_timeout_not_replayed`、`test_resolve_receipt_while_retrying_only_failed_case` |
+| E10 | 问答成功但裁判仅失败，再尝试触发重跑。 | 不允许重发问答：没有最终执行失败题时 `retry` 返回 `409`；裁判失败只影响对应指标。 | `test_answer_to_judge_boundaries_and_dashboard` |
+| E11 | 超时/断连后无法确认是否送达。 | 第一次即记 `pending_check`，计入剩余数，不自动重放；批次仍为 running；看板详情返回 `409`。 | `test_ambiguous_read_timeout_not_replayed`、`test_disconnect_requires_confirmation_before_retry` |
+| E12 | 启用 `QA_IDEMPOTENT=true` 时同组重试。 | 每次请求 `X-Request-ID` 唯一，同组复用 `Idempotency-Key`；不携带旧会话 Cookie；有明确结果的重试仍按最终尝试汇总。 | `test_safe_read_timeout_does_not_carry_session` |
+
+---
+
+## 9. `pending_check` 核验回执
+
+| 编号 | 输入与操作 | 预期与判据 | 自动化证据 |
+| --- | --- | --- | --- |
+| K01 | 生成 `pending_check` 后直接 `GET` 批次看板或选择该题重跑。 | 批次详情 `409`，直接重跑 `409`；`pending` 包含 `pending_check`，不能绕过核验。 | `test_ambiguous_read_timeout_not_replayed`、`test_resolve_receipt_while_retrying_only_failed_case` |
+| K02 | `decision="processed"` 补录同一次请求的完整回执。 | `200`；题目成功；沿用原批次裁判设置；保留原始尝试；`request_id` 仍为当前 B；相同核验重复提交 `409`。 | `test_resolve_receipt_while_retrying_only_failed_case`、`test_resolve_receipt_judged_once` |
+| K03 | 幂等重试的外层当前请求 B 收到首次请求 A 的缓存回执。 | 仅同运行、同题、同重试组、请求内容一致且创建时启用幂等时接受；外层 B 与回执内 A 分别保留；跨组或未知 A `422`；过期 A `409`。 | `test_resolve_cached_receipt_from_same_idempotent_group`、`test_reject_receipts_outside_current_group`、`test_non_idempotent_resolution_requires_current_request` |
+| K04 | `decision="not_received"`，不附回执。 | 返回 `200`，该题转 `failed` 后才允许重跑；核验本身不再发问答请求。 | `test_disconnect_requires_confirmation_before_retry` |
+| K05 | 回执中的版本、阶段、题号、请求号、引用或证据与冻结清单冲突，或引用未知/跨库编号。 | `422` 保留 `pending_check`；未知/过期块记 `unknown_or_stale_chunk`，不评分、不混算；普通引用 `id` 不当作知识块编号。 | `test_citation_details_checked_against_frozen_kb`、`test_reject_receipts_outside_current_group` |
+| K06 | 传入过期的请求号、重复核验，或批次/裁判配置已变化。 | 过期/重复 `409`；启用裁判时原配置变化或批次仍在执行，补录 `409`；核验只在全部题目结束后供看板读取。 | `test_resolve_receipt_while_retrying_only_failed_case`、`test_reject_receipts_outside_current_group`、`test_resolve_receipt_judged_once`（裁判配置变更及并发补录） |
+
+---
+
+## 10. R2 人工复核
+
+| 编号 | 输入与操作 | 预期与判据 | 自动化证据 |
+| --- | --- | --- | --- |
+| V01 | 用明细 `score_refs` 的 `score_id`/`revision` 提交 `POST /reviews`。 | `201`；人工意见追加保存；原 `scores`、`judge`、`ragas` 分数不被覆写；`GET /reviews?score_id=...` 与明细 `reviews` 一致。 | `test_judge_tool_dashboard_and_reviews` |
+| V02 | 提交旧 `revision`，或评分产生新修订后再次提交旧号。 | `409`；不写入；提示刷新后重试。 | `test_judge_tool_dashboard_and_reviews` |
+| V03 | 对同一 `score_id` 和有效 `revision` 先后提交“不同意”和“同意”，产生新修订后再用旧号提交。 | 两次有效提交均为 201，编号不同。回查与明细中的两条意见内容完整、顺序相同且时间不倒序。`scores`、`judge`、`ragas` 不变。旧号返回 409，仍保留原两条记录。 | `test_judge_tool_dashboard_and_reviews` |
+
+---
+
+## 11. R2 看板：雷达图、场景分组与前端联调
+
+后端合同：`scenarios` 固定为 `direct`（含 `single_hop`）、`multi_hop`、`refusal`、`coreference`；空分母保持 `null`；`radar` 顺序为 `recall / precision / faithfulness / relevancy`；实际拒答独立于预期拒答；整批 `metrics` 与未筛选前端汇总口径一致。前端仍用逐题 `scores` 做筛选，用整批 `metrics` 校对未筛选结果。
+
+| 编号 | 验收动作 | 预期与判据 |
+| --- | --- | --- |
+| R2-F01 | 打开 R2 汇总页，切换批次与筛选条件。 | 四指标雷达图显示 `Recall@k`、`Precision@k`、`Faithfulness`、`Relevancy` 与有效题数；缺上下文、裁判失败、未评分、不适用、数据缺失都不得绘成 `0`；无基线轮次标“无基线”。 |
+| R2-F02 | 查看四类场景柱状对比并点击某一场景。 | 场景键与后端一致；点击后题目列表、雷达图有效分母与筛选条件同步；切换回全部后恢复整批口径。 |
+| R2-F03 | 使用低分、失败、拒答与场景筛选。 | 低分当前口径为任一有效指标 `< 0.5`；缺失/失败/不适用不参与低分阈值；低分筛选结果与列表一致。 |
+| R2-F04 | 打开逐题明细的裁判与 RAGAS 区，点击有据引文。 | `Faithfulness` 展示原子事实、`supported`、`context_index` 与 `quote`。定位时只忽略指定段内的空白差异，保留原文。空白引文、错段和数字变化均不能定位。`Relevancy` 展示 `0/0.5/1` 与理由。RAGAS 展示自研分、工具分、差值、版本与排除原因，工具空值保留为空。 |
+| R2-F05 | 查看 `attempts`、`pending_check`、`failed` 与重跑入口。 | 显示历次尝试、状态、耗时、错误与核验结果；`pending_check` 时看板详情 `409` 有明确提示而非白屏；重跑只针对最终失败题，`202` 后尝试追加，`409` 有反馈，题数不重复。 |
+| R2-F06 | 在明细提交人工复核，并用旧修订号重复提交。 | 提交后追加展示人工意见，原模型分保留；旧修订 `409` 提示刷新；查询回查一致。 |
+| R2-F07 | 直接从明细返回列表，或切换筛选后进入明细再返回。 | 保留批次、场景、状态、拒答口径、上下文与搜索参数；列表、图表、雷达图和有效题数分母使用同一筛选上下文。 |
+| R2-F08 | 未筛选与筛选后对比 KPI 文案。 | 未筛选显示“整批汇总”，筛选后显示“当前筛选子集”，不把子集均值冒充整批总分。 |
+
+### 前端覆盖进度
+
+[PR #36](https://github.com/garry7889/QualityGuardian/pull/36) 已合入 `develop` 的 `287aa7f`。[看板组件测试](../../frontend/src/views/__tests__/R2Dashboard.spec.ts)、[恢复测试](../../frontend/src/views/__tests__/BatchRecovery.spec.ts)、[汇总测试](../../frontend/src/views/__tests__/SummaryView.spec.ts)与[导航测试](../../frontend/src/views/__tests__/navigation.spec.ts)保留离线覆盖。
+
+本机 HTTP 联调 **20/20 通过**。[原套件](../../frontend/qa/r1-http.spec.js)包含 H01–H10 和两项重跑恢复。[R2 专项](../../frontend/qa/r2-http.spec.js)的八个测试名称均以表中编号开头。按[复测记录](r2-qa-retest.md#复现命令)在仓库根目录运行 `python -B -m frontend.qa.run_http`，由[启动脚本](../../frontend/qa/run_http.py)创建独立数据库和合成批次。逐项预期、实测值及模拟边界见[验收矩阵](r2-qa-retest.md#r2-看板-http-验收矩阵)。真实 Q5 仍按第 13 节单独跟踪。
+
+---
+
+## 12. R2 双库迁移与全量回归
+
+| 编号 | 操作 | 判据 |
+| --- | --- | --- |
+| M01 | 在干净 SQLite 测试库执行 `python -m backend.storage.migrate` 两次。 | 按顺序应用 `001_initial.sql`、`002_r2.sql`、`003_receipt_resolution.sql`；第二次无重复应用；`pytest backend/tests -q` 全绿。 |
+| M02 | 在专用空 MySQL 8.0 数据库执行同一迁移与整库测试。 | 迁移记录同样包含 001/002/003；`judge_budget`、`receipt_resolution`、`score_review` 等 R2 表存在；同一套回归全绿；不得使用共享或生产库。 |
+| M03 | 检查测试结束后的数据库。 | 仅写入合成题与合成批次；无密钥、原始凭据、真实用户资料或跨库业务数据；测试库可丢弃。 |
+
+---
+
+## 13. 首题 Q5 真实端到端联调（外部依赖）
+
+| 编号 | 前置条件 | 验算内容 | 当前状态 |
+| --- | --- | --- | --- |
+| Q5-01 | T7-2 回传脱敏 `qa_q5.json` 和同次关联检索记录，私下核验 SSH 与授权访问条件。T7-1 提供同代次 170 条子块清单。 | 本地跑通通道与首题《FAQ》Q5（`kb:"it"`、`top_k:3`），核对 `decision`、64 位 T7-1 `retrieved_chunk_ids`、`citations`、`latency_ms`。按同一 `trace_id` 区分原始排名、候选和实际引用。仅保留脱敏验算结果。 | 待验。#40 已归档 T7-1 清单，核对结果见[复测记录](r2-qa-retest.md#q5-联调准备)。仍待 T7-2 两份回执及授权通道核验。 |
