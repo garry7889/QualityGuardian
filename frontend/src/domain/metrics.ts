@@ -127,9 +127,10 @@ function gcd(a: number, b: number): number {
 export function scenarioLabel(scenario: string): string {
   return (
     {
+      single_hop: '正向问答',
       positive: '正向问答',
       multi_hop: '多跳推理',
-      boundary: '边界拒答',
+      boundary: '边界场景',
       refusal: '预期拒答',
       coreference: '指代消解',
     }[scenario] ?? scenario
@@ -146,4 +147,3 @@ export function responseStatusLabel(status: string): string {
     }[status] ?? status
   )
 }
-

@@ -59,4 +59,18 @@ describe('R1 retrieval evidence', () => {
     expect(evidence.recallFraction).toBe('—')
     expect(evidence.precisionFraction).toBe('—')
   })
+
+  it('keeps the original ranks but ignores hits and duplicates beyond k', () => {
+    const item = structuredClone(batch('R1-Q1-001').cases[0])
+    item.response.rankedChunkIds = ['B', 'C', 'B', 'A', 'C']
+    const evidence = buildRetrievalEvidence(item, 3)
+    expect(evidence.hitIds).toEqual(['B'])
+    expect(evidence.missedIds).toEqual(['A'])
+    expect(evidence.duplicateIds).toEqual(['B'])
+    expect(evidence.rankedRows.slice(2)).toEqual([
+      { rank: 3, id: 'B', hit: false, duplicate: true },
+      { rank: 4, id: 'A', hit: false, duplicate: false },
+      { rank: 5, id: 'C', hit: false, duplicate: false },
+    ])
+  })
 })

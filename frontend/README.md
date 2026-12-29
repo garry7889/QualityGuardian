@@ -1,6 +1,6 @@
 # 前端 · QualityGuardian R1 看板
 
-本目录负责把后端评估结果展示成两个可复核的视图：**单轮汇总**和**逐题明细**。R1 先用 `examples/` 的固定 Q1 离线样例验证状态与交互，同时按最新[接口约定](../docs/development/contract.md)对齐真实 HTTP 数据源；PR #17 评审清单 01–06 与 PO 复审条件均已完成，已同步最新 develop 并用本机后端跑通 HTTP QA H01–H10。
+前端将后端的逐题评分、问答状态和证据整理为**单轮汇总**与**逐题明细**。默认使用本地样例。切换到 HTTP 模式后，前端通过[批次接口](../docs/development/contract.md)读取评测结果。
 
 技术栈：Vue 3 + Vite + TypeScript + ECharts + Vue Router。
 
@@ -8,7 +8,7 @@
 
 - Node.js **>= 20.19**
 - npm（推荐用 `npm ci` 复现锁文件）
-- 不需要数据库、后端服务或任何 API Key
+- 离线样例和默认测试无需后端或密钥。H01–H10 需要本机后端和专用测试库。
 
 ```powershell
 cd frontend
@@ -88,7 +88,7 @@ npm run dev
 
 ## 真实 HTTP 验收（H01–H10）
 
-先按 [docs/development/r1-qa-retest.md](../docs/development/r1-qa-retest.md) 启动本机后端（默认 `127.0.0.1:18011`），再执行：
+在仓库根目录按[后端说明](../backend/README.md)准备 Python 环境，并按[复测记录](../docs/development/r1-qa-retest.md)用独立 SQLite 库启动 FastAPI。验收脚本固定使用 `127.0.0.1:18011`，与上面开发示例的端口不同。另开终端进入 `frontend/`，执行以下命令。
 
 ```powershell
 $env:VITE_DATA_SOURCE = 'http'
@@ -97,7 +97,7 @@ $env:QA_R1_HTTP = '1'
 npm run test -- qa/r1-http.spec.js --reporter=verbose
 ```
 
-QA 用例会向专用 SQLite 后端导入 Q1、Q2、Q3 合成题、发布并启动评测，再通过前端 `qualityApi` 与汇总函数复核 H01–H10。不要指向共享业务库。
+脚本会导入合成题、发布题集并启动评测，务必使用专用测试库。H01 在 jsdom 中挂载汇总和明细组件，其余用例核对接口返回值、前端适配与汇总逻辑。执行后关闭该终端，避免 HTTP 环境变量影响后续离线测试。
 
 ## 目录
 
@@ -142,25 +142,34 @@ src/
 | `not_run` + `context_missing` | 待补充上下文（忠实度暂不可评） | 仅忠实度；保留缺失状态 |
 | `not_applicable` + `multi_turn_unsupported` | 当前接口暂不支持多轮 | 整题单列，不进入单轮总分 |
 | 问答状态 `error` | 执行失败 | 保留后端 `error`；检索可评分失败、生成未评分 |
-| `scenario = "refusal"` | 预期拒答 | 独立于实际回答；检索指标不适用 |
+| `scenario = "refusal"` | 预期拒答 | 正常完成问答时检索不适用。执行失败时保留后端失败状态 |
 | `response.status = "refused"` | 实际拒答 | 独立于上下文是否缺失 |
 | 上下文缺失标志 | 待补充上下文（忠实度暂不可评） | 不是 `pending_context` 问答状态；不影响实际拒答与相关性 |
 
-## 验收与已知限制
+## Issue #22 验收与复测
 
-当前自动化测试覆盖 **8 个测试文件、34 个用例**：Q1 汇总/明细、无有效题、有效零分、五态计数、命中遗漏分数、待补充上下文、多轮/执行失败、预期与实际拒答、上下文独立性、数据异常、批次与筛选返回保持、上游字段隔离，以及 HTTP 路径与后端 `scores` 映射；`frontend/qa/r1-http.spec.js` 的 10 项真实 HTTP 验收默认跳过，设置 `QA_R1_HTTP=1` 后单独运行。
+[Issue #22](https://github.com/garry7889/QualityGuardian/issues/22) 在 PR #17 的基础上修正了拒答判断、排名截断、异常文案、忠实度汇总、场景名称及数据源提示。具体输入、预期结果和人工核验步骤见[看板验收表](../docs/product/dashboard.md#issue-22-验收表)。
 
-已验证：
+### 默认检查
 
-- `npm run typecheck`
-- `npm run test`（34 passed，10 skipped）
-- `npm run build`
-- 真实 HTTP：`QA_R1_HTTP=1` 后 H01–H10 **10/10 通过**（本机后端、专用 SQLite、Q1 运行号）
-- Q1 明细页面在浏览器中可查看 A/B 原文、命中 B / 遗漏 A、Recall 1/2、Precision 1/3 与生成“未评分”。
-- `S-NA` 不显示 `0/3` 或有效零分说明；`S-ZERO` 仍显示有效零分；`S-PEND` 仅忠实度待补充上下文。
-- 未筛选时 KPI 显示“整批汇总”；应用筛选后显示“当前筛选子集”，避免与整批总分混淆。
+从仓库根目录打开新的 PowerShell 终端。首次运行时先按上文安装前端依赖。
 
-尚未验证 / 待外部确认：
+```powershell
+pwsh -NoProfile -File ./scripts/check-examples.ps1
+Set-Location frontend
+npm run typecheck
+npm test
+npm run build
+```
 
-- 真实上游模型与上游检索服务（R1 当前使用模拟适配器）；真实 Q5 联调不在本轮 R1 看板范围内。
-- 仍不包含 P1 的雷达图、趋势图、分组对比、真实裁判触发与多轮历史回放。
+| 检查 | 本轮结果 |
+| --- | --- |
+| 固定样例 Q1 | PASS，Recall@3 为 0.5，Precision@3 为 1/3 |
+| 类型检查与生产构建 | 均通过。主 JS 文件约 615 kB，超过 Vite 的 500 kB 提示线 |
+| 默认 Vitest | 8 个测试文件共 **44 项通过**，比 PR #17 增加 10 项。另有 10 项 HTTP 用例默认跳过 |
+| 单独启用 H01–H10 | 本机 FastAPI 与专用 SQLite 连续两轮均 **10/10 通过** |
+
+### 验证范围
+
+- 自动化覆盖单轮汇总、逐题证据、筛选返回、异常状态和接口映射。浏览器中的人工验收仍待完成。
+- HTTP 验收使用模拟问答。真实 T7-2 Q5、真实裁判及多轮历史回放均未在本轮验证。

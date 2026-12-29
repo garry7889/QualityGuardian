@@ -1,3 +1,4 @@
+import { scenarioLabel } from '@/domain/metrics'
 import { describe, expect, it } from 'vitest'
 import { sampleBatches } from '@/api/sampleData'
 import { countUnscoredMetrics, filterCases, summarizeCases } from '@/domain/summarize'
@@ -137,5 +138,28 @@ describe('R1 summary semantics', () => {
       query: '裁判调用失败',
     })
     expect(query.map((entry) => entry.caseId)).toEqual(['S-FAIL'])
+  })
+
+  it('excludes failed and skipped refusal questions from mismatch counts and filters', () => {
+    const cases = batch('R1-STATES-001').cases
+      .filter(item => item.state === 'error' || item.state === 'unsupported_multi_turn')
+      .map(item => ({ ...item, expectedRefusal: true }))
+    expect(cases).toHaveLength(2)
+    expect(summarizeCases(cases).refusalMismatchCases).toBe(0)
+    expect(filterCases(cases, { ...all, refusal: 'mismatch' })).toEqual([])
+  })
+
+  it('only labels the whole metric pending when every included case lacks context', () => {
+    const pending = batch('R1-STATES-001').cases.filter(item => item.flags.pendingContext)
+    expect(summarizeCases(pending).generation.faithfulness.valueLabel).toBe('待补充上下文')
+    const mixed = summarizeCases([...pending, ...batch('R1-Q1-001').cases])
+    expect(mixed.generation.faithfulness).toMatchObject({
+      pendingContextCount: 2, totalCount: 3, valueLabel: '未评分', meanKind: 'not_run',
+    })
+  })
+
+  it('maps backend scenarios without inferring refusal from a boundary label', () => {
+    expect(['single_hop', 'multi_hop', 'refusal', 'coreference', 'boundary'].map(scenarioLabel))
+      .toEqual(['正向问答', '多跳推理', '预期拒答', '指代消解', '边界场景'])
   })
 })
