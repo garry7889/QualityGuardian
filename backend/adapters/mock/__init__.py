@@ -59,4 +59,11 @@ def reply(query: Question, fixture: Fixture) -> dict:
     """The mock sees only the three outbound fields and its own reply fixture."""
     if not isinstance(query, Question):
         raise TypeError("expected a Question")
-    return fixture.model_dump(exclude_unset=True)
+    response = fixture.model_dump(exclude_unset=True)
+    # Limit the actual replay before scoring, attribution or common-k recuts.
+    # Keep the original fixture frozen and preserve missing versus empty ranks.
+    if fixture.ranked_chunk_ids is not None:
+        observed = fixture.effective_config.top_k if fixture.effective_config else None
+        limit = observed or query.top_k
+        response["ranked_chunk_ids"] = fixture.ranked_chunk_ids[:limit]
+    return response

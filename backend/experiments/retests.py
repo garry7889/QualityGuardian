@@ -1,6 +1,7 @@
 """A retest gets its own run. Never mutate a source attempt or a saved report."""
 
 import json
+from collections import defaultdict
 
 from fastapi import HTTPException
 from pydantic import Field
@@ -78,6 +79,32 @@ def repeat(previous: Run, signature: str):
     return previous, None
 
 
+def select_cases(cases: list[Case], eligible: set[str], requested: list[str] | None) -> set[str]:
+    # Check both namespaces across the whole published dataset before filtering
+    # by regression status. A non-regressing raw ID can also shadow a label.
+    matches = defaultdict(set)
+    allowed = set()
+    for case in cases:
+        key = case.case_id
+        public = label(key)
+        matches[key].add(key)
+        matches[public].add(key)
+        if public in eligible:
+            allowed.add(key)
+
+    selected = set()
+    for identifier in requested or []:
+        candidates = matches[identifier]
+        if len(candidates) > 1:
+            raise HTTPException(409, "ambiguous_case_id")
+        if not candidates or not candidates <= allowed:
+            raise HTTPException(409, "only_common_regressions")
+        selected.update(candidates)
+    if not allowed:
+        raise HTTPException(409, "only_common_regressions")
+    return allowed if requested is None else selected
+
+
 async def start_retest(body: Retest):
     request = body.model_dump(exclude_unset=True)
     if body.case_ids:
@@ -96,14 +123,7 @@ async def start_retest(body: Retest):
     cases = await Case.filter(dataset_id=source.dataset_id).order_by("row_number")
     drops = changes(report, body.metric)
     eligible = {d["case_id"] for d in drops}
-    selected = {
-        c.case_id
-        for c in cases
-        if label(c.case_id) in eligible
-        and (not body.case_ids or c.case_id in body.case_ids or label(c.case_id) in body.case_ids)
-    }
-    if not selected or set(body.case_ids or []) - selected - {label(key) for key in selected}:
-        raise HTTPException(409, "only_common_regressions")
+    selected = select_cases(cases, eligible, body.case_ids)
     old = source.config
     fixtures = fixture_set(body, old, selected)
     live = execution.policy(old["adapter"], "judge_config" in old)

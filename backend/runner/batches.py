@@ -6,7 +6,7 @@ from backend.experiments.evidence import attribution, configuration
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
 from . import service
-from .scoring import dashboard
+from .scoring import dashboard, scenario_group
 
 
 def metadata(run: Run, count: int) -> dict:
@@ -61,10 +61,14 @@ def bundle(item: RunCase, run: Run) -> dict:
     if row["judge"]:
         failed = any(scores[metric]["status"] == "failed" for metric in ("faithfulness", "relevancy"))
         judge_status = "failed" if failed else "completed"
+    # The dashboard also compares batches locally. Keep the imported name in
+    # /runs and present one canonical name on both sides of the comparison.
+    scenario = scenario_group(data["scenario"])
     return {
         **row,
+        "scenario": scenario,
         "version_confirmed": raw.get("index_version") == run.config["index_version"],
-        "case": data,
+        "case": {**data, "scenario": scenario},
         "response": response,
         "expected": {
             "case_id": item.case.case_id,

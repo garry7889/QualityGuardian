@@ -11,7 +11,7 @@ from docx import Document
 
 from backend.adapters import mock
 from backend.adapters.knowledge import SNAPSHOT
-from backend.storage.models import Score
+from backend.storage.models import Run, Score
 from backend.tests.integration.test_r1_api import BATCHES, launch, publish
 from backend.tests.integration.test_r2_api import (
     OUTPUTS,
@@ -351,3 +351,166 @@ async def test_unknown_and_mismatched_pairs_and_pending_run(client):
     assert (await client.post(ROOT + "/retests", json=bad)).status_code == 409
     assert (await client.get(f"{ROOT}/retests/{a}")).status_code == 404
     assert (await client.get(f"{ROOT}/missing/report.docx")).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "setting, new_value, field",
+    [
+        ("QA_TIMEOUT", "60", "timeout"),
+        ("RUN_CONCURRENCY", "1", "concurrency"),
+        ("QA_RETRIES", "0", "retries"),
+        ("QA_IDEMPOTENT", "true", "idempotent"),
+    ],
+)
+async def test_rerank_and_policy_changes_warn_in_json_and_word(
+    client, monkeypatch, setting, new_value, field
+):
+    dataset = await publish(client, [CASE], dict(CHUNKS, chunk_size=512))
+
+    async def with_rerank(enabled):
+        fixture = reply("Q1", ["B"], effective_config={"rerank": enabled})
+        return await run(client, dataset, [fixture], top_k=3, k=3)
+
+    base = await with_rerank(False)
+    only = await bind(client, base, await with_rerank(True), factor="rerank")
+    assert only["changed_factors"] == ["rerank"]
+    assert not only["multi_factor_warning"] and not only["other_changes"] and not only["warnings"]
+
+    monkeypatch.setenv(setting, new_value)
+    mixed = await bind(client, base, await with_rerank(True), factor="rerank")
+    assert mixed["other_changes"] == [f"policy.{field}"]
+    assert mixed["multi_factor_warning"]
+    assert "多项变化，无法单独归因。" in mixed["warnings"]
+    word = await client.get(f"{ROOT}/{mixed['experiment_id']}/report.docx")
+    text = "\n".join(p.text for p in Document(BytesIO(word.content)).paragraphs)
+    assert "多项变化，无法单独归因。" in text and mixed["conclusion"] in text
+    if field == "timeout":
+        assert "问答超时（秒） 30 → 60" in text
+        assert "问答超时（秒） 30 → 60" in "".join(mixed["warnings"])
+
+
+@pytest.mark.parametrize(
+    "top_k, k, ranks, returned, recall, precision",
+    [
+        (1, 3, ["C", "A", "B"], ["C"], 0, 0),
+        (1, 3, [], [], 0, 0),
+        (2, 3, ["A"], ["A"], 0.5, 1 / 3),
+        (2, 3, ["A", "B"], ["A", "B"], 1, 2 / 3),
+        (2, 3, ["B", "B", "A"], ["B", "B"], 0.5, 1 / 3),
+        (3, 1, ["C", "A", "B"], ["C", "A", "B"], 0, 0),
+    ],
+)
+async def test_mock_top_k_bounds_replay_before_scoring(
+    client, top_k, k, ranks, returned, recall, precision
+):
+    dataset = await publish(client, [CASE])
+    a = await run(client, dataset, [reply("Q1", ["A", "B"])], k=3)
+    b = await run(client, dataset, [reply("Q1", ranks)], top_k=top_k, k=k)
+    detail = (await client.get(f"/runs/{b}/cases/Q1")).json()
+    assert detail["response"]["ranked_chunk_ids"] == returned
+    assert detail["request"]["top_k"] == top_k and detail["k"] == k
+    for suffix in ("", "?recompute=true"):
+        summary = (await client.get(f"/runs/{b}{suffix}")).json()
+        assert summary["metrics"]["recall"]["mean"] == recall
+        assert summary["metrics"]["precision"]["mean"] == precision
+    batch = (await client.get(f"{BATCHES}/{b}")).json()
+    assert batch["config"]["top_k"] == top_k and not batch["config"]["conflicts"]
+    assert batch["cases"][0]["response"]["ranked_chunk_ids"] == returned
+    report = await bind(client, a, b)
+    assert report["trace"][0]["experiment"]["returned"] == len(returned)
+    assert report["metrics"]["recall"]["experiment"] == recall
+
+
+async def test_mock_top_k_receipt_conflicts_and_frozen_history(client, monkeypatch):
+    dataset = await publish(client, [CASE])
+    ranks = ["C", "A", "B"]
+    # Reproduce a pre-fix run with a stored ranking longer than the request.
+    with monkeypatch.context() as old:
+        old.setattr(mock, "reply", lambda query, fixture: fixture.model_dump(exclude_unset=True))
+        previous = await run(client, dataset, [reply("Q1", ranks)], top_k=1, k=3)
+    declared = reply("Q1", ranks, effective_config={"top_k": 2})
+    current = await run(client, dataset, [declared], top_k=3, k=3)
+    report = await bind(client, previous, current)
+    for side, requested, limit in (("baseline", 1, 1), ("experiment", 3, 2)):
+        cfg = report[side]["config"]
+        assert (cfg["requested_top_k"], cfg["top_k"]) == (requested, limit)
+        assert cfg["conflicts"] == ["top_k"]
+    assert "无法核实单因素变化" in "".join(report["warnings"])
+    recall = report["metrics"]["recall"]
+    assert (recall["baseline"], recall["experiment"]) == (1, 0.5)
+    assert report["trace"][0]["baseline"]["returned"] == 3
+    assert report["trace"][0]["experiment"]["returned"] == 2
+
+
+async def test_cross_version_single_hop_alias_in_both_directions(client):
+    async def version(scenario, **changes):
+        row = dict(CASE, source_anchor="doc#p1", scenario=scenario, reference_chunk_ids=["B"])
+        dataset = await publish(client, [{**row, **changes}])
+        return await run(client, dataset, [reply("Q1", ["B"])])
+
+    old = await version("single_hop")
+    new = await version("direct")
+    for a, b in ((old, new), (new, old)):
+        report = await bind(client, a, b, scenario="direct")
+        metric = report["metrics"]["recall"]
+        assert (metric["count"], metric["baseline"], metric["experiment"], metric["delta"]) == (
+            1,
+            1,
+            1,
+            0,
+        )
+        assert not metric["exclusions"]
+    assert (await client.get(f"/runs/{old}/cases/Q1")).json()["scenario"] == "single_hop"
+    batch = (await client.get(f"{BATCHES}/{old}")).json()
+    assert batch["cases"][0]["scenario"] == "direct"
+    assert batch["cases"][0]["case"]["scenario"] == "direct"
+    for changed in (
+        await version("direct", question="另一个问题"),
+        await version("multi_hop", reference_chunk_ids=["A", "B"]),
+    ):
+        report = await bind(client, old, changed)
+        assert report["metrics"]["recall"]["exclusions"] == [
+            {"case_id": "Q1", "reasons": {"alignment": "case_changed"}}
+        ]
+
+
+async def test_retest_case_ids_resolve_once_or_reject_the_whole_request(client):
+    original, collision = "custom-case", "ref-50d68acfacae4cce"
+    keys = [original, collision, "Q2", "other"]
+    version = await publish(client, [dict(CASE, case_id=key) for key in keys])
+    a = await run(client, version, [reply(key, ["A", "B"]) for key in keys])
+    b = await run(client, version, [reply(key, ["C"]) for key in keys])
+    report = await bind(client, a, b)
+    aliases = [row["case_id"] for row in report["metrics"]["recall"]["cases"]]
+    assert aliases[0] == collision and aliases[1] != collision
+
+    async def select(ids, operation):
+        return await client.post(
+            ROOT + "/retests",
+            json={
+                "baseline_run_id": a,
+                "experiment_run_id": b,
+                "metric": "recall",
+                "case_ids": ids,
+                "operation_id": operation,
+            },
+        )
+
+    for ids in ([collision], ["Q2", collision]):
+        operation = uuid4().hex
+        rejected = await select(ids, operation)
+        assert rejected.status_code == 409 and rejected.json()["detail"] == "ambiguous_case_id"
+        assert not await Run.filter(operation_id=operation).exists()
+
+    for ids, expected in [
+        ([original], [original]),
+        ([aliases[1]], [collision]),
+        ([aliases[3]], ["other"]),
+        (["Q2", "other", aliases[3], "Q2"], ["Q2", "other"]),
+        (None, keys),
+    ]:
+        accepted = await select(ids, uuid4().hex)
+        assert accepted.status_code == 202
+        result = (await client.get("/runs/" + accepted.json()["run_id"])).json()
+        assert [row["case_id"] for row in result["cases"]] == expected
+        assert len(result["retest"]["items"]) == len(expected)

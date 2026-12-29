@@ -150,6 +150,8 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 按上文安装锁定依赖并运行迁移。004_experiment_report.sql 新建实验快照表，已有 003 的库也需要升级。导出使用 python-docx 1.2.0，服务端无需安装 Word。
 
+模拟排名先按回执声明的候选上限截断，缺省时采用请求的 `top_k`，再按 `k` 计分。做单因素实验时也要固定问答超时、并发、重试和幂等设置。对比报告会列出这些设置的变化。按题复测遇到 409 `ambiguous_case_id` 时，请核对原始题号与报告题号，改用能唯一指定目标题的编号。
+
 按上文跑完 Q1 后，可在同一 PowerShell 窗口执行以下示例。两轮均使用本地回放，基线命中 A 和 B，实验命中 B。预期共同题数为 1，Recall@3 从 1 降到 0.5，生成项无分。复测默认回放实验响应，结果仍退步。
 
 ```powershell

@@ -3,9 +3,9 @@
 from typing import Literal
 
 from backend.evaluation.retrieval import evaluate_retrieval
-from backend.runner.scoring import METRICS, summarize
+from backend.runner.scoring import METRICS, scenario_group, summarize
 
-from .evidence import FACTORS, fingerprint, label
+from .evidence import FACTORS, POLICY_NAMES, fingerprint, label
 
 Scenario = Literal["all", "direct", "multi_hop", "refusal", "coreference"]
 Metric = Literal["all", "recall", "precision", "faithfulness", "relevancy"]
@@ -18,9 +18,7 @@ def subset(batch: dict, scenario: Scenario) -> dict:
     return {
         row["case_id"]: row
         for row in batch["cases"]
-        if scenario == "all"
-        or row["scenario"] == scenario
-        or (scenario == "direct" and row["scenario"] == "single_hop")
+        if scenario == "all" or scenario_group(row["scenario"]) == scenario
     }
 
 
@@ -40,6 +38,14 @@ def round_info(batch: dict, scenario: Scenario = "all") -> dict:
         "failed": sum(r["status"] == "failed" for r in rows),
         "metrics": summarize(rows),
     }
+
+
+def policy_value(value) -> str:
+    if value is None:
+        return "未知"
+    if isinstance(value, bool):
+        return "开" if value else "关"
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
 
 def controls(left: dict, right: dict, factor: str | None) -> dict:
@@ -65,12 +71,20 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
     ]
     if a["k"] != b["k"] and "top_k" not in changed:
         drift.append("k")
+    policy_changes = []
+    for key, name in POLICY_NAMES.items():
+        before, after = a.get("policy", {}).get(key), b.get("policy", {}).get(key)
+        if before != after:
+            drift.append(f"policy.{key}")
+            policy_changes.append(f"{name} {policy_value(before)} → {policy_value(after)}")
     multi = len(changed) + len(drift) > 1
     grain = "chunk_size" in changed
     different = any(left[k] != right[k] for k in ("index_version", "dataset_version"))
     warnings = []
     if multi:
         warnings.append(MULTIPLE)
+    if policy_changes:
+        warnings.append("运行策略变化包括" + "、".join(policy_changes) + "，可能影响有效题范围。")
     if grain:
         warnings.append(GRAIN)
     if unknown or a["conflicts"] or b["conflicts"]:
@@ -100,7 +114,11 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
 
 def alignment(x: dict, y: dict, remap: bool) -> str | None:
     a, b = x["case"], y["case"]
-    if any(a.get(k) != b.get(k) for k in ("question", "ground_truth", "history", "scenario", "kb")):
+    first = scenario_group(a.get("scenario", x.get("scenario")))
+    second = scenario_group(b.get("scenario", y.get("scenario")))
+    if first != second or any(
+        a.get(k) != b.get(k) for k in ("question", "ground_truth", "history", "kb")
+    ):
         return "case_changed"
     if remap and (not a.get("source_anchor") or a["source_anchor"] != b.get("source_anchor")):
         return "anchor_unaligned"
