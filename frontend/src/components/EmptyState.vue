@@ -33,19 +33,20 @@ defineProps<{
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 220px;
-  padding: 28px 18px;
+  min-height: 196px;
+  padding: 24px 18px;
   color: var(--muted);
   text-align: center;
 }
 .empty-state.is-compact {
-  min-height: 124px;
+  min-height: 120px;
   padding: 16px 12px;
 }
 .empty-icon {
-  width: 40px;
-  height: 40px;
-  color: #98a2b3;
+  width: 36px;
+  height: 36px;
+  color: var(--subtle);
+  opacity: 0.78;
 }
 .empty-icon svg {
   display: block;
@@ -55,11 +56,13 @@ defineProps<{
 .empty-state strong {
   color: var(--ink);
   font-size: 14px;
+  font-weight: 650;
 }
 .empty-state p {
   margin: 0;
   max-width: 440px;
-  font-size: 12px;
-  line-height: 1.65;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 </style>

@@ -27,12 +27,12 @@ const emit = defineEmits<{
       <caption class="sr-only">当前筛选下的评估题列表</caption>
       <thead>
         <tr>
-          <th scope="col">题目</th>
-          <th scope="col">场景</th>
-          <th scope="col">检索指标</th>
-          <th scope="col">生成指标</th>
-          <th scope="col">状态</th>
-          <th scope="col"><span class="sr-only">操作</span></th>
+          <th scope="col" class="col-case">题目</th>
+          <th scope="col" class="col-scenario">场景</th>
+          <th scope="col" class="col-retrieval">检索指标</th>
+          <th scope="col" class="col-generation">生成指标</th>
+          <th scope="col" class="col-status">状态</th>
+          <th scope="col" class="col-action"><span class="sr-only">操作</span></th>
         </tr>
       </thead>
       <tbody>
@@ -44,30 +44,46 @@ const emit = defineEmits<{
             </div>
             <p class="case-question" :title="item.question">{{ item.question }}</p>
           </td>
-          <td>
+          <td class="col-scenario">
             <span class="scenario">{{ scenarioLabel(item.scenario) }}</span>
           </td>
-          <td>
+          <td class="col-retrieval">
             <div class="mini-metrics">
-              <span :class="metricStatusClass(item.retrieval.recallAtK)">
-                <b>R</b> {{ valueDisplay(item.retrieval.recallAtK) }}
+              <span
+                :class="metricStatusClass(item.retrieval.recallAtK)"
+                :title="`Recall@${k}: ${valueDisplay(item.retrieval.recallAtK)}`"
+              >
+                <b>R</b>
+                <span class="metric-text">{{ valueDisplay(item.retrieval.recallAtK) }}</span>
               </span>
-              <span :class="metricStatusClass(item.retrieval.precisionAtK)">
-                <b>P</b> {{ valueDisplay(item.retrieval.precisionAtK) }}
+              <span
+                :class="metricStatusClass(item.retrieval.precisionAtK)"
+                :title="`Precision@${k}: ${valueDisplay(item.retrieval.precisionAtK)}`"
+              >
+                <b>P</b>
+                <span class="metric-text">{{ valueDisplay(item.retrieval.precisionAtK) }}</span>
               </span>
             </div>
           </td>
-          <td>
+          <td class="col-generation">
             <div class="mini-metrics">
-              <span :class="metricStatusClass(item.generation.faithfulness)">
-                <b>F</b> {{ valueDisplay(item.generation.faithfulness) }}
+              <span
+                :class="metricStatusClass(item.generation.faithfulness)"
+                :title="`Faithfulness: ${valueDisplay(item.generation.faithfulness)}`"
+              >
+                <b>F</b>
+                <span class="metric-text">{{ valueDisplay(item.generation.faithfulness) }}</span>
               </span>
-              <span :class="metricStatusClass(item.generation.relevancy)">
-                <b>R</b> {{ valueDisplay(item.generation.relevancy) }}
+              <span
+                :class="metricStatusClass(item.generation.relevancy)"
+                :title="`Relevancy: ${valueDisplay(item.generation.relevancy)}`"
+              >
+                <b>R</b>
+                <span class="metric-text">{{ valueDisplay(item.generation.relevancy) }}</span>
               </span>
             </div>
           </td>
-          <td>
+          <td class="col-status">
             <div class="state-cell">
               <StatusBadge
                 :label="CASE_STATE_LABELS[item.state]"
@@ -131,75 +147,95 @@ const emit = defineEmits<{
 <style scoped>
 .case-table-wrap {
   overflow-x: auto;
+  margin-top: 12px;
 }
 .case-table {
   width: 100%;
-  min-width: 980px;
+  min-width: 780px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
 }
 .case-table th {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   text-align: left;
-  padding: 0 12px 11px;
-  border-bottom: 1px solid #e4e9f0;
-  background: #fbfcfd;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-soft);
   white-space: nowrap;
 }
 .case-table td {
-  padding: 14px 12px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--line);
-  vertical-align: top;
+  vertical-align: middle;
 }
 .case-table tbody tr {
   cursor: pointer;
   transition: background 140ms ease;
 }
 .case-table tbody tr:hover {
-  background: #f8fbfc;
+  background: var(--surface-soft);
 }
 .case-table tbody tr:last-child td {
   border-bottom: 0;
 }
 .case-main {
-  min-width: 245px;
-  max-width: 390px;
+  min-width: 196px;
+  width: 34%;
+}
+.col-scenario {
+  width: 86px;
+}
+.col-retrieval {
+  width: 162px;
+}
+.col-generation {
+  width: 130px;
+}
+.col-status {
+  width: 174px;
+}
+.col-action,
+.open-cell {
+  width: 74px;
 }
 .case-id-line {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 .case-id {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 700;
-  color: var(--brand);
-  letter-spacing: 0.02em;
+  color: var(--brand-dark);
+  letter-spacing: 0.01em;
 }
 .excluded-tag {
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
-  padding: 1px 5px;
-  color: #667085;
-  font-size: 10px;
-  background: #f9fafb;
+  padding: 1px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--surface-soft);
 }
 .case-question {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   color: var(--ink);
   font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 550;
+  line-height: 1.48;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
 .scenario {
-  color: #475467;
+  display: inline-block;
+  color: var(--ink-soft);
+  font-size: 12px;
   white-space: nowrap;
 }
 .mini-metrics {
@@ -212,16 +248,45 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 6px;
-  padding: 2px 6px;
+  max-width: 156px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: 2px 7px;
   white-space: nowrap;
   font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* L2 list color de-noising: keep normal/unscored baseline quiet so anomalies stand out immediately */
+.mini-metrics > span.status-valid {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.mini-metrics > span.status-valid b {
+  color: var(--tone-valid-fg);
+}
+.mini-metrics > span.status-not-run,
+.mini-metrics > span.status-not-applicable {
+  border-color: transparent;
+  background: var(--surface-soft);
+  color: var(--subtle);
+  font-weight: 500;
+}
+.mini-metrics > span.status-not-run b,
+.mini-metrics > span.status-not-applicable b {
+  color: #94a3b8;
+}
 .mini-metrics b {
-  color: #667085;
-  font-size: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 700;
+  flex: 0 0 auto;
+}
+.metric-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .state-cell {
   display: flex;
@@ -229,36 +294,50 @@ const emit = defineEmits<{
   align-items: flex-start;
   gap: 5px;
 }
+.state-cell :deep(.status-badge.status-valid) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.state-cell :deep(.status-badge.status-valid .status-dot) {
+  background: var(--tone-valid-dot);
+}
+.state-cell :deep(.status-badge.status-not-applicable) {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
 .refusal-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 .refusal-tag {
-  border: 1px solid #d5dce6;
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
-  padding: 1px 5px;
-  background: #f8fafc;
-  color: #667085;
-  font-size: 9px;
-  font-weight: 700;
+  padding: 1px 6px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
 }
 .refusal-tag.expected {
-  border-color: #bdd6fa;
-  background: #f0f7ff;
-  color: #175cd3;
+  border-color: var(--tone-not-run-border);
+  background: var(--tone-not-run-bg);
+  color: var(--tone-not-run-fg);
 }
 .refusal-tag.actual {
-  border-color: #f1c8a6;
-  background: #fff3e8;
-  color: #9a4b00;
+  border-color: var(--tone-missing-border);
+  background: var(--tone-missing-bg);
+  color: var(--tone-missing-fg);
 }
 .refusal-tag.mismatch,
 .refusal-tag.warning {
-  border-color: #f1bdb7;
-  background: #fff3f2;
-  color: #b42318;
+  border-color: var(--tone-failed-border);
+  background: var(--tone-failed-bg);
+  color: var(--tone-failed-fg);
 }
 .open-cell {
   text-align: right;
@@ -268,20 +347,28 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  border: 1px solid #d7e0e8;
+  border: 1px solid var(--line-strong);
   border-radius: 7px;
   padding: 5px 8px 5px 10px;
-  color: var(--brand);
-  background: #fff;
+  color: var(--brand-dark);
+  background: var(--surface);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
 }
 .open-button:hover {
   border-color: var(--brand);
-  background: #f2fbfb;
+  background: var(--brand-soft);
 }
 .open-button svg {
   width: 14px;
   height: 14px;
+  transition: transform 140ms ease;
+}
+.case-table tbody tr:hover .open-button svg {
+  transform: translateX(2px);
 }
 </style>

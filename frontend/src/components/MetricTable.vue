@@ -33,30 +33,44 @@ function meanTone(metric: MetricSummary): string {
           <th scope="col">有效</th>
           <th scope="col">零分</th>
           <th scope="col">不适用</th>
-          <th scope="col">数据缺失</th>
-          <th scope="col">评分失败</th>
+          <th scope="col">缺失</th>
+          <th scope="col">失败</th>
           <th scope="col">未评分</th>
         </tr>
       </thead>
       <tbody>
-        <template v-for="(group, index) in ['retrieval', 'generation']" :key="group">
+        <template v-for="group in ['retrieval', 'generation']" :key="group">
           <tr class="metric-group-row">
             <th colspan="8" scope="colgroup">
               <span>{{ groupLabel(group as MetricSummary['group']) }}</span>
-              <small>逐指标独立统计</small>
+              <small>逐指标独立分母</small>
             </th>
           </tr>
-          <tr v-for="metric in metrics.filter((item) => item.group === group)" :key="metric.key">
+          <tr
+            v-for="metric in metrics.filter((item) => item.group === group)"
+            :key="metric.key"
+            class="metric-data-row"
+          >
             <th scope="row" class="metric-name">{{ metric.label }}</th>
             <td>
               <span class="mean-value" :class="meanTone(metric)">{{ metric.valueLabel }}</span>
             </td>
-            <td class="num">{{ metric.validCount }}</td>
+            <td class="num" :class="{ 'is-positive': metric.validCount > 0 }">
+              {{ metric.validCount }}
+            </td>
             <td class="num" :class="{ 'is-zero': metric.zeroCount > 0 }">{{ metric.zeroCount }}</td>
-            <td class="num">{{ metric.notApplicableCount }}</td>
-            <td class="num">{{ metric.missingCount }}</td>
-            <td class="num">{{ metric.scoringFailedCount }}</td>
-            <td class="num">{{ metric.notRunCount }}</td>
+            <td class="num" :class="{ 'is-dim': metric.notApplicableCount === 0 }">
+              {{ metric.notApplicableCount }}
+            </td>
+            <td class="num" :class="{ 'is-missing': metric.missingCount > 0, 'is-dim': metric.missingCount === 0 }">
+              {{ metric.missingCount }}
+            </td>
+            <td class="num" :class="{ 'is-failed': metric.scoringFailedCount > 0, 'is-dim': metric.scoringFailedCount === 0 }">
+              {{ metric.scoringFailedCount }}
+            </td>
+            <td class="num" :class="{ 'is-dim': metric.notRunCount === 0 }">
+              {{ metric.notRunCount }}
+            </td>
           </tr>
         </template>
       </tbody>
@@ -70,63 +84,95 @@ function meanTone(metric: MetricSummary): string {
 }
 .metric-table {
   width: 100%;
-  min-width: 610px;
+  min-width: 500px;
   border-collapse: collapse;
   font-size: 12px;
 }
 .metric-table th,
 .metric-table td {
-  padding: 10px 8px;
+  padding: 9px 7px;
   border-bottom: 1px solid var(--line);
   text-align: center;
   white-space: nowrap;
 }
 .metric-table thead th {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
-  background: #f7f9fb;
-  border-bottom: 1px solid #e4e9f0;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line-strong);
 }
 .metric-table .metric-col {
-  min-width: 130px;
+  min-width: 118px;
   text-align: left;
-  padding-left: 12px;
+  padding-left: 10px;
 }
 .metric-name {
   text-align: left;
-  padding-left: 12px;
+  padding-left: 10px;
   color: var(--ink);
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 .metric-group-row th {
   text-align: left;
-  background: #fbfcfd;
-  color: var(--ink);
+  padding: 7px 10px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
   font-size: 11px;
   letter-spacing: 0.02em;
 }
 .metric-group-row th span {
-  font-weight: 750;
+  font-weight: 700;
 }
 .metric-group-row th small {
   margin-left: 8px;
-  color: #98a2b3;
+  color: var(--subtle);
   font-weight: 400;
 }
+.metric-data-row {
+  transition: background 120ms ease;
+}
+.metric-data-row:hover {
+  background: var(--surface-soft);
+}
+.metric-table tbody tr:last-child th,
+.metric-table tbody tr:last-child td {
+  border-bottom: 0;
+}
 .num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: #475467;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.num.is-dim {
+  color: #94a3b8;
+  font-weight: 400;
+}
+.num.is-positive {
+  color: var(--ink);
+  font-weight: 700;
 }
 .num.is-zero {
-  color: #b54708;
+  color: var(--tone-zero-fg);
+  font-weight: 700;
+}
+.num.is-missing {
+  color: var(--tone-missing-fg);
+  font-weight: 700;
+}
+.num.is-failed {
+  color: var(--tone-failed-fg);
   font-weight: 700;
 }
 .mean-value {
   display: inline-block;
-  min-width: 54px;
+  min-width: 60px;
   padding: 3px 8px;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

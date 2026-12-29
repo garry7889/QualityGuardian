@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 
 const props = defineProps<{
@@ -14,6 +14,11 @@ interface TextPart {
   highlighted: boolean
 }
 
+const sectionEl = ref<HTMLElement | null>(null)
+const markEl = ref<HTMLElement | null>(null)
+const pulsing = ref(false)
+let pulseTimer: ReturnType<typeof setTimeout> | null = null
+
 const parts = computed<TextPart[]>(() => {
   const source = props.sourceText
   if (!source) return []
@@ -27,31 +32,63 @@ const parts = computed<TextPart[]>(() => {
     { text: source.slice(offset + needle.length), highlighted: false },
   ].filter((part) => part.text.length > 0)
 })
+
+async function scrollToHighlight(): Promise<void> {
+  await nextTick()
+  const target = markEl.value ?? sectionEl.value
+  if (target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+  pulsing.value = false
+  await nextTick()
+  pulsing.value = true
+  if (pulseTimer) clearTimeout(pulseTimer)
+  pulseTimer = setTimeout(() => {
+    pulsing.value = false
+  }, 950)
+}
+
+defineExpose({ scrollToHighlight })
 </script>
 
 <template>
-  <section class="card original-card">
+  <section ref="sectionEl" class="card original-card">
     <div class="original-heading">
-      <div>
-        <span class="section-kicker">原文回查</span>
-        <h2>语料原文</h2>
-      </div>
-      <div class="source-meta">
-        <span v-if="sourceFile">{{ sourceFile }}</span>
-        <span v-if="selectedChunkId" class="highlight-chip">
-          当前高亮块 {{ selectedChunkId }}
-        </span>
-      </div>
+      <h2>原文回查</h2>
+      <span v-if="selectedChunkId" class="highlight-chip">
+        高亮块 {{ selectedChunkId }}
+      </span>
     </div>
 
     <div v-if="sourceText" class="source-window">
-      <div class="source-window-bar">
-        <span class="window-dot" aria-hidden="true" />
-        <span class="window-dot" aria-hidden="true" />
-        <span class="window-dot" aria-hidden="true" />
-        <small>按分块编号回查正文 · 选中参考块或排名块即可定位</small>
+      <div class="source-toolbar">
+        <span class="toolbar-label">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 2.5h5.5L13 6v7.5H4V2.5Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.35"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M9.5 2.5V6H13"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.35"
+              stroke-linejoin="round"
+            />
+          </svg>
+          {{ sourceFile ?? '语料全文' }}
+        </span>
+        <span class="toolbar-hint">点击左侧参考块、排名或引用即可定位</span>
       </div>
-      <pre class="source-text"><template v-for="(part, index) in parts" :key="index"><mark v-if="part.highlighted" class="source-mark">{{ part.text }}</mark><span v-else>{{ part.text }}</span></template></pre>
+      <pre class="source-text"><template v-for="(part, index) in parts" :key="index"><mark
+        v-if="part.highlighted"
+        ref="markEl"
+        class="source-mark"
+        :class="{ 'is-pulsing': pulsing }"
+      >{{ part.text }}</mark><span v-else>{{ part.text }}</span></template></pre>
     </div>
     <EmptyState
       v-else
@@ -64,104 +101,112 @@ const parts = computed<TextPart[]>(() => {
 
 <style scoped>
 .original-card {
-  padding: 20px 22px 22px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
 }
 .original-heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   margin-bottom: 14px;
 }
-.section-kicker {
-  color: #7c8999;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
 .original-heading h2 {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--ink);
-  font-size: 16px;
-}
-.source-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 7px;
-  color: #98a2b3;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .highlight-chip {
-  border: 1px solid #f0d18c;
-  border-radius: 6px;
-  padding: 2px 6px;
-  background: #fff8e8;
-  color: #9a5b00;
-  font-family: var(--font-sans);
-  font-weight: 700;
+  border: 1px solid var(--tone-zero-border);
+  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+  background: var(--tone-zero-bg);
+  color: var(--tone-zero-fg);
+  font-size: 12px;
+  font-weight: 600;
 }
 .source-window {
   overflow: hidden;
-  border: 1px solid #e3e9f0;
-  border-radius: 11px;
-  background: #fbfcfd;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
 }
-.source-window-bar {
+.source-toolbar {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 9px 13px;
-  border-bottom: 1px solid #e8edf3;
-  background: #f5f8fa;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-muted);
 }
-.source-window-bar small {
-  margin-left: 7px;
-  color: #98a2b3;
-  font-size: 10px;
-}
-.window-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d5dce5;
-}
-.window-dot:nth-child(2) {
-  background: #d9c9a4;
-}
-.window-dot:nth-child(3) {
-  background: #bfe0cf;
-}
-.source-text {
-  max-height: 420px;
-  margin: 0;
-  padding: 18px 18px 20px;
-  overflow: auto;
-  color: #344054;
+.toolbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: 12px;
+  font-weight: 600;
+}
+.toolbar-label svg {
+  width: 14px;
+  height: 14px;
+  color: var(--brand);
+  flex: 0 0 auto;
+}
+.toolbar-hint {
+  color: var(--subtle);
+  font-size: 12px;
+}
+.source-text {
+  max-height: calc(100vh - 210px);
+  min-height: 280px;
+  margin: 0;
+  padding: 16px 18px 20px;
+  overflow: auto;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 13px;
   line-height: 1.85;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .source-mark {
-  border-radius: 3px;
-  padding: 2px 0;
-  background: #fff0b8;
-  color: #6b4700;
-  box-shadow: 0 0 0 2px #fff0b8;
+  border-radius: 4px;
+  padding: 2px 3px;
+  background: #fef08a;
+  color: #713f12;
+  box-shadow: 0 0 0 2px #fef08a;
+  transition: box-shadow 250ms ease;
+}
+.source-mark.is-pulsing {
+  animation: mark-pulse 900ms ease-out;
+}
+@keyframes mark-pulse {
+  0% {
+    box-shadow:
+      0 0 0 2px #fef08a,
+      0 0 0 7px rgba(217, 119, 6, 0.35);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px #fef08a,
+      0 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+@media (max-width: 1080px) {
+  .source-text {
+    max-height: 420px;
+    min-height: 180px;
+  }
 }
 @media (max-width: 700px) {
   .original-card {
     padding: 16px;
-  }
-  .original-heading {
-    flex-direction: column;
-  }
-  .source-meta {
-    justify-content: flex-start;
   }
 }
 </style>
