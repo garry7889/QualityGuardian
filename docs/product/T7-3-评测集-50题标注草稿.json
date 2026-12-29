@@ -147,8 +147,11 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
+        "判分尺子：原话复述“低于/超过”即满分，不强求字面写明“不含等号”；若答为≤/≥则判错。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -199,8 +202,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -251,8 +256,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -294,8 +301,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1099,8 +1108,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1173,8 +1184,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1931,7 +1944,7 @@
         ],
         "topic": "海拔4700米吞吐量",
         "start_source": "D01",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "4700米",
           "海拔",
@@ -1999,14 +2012,16 @@
           "excerpt": "| 工作温度 | -20℃ ~ +70℃ |"
         },
         "missing": "缺少指定海拔吞吐量保障数据",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份共享文档全库关键词检索0命中，确认应拒答（PO初审通过，待第二人抽检）。"
       },
       "index_version": null,
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2049,7 +2064,7 @@
         ],
         "topic": "全国月度故障次数",
         "start_source": "D02",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "ERR-1001",
           "全国",
@@ -2117,14 +2132,16 @@
           "excerpt": "故障代码2 ERR-1001 输入电压过低 严重 输入电压持续低于 9V 超过 3 秒 测量端子实测电压，检查上级空开与线路压降，必要时更换电源适配器 是"
         },
         "missing": "缺少全国上月故障事件统计",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份共享文档全库关键词检索0命中，确认应拒答（PO初审通过，待第二人抽检）。"
       },
       "index_version": null,
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3115,8 +3132,10 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3160,8 +3179,11 @@
       "negative_check": null,
       "index_version": null,
       "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
+        "判分尺子：原话复述“低于/超过”即满分，不强求字面写明“不含等号”；若答为≤/≥则判错。"
+      ],
       "contrast_test": {
         "without_history": "应询问具体对象",
         "replace_first_user": "我刚看到 ERR-1001。",
@@ -3495,5 +3517,28 @@
   ],
   "kb_aligned_at": "2026-12-28",
   "t7_1_snapshot_at": "2026-12-28T20:55:09+08:00",
-  "t7_1_model": "offline:1:1024"
+  "t7_1_model": "offline:1:1024",
+  "trial_review": {
+    "reviewed_at": "2026-12-29",
+    "reviewer": "PO (李子曦)",
+    "status": "po_reviewed_pending_second_reviewer",
+    "sample_case_ids": [
+      "QG-001",
+      "QG-002",
+      "QG-003",
+      "QG-004",
+      "QG-021",
+      "QG-022",
+      "QG-033",
+      "QG-034",
+      "QG-043",
+      "QG-044"
+    ],
+    "rubric_notes": [
+      "边界比较词口径（QG-001、QG-044）：原话复述“低于 9V / 超过 3 秒 / 超过 5%”即视为满足严格不等号要求，不强求字面补充“不含等号”；若误答为“≤ / ≥”则判漏点或扣分。",
+      "预期拒答题（QG-033、QG-034）：须明确说明文档缺少对应数据且不编造；11 份共享文档全库关键词检索均为 0 命中。",
+      "多轮指代题（QG-043、QG-044）：题面与标答初审通过；R1 单轮接口下按约定单列跳过，不混入单轮总分。",
+      "本轮仅记录 PO 本人初审结论，待第二位成员抽检对齐后更新为双人复核通过。"
+    ]
+  }
 }
