@@ -31,6 +31,15 @@ def fingerprint(value: str | None) -> str | None:
     return digest(value)[:16] if value else None
 
 
+def candidate_limit(response: dict, requested: int, adapter: str) -> tuple[int | None, bool]:
+    """Return this receipt's effective cap and whether the request was contradicted."""
+    top = (response.get("effective_config") or {}).get("top_k")
+    if top is None and adapter == "mock":
+        top = requested
+    returned = len(response.get("ranked_chunk_ids") or [])
+    return top, (top is not None and top != requested) or returned > requested
+
+
 def configuration(run: Run, manifest: dict, rows: list[dict]) -> dict:
     cfg = run.config
     judge = cfg.get("judge_config", {})
@@ -41,20 +50,21 @@ def configuration(run: Run, manifest: dict, rows: list[dict]) -> dict:
     receipts = [r.get("effective_config") or {} for r in responses]
     conflicts = []
 
-    def observed(key, fallback=None):
-        values = {r.get(key) if r.get(key) is not None else fallback for r in receipts}
+    def observed(key):
+        values = {r.get(key) for r in receipts}
         if len(values) > 1:
             conflicts.append(key)
             return None
-        return next(iter(values), fallback)
+        return next(iter(values), None)
 
     # Only mock replay enforces a local candidate limit. Unconfirmed live
     # parameters remain unknown. Flag overlong historical replies without
     # rewriting their scores or previously frozen reports.
-    top = observed("top_k", requested if cfg["adapter"] == "mock" else None)
-    if top is not None and (
-        top != requested or any(len(r.get("ranked_chunk_ids") or []) > top for r in responses)
-    ):
+    caps = [candidate_limit(r, requested, cfg["adapter"]) for r in responses]
+    fallback = requested if cfg["adapter"] == "mock" else None
+    limits = {limit for limit, _ in caps}
+    top = next(iter(limits), fallback) if len(limits) <= 1 else None
+    if len(limits) > 1 or any(conflict for _, conflict in caps):
         conflicts.append("top_k")
     return {
         "k": cfg["k"],

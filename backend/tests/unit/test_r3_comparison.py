@@ -79,6 +79,38 @@ def test_intersections_are_independent_and_exhaustive():
         assert metric["exclusions"][-1]["reasons"] == {"baseline": "missing_case"}
 
 
+@pytest.mark.parametrize("missing", [None, "rank", "context", "version", "reference"])
+def test_common_cut_respects_evidence_and_keeps_generation_and_trace_native(missing):
+    left = batch([bundle(1, 1)])
+    row = bundle(1, 0.5)
+    row["response"]["ranked_chunk_ids"] = ["B", "C", "A"]
+    right = batch([row])
+    right["k"] = right["config"]["k"] = 3
+    right["chunks"] = {"children": [dict(c, id=k) for k, c in LOCATIONS.items()]}
+    if missing == "rank":
+        row["response"]["ranked_chunk_ids"] = None
+    if missing == "context":
+        row["response"]["generation_context"] = None
+    if missing == "version":
+        row["version_confirmed"] = False
+    if missing == "reference":
+        right["chunks"]["children"].pop()
+    row["attribution"] = attribution(row, {} if missing == "reference" else LOCATIONS, 3)
+    report = compare(left, right)
+    assert report["common_k"] == 2 and "retrieval_attribution" not in row
+    assert report["trace"][0]["experiment"]["attribution"] == row["attribution"]
+    assert report["metrics"]["relevancy"]["cases"][0]["attribution"] == row["attribution"]
+    for metric in ("recall", "precision"):
+        comparison = report["metrics"][metric]
+        if missing == "rank":
+            assert not comparison["cases"]
+            assert comparison["exclusions"][0]["reasons"] == {"experiment": "missing_ranking"}
+        else:
+            [case] = comparison["cases"]
+            assert case["delta"] == -0.5
+            assert case["attribution"] == ("insufficient_evidence" if missing else "retrieval_miss")
+
+
 @pytest.mark.parametrize(
     "ranks,contexts,confirmed,cause",
     [

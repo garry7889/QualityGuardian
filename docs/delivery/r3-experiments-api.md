@@ -45,6 +45,12 @@
 - 检索共同位置 `common_k = min(A.k, B.k)`。两轮 k 不同时，各按自己的排名先截取前 common_k 位再去重。分子为命中的不同参考块数，召回率分母为本版去重参考块数，精确率分母为 common_k。空排名计零，缺排名排除。若 `cross_granularity=true`，检索两项标记 observation_only，仅供观察，不可单凭检索升分判定改善。
 - trace 提供各题两侧 attempt_id、评分修订号、实际返回条数、原文锚点标识和归因。授权人员可由运行号、原题号在 `GET /runs/A/cases/Q1` 核对对应尝试。用报告内每项 cases 分别复算均值与差值，勿使用整轮均值相减。
 
+### 对比归因与原始记录
+
+检索指标的 `metrics.recall.cases[]` 和 `metrics.precision.cases[]` 中，`baseline_attribution` 对应基线，`attribution` 对应实验。两侧的分数和归因均以 `common_k` 为准。退步清单、复测项和 Word 的典型案例使用这份结果。改善案例展示基线侧原因，退步案例展示实验侧原因。生成指标、单轮批次和 `trace` 仍按各自运行的原始 k 归因。旧实验快照保持原样，需要新口径时用同一对运行号重新绑定。
+
+例如 Q1 的参考块为 [A, B]，基线 k=2，排名 [A, B]，实验 k=3，排名 [B, C, A]，两轮均使用样例上下文。共同位置为 2，实验只计 [B, C]。Recall@2 和 Precision@2 都从 1 降至 0.5，实验侧均为 `retrieval_miss`。单轮实验在第 3 位已命中 A，但入模文本中缺少 A 的正文，因此 `trace[].experiment.attribution` 仍为 `context_lost`。交换顺序后差值为 +0.5，漏检归到基线侧。
+
 ### 四类归因
 
 缺少排名、实际生成上下文、参考证据或明确版本，执行失败或多轮单列时，优先记 insufficient_evidence。引用编号、独立检索结果和参考块正文都不能代替入模文本。证据具备时依次判断以下条件。
@@ -70,7 +76,23 @@
 
 返回 202 与 `{"run_id":"R","experiment_id":"E"}`。相同操作号和请求重复提交返回同一运行。沿用 B 的发布题集、问答参数与裁判配置，检索按 common_k 计分。mock 可传新的脱敏 responses，未传时重放 B 的选定响应。qa 禁止注入，重新调用上游，启用裁判时会按原预算计费。普通 retry 仍只处理最终执行失败题。
 
-轮询 `GET /runs/R` 至 status 为 completed，读取 cases 中的 scores 和 retest.items。也可直接查 `GET /experiments/retests/R`。以完成状态为准，待核验的问答按 R2 流程处理。每条结果含 case_id、metric、baseline、experiment、retest 和 verdict。任一轮无依据为 incomparable，复测达到或超过基线为 recovered，否则为 still_regressed。复测不修改 A、B 或 E。
+轮询 `GET /runs/R` 至 status 为 completed，读取 `retest.items`，或查 `GET /experiments/retests/R` 的 `items`。每条结果含 case_id、metric、baseline、experiment、retest、verdict、reason 和 conflicts。页面按报告题号和指标读取 verdict。即使三轮都有数值，也可能不可比。待核验的问答按 R2 流程补录，核验后重新读取。复测不修改 A、B 或 E。
+
+按题核对 E 中冻结的实验尝试与复测选中的尝试，含已核验回执。两次请求和生效上限均应与 B 的 `requested_top_k` 一致。A 的候选数可不同，计分位置仍为 `common_k`。同一题的冲突适用于其所有退步指标，同批其他题独立判定。
+
+| 条件 | verdict | reason 与 conflicts |
+| --- | --- | --- |
+| 上限不符、排名超出请求上限，或两次均明确回传的重排开关、服务版本发生变化 | incomparable | `configuration_conflict`，列出涉及的 `top_k`、`rerank`、`service_version`，不输出服务版本原文 |
+| 无冲突，但 qa 模式下 B 或 R 未确认生效上限 | incomparable | `unconfirmed_top_k`，空数组。mock 未声明时取本地执行的请求上限 |
+| 缺少尝试、可用回执或有效分数 | incomparable | 分别为 `missing_attempt`、`missing_receipt`、`missing_score`，空数组 |
+| 配置核对通过且三轮分数有效 | 达到或超过基线为 recovered，低于基线为 still_regressed | null，空数组 |
+
+例如 Q1 排名固定为 [C, A, B]，k=3，基线和实验分别请求 3 和 1。复测仍请求 1，生效为 1 时 Recall@3 为 0，判定仍退步。若回执声明生效为 3，接口保留实测分 1，并返回以下字段。
+
+```json
+{"case_id":"Q1","metric":"recall","baseline":1,"experiment":0,"retest":1,
+ "verdict":"incomparable","reason":"configuration_conflict","conflicts":["top_k"]}
+```
 
 ## 4. 报告交付与异常
 

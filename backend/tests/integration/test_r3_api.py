@@ -72,9 +72,41 @@ async def test_trends_common_cut_and_independent_judge_exclusions(client, monkey
     assert f["count"] == 0 and f["baseline"] is f["experiment"] is f["delta"] is None
     assert f["exclusions"] == [{"case_id": "Q1", "reasons": {"experiment": "context_missing"}}]
     assert report["trace"][0]["experiment"]["attribution"] == "insufficient_evidence"
+    assert r["cases"][0]["attribution"] == p["cases"][0]["attribution"] == "insufficient_evidence"
     assert report["trace"][0]["experiment"]["returned"] == 3
     empty = await bind(client, left, right, scenario="refusal")
     assert not empty["trace"] and "没有共同有效题" in empty["conclusion"]
+
+
+@pytest.mark.parametrize("short_k,long_k", [(2, 3), (2, 2)])
+async def test_retrieval_attribution_follows_common_cut_in_both_directions(client, short_k, long_k):
+    dataset = await publish(client, [CASE], dict(CHUNKS, chunk_size=512))
+    fixed = {"rerank": False}
+    a = await run(client, dataset, [reply("Q1", ["A", "B"], effective_config=fixed)], k=short_k)
+    b = await run(client, dataset, [reply("Q1", ["B", "C", "A"], effective_config=fixed)], k=long_k)
+    original = (await client.get(f"{BATCHES}/{b}")).json()
+    native = "context_lost" if long_k == 3 else "retrieval_miss"
+    assert original["cases"][0]["attribution"] == native
+    for left, right, drop in ((a, b, True), (b, a, False)):
+        report = await bind(client, left, right, factor="top_k")
+        assert report["common_k"] == 2
+        for metric in ("recall", "precision"):
+            row = report["metrics"][metric]["cases"][0]
+            assert row["delta"] == (-0.5 if drop else 0.5)
+            assert row["attribution"] == ("retrieval_miss" if drop else "context_lost")
+            assert row["baseline_attribution"] == ("context_lost" if drop else "retrieval_miss")
+        side = "experiment" if drop else "baseline"
+        assert report["trace"][0][side]["attribution"] == native
+        prefix = f"{ROOT}/{report['experiment_id']}"
+        assert (await client.get(prefix + "/report")).json() == report
+        drops = (await client.get(prefix + "/regressions")).json()["items"]
+        assert [r["attribution"] for r in drops] == (["retrieval_miss"] * 2 if drop else [])
+        word = await client.get(prefix + "/report.docx")
+        doc = Document(BytesIO(word.content))
+        assert doc.tables[0].cell(1, 0).text == "Recall@2"
+        assert doc.tables[0].cell(1, 3).text == ("-0.500" if drop else "+0.500")
+        assert any(("实验轮漏检" if drop else "基线轮漏检") in p.text for p in doc.paragraphs)
+    assert (await client.get(f"{BATCHES}/{b}")).json() == original
 
 
 async def test_relabel_by_source_and_case_and_warn_multiple_changes(client):
@@ -199,6 +231,87 @@ async def test_retest_subset_idempotency_three_verdicts_and_frozen_scores(client
     assert (await bind(client, a, b))["metrics"]["recall"]["count"] == 3
 
 
+async def retest_items(client, report, responses, metric="recall"):
+    body = {
+        "baseline_run_id": report["baseline"]["run_id"],
+        "experiment_run_id": report["experiment"]["run_id"],
+        "experiment_id": report["experiment_id"],
+        "metric": metric,
+        "case_ids": [f["case_id"] for f in responses],
+        "operation_id": uuid4().hex,
+        "responses": responses,
+    }
+    result = await client.post(ROOT + "/retests", json=body)
+    assert result.status_code == 202, result.text
+    run_id = result.json()["run_id"]
+    summary = (await client.get(f"/runs/{run_id}")).json()
+    assert summary["status"] == "completed"
+    items = summary["retest"]["items"]
+    assert (await client.get(f"{ROOT}/retests/{run_id}")).json()["items"] == items
+    assert (await client.get(f"/runs/{run_id}?recompute=true")).json()["retest"]["items"] == items
+    return (await client.get(f"{BATCHES}/{run_id}")).json(), items
+
+
+async def test_retest_cap_conflict_keeps_measured_score_and_history(client):
+    dataset = await publish(client, [CASE], dict(CHUNKS, chunk_size=512))
+    ranks = ["C", "A", "B"]
+
+    def fixture(cap):
+        return reply("Q1", ranks, effective_config={"top_k": cap, "rerank": False})
+
+    a = await run(client, dataset, [fixture(3)], k=3, top_k=3)
+    b = await run(client, dataset, [fixture(1)], k=3, top_k=1)
+    report = await bind(client, a, b, factor="top_k")
+    paths = [f"/runs/{run_id}/cases/Q1" for run_id in (a, b)]
+    history = [(await client.get(path)).json() for path in paths]
+    control, [same] = await retest_items(client, report, [fixture(1)])
+    assert not control["config"]["conflicts"]
+    assert (same["retest"], same["verdict"]) == (0, "still_regressed")
+    batch, [changed] = await retest_items(client, report, [fixture(3)])
+    assert batch["config"]["conflicts"] == ["top_k"]
+    assert batch["cases"][0]["scores"]["recall"]["value"] == 1
+    assert (changed["baseline"], changed["experiment"], changed["retest"]) == (1, 0, 1)
+    assert changed["verdict"] == "incomparable"
+    assert changed["conflicts"] == ["top_k"] and changed["reason"] == "configuration_conflict"
+    assert [(await client.get(path)).json() for path in paths] == history
+    assert (await client.get(f"{ROOT}/{report['experiment_id']}/report")).json() == report
+
+
+async def test_retest_conflicts_are_per_case_and_apply_to_each_metric(client):
+    keys = ["Q1", "Q2", "Q3", "Q4"]
+    dataset = await publish(client, [dict(CASE, case_id=k) for k in keys])
+    a = await run(client, dataset, [reply(k, ["A", "B"]) for k in keys])
+    b = await run(
+        client,
+        dataset,
+        [reply(k, ["C"], effective_config={"top_k": 3 if k == "Q4" else 2}) for k in keys],
+        top_k=2,
+    )
+    report = await bind(client, a, b, factor="top_k")
+    batch, items = await retest_items(
+        client,
+        report,
+        [
+            reply("Q1", ["A", "B"], effective_config={"top_k": 3}),
+            reply("Q2", ["A", "B"]),
+            reply("Q3", ["C"], effective_config={"top_k": 2}),
+            reply("Q4", ["A", "B"]),
+        ],
+        metric="all",
+    )
+    assert batch["config"]["conflicts"] == ["top_k"]
+    assert len(items) == 8
+    for metric in ("recall", "precision"):
+        rows = [row for row in items if row["metric"] == metric]
+        assert [r["verdict"] for r in rows] == [
+            "incomparable",
+            "recovered",
+            "still_regressed",
+            "incomparable",
+        ]
+        assert [r["conflicts"] for r in rows] == [["top_k"], [], [], ["top_k"]]
+
+
 async def test_export_safe_projection_and_word_table(client):
     leak = "sk-private-test-token"
     raw = "Authorization: Bearer " + leak + " ssh user@private-host /raw-log"
@@ -246,7 +359,26 @@ async def test_export_safe_projection_and_word_table(client):
     assert [c.text for c in doc.tables[0].rows[3].cells] == ["Faithfulness", "—", "—", "—", "0", "2"]
 
 
-async def test_live_protocol_snapshot_and_retest(client, monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "experiment_cap,retest_config,expected,reason,conflicts",
+    [
+        (2, None, "incomparable", "configuration_conflict", ["top_k"]),
+        (4, {"top_k": 2}, "incomparable", "configuration_conflict", ["top_k"]),
+        (4, None, "incomparable", "unconfirmed_top_k", []),
+        (4, {"top_k": 4, "rerank": True}, "incomparable", "configuration_conflict", ["rerank"]),
+        (
+            4,
+            {"top_k": 4, "service_version": "new"},
+            "incomparable",
+            "configuration_conflict",
+            ["service_version"],
+        ),
+        (4, {"top_k": 4, "rerank": False, "service_version": "internal"}, "recovered", None, []),
+    ],
+)
+async def test_live_protocol_snapshot_and_retest(
+    client, monkeypatch, tmp_path, experiment_cap, retest_config, expected, reason, conflicts
+):
     source = export()
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     path = tmp_path / "reviewed.json"
@@ -265,8 +397,14 @@ async def test_live_protocol_snapshot_and_retest(client, monkeypatch, tmp_path):
             receipt.update(
                 index_version="frozen",
                 retrieved_chunk_ids=[],
-                effective_config={"top_k": 2, "rerank": False, "service_version": "internal"},
+                effective_config={
+                    "top_k": experiment_cap,
+                    "rerank": False,
+                    "service_version": "internal",
+                },
             )
+        if len(seen) == 3:
+            receipt.update(effective_config=retest_config)
         return httpx.Response(200, json=receipt)
 
     outbound(monkeypatch, handle)
@@ -277,7 +415,8 @@ async def test_live_protocol_snapshot_and_retest(client, monkeypatch, tmp_path):
     assert batch["cases"][0]["attribution"] == "insufficient_evidence"
     report = await bind(client, a, b)
     cfg = report["experiment"]["config"]
-    assert cfg["top_k"] == 2 and cfg["rerank"] is False and cfg["conflicts"] == ["top_k"]
+    assert cfg["top_k"] == experiment_cap and cfg["rerank"] is False
+    assert cfg["conflicts"] == (["top_k"] if experiment_cap != 4 else [])
     assert "离线嵌入" in "".join(report["limits"])
     body = {
         "baseline_run_id": a,
@@ -288,7 +427,54 @@ async def test_live_protocol_snapshot_and_retest(client, monkeypatch, tmp_path):
     assert (await client.post(ROOT + "/retests", json=dict(body, responses=[]))).status_code == 422
     linked = (await client.post(ROOT + "/retests", json=body)).json()
     result = (await client.get(ROOT + "/retests/" + linked["run_id"])).json()
-    assert len(set(seen)) == 3 and result["items"][0]["verdict"] == "recovered"
+    [row] = result["items"]
+    assert len(set(seen)) == 3 and row["retest"] == row["baseline"] == 0.5
+    assert (row["verdict"], row["reason"], row["conflicts"]) == (expected, reason, conflicts)
+    assert "internal" not in str(result)
+
+
+@pytest.mark.parametrize("cap,verdict", [(3, "recovered"), (4, "incomparable")])
+async def test_retest_uses_verified_receipt_after_pending_check(client, monkeypatch, cap, verdict):
+    source = export()
+    case = real_case(source)
+    key = case["reference_chunk_ids"][0]
+    dataset = await publish(client, [case], source)
+    calls = []
+
+    def handle(request):
+        calls.append(request.headers["X-Request-ID"])
+        if len(calls) == 3:
+            raise httpx.ReadTimeout("pending")
+        receipt = qa_reply(key, effective_config={"top_k": 3})
+        if len(calls) == 2:
+            receipt["retrieved_chunk_ids"] = []
+        return httpx.Response(200, json=receipt)
+
+    outbound(monkeypatch, handle)
+    a, b = [await run(client, dataset, None, adapter="qa") for _ in range(2)]
+    body = {
+        "baseline_run_id": a,
+        "experiment_run_id": b,
+        "metric": "recall",
+        "operation_id": uuid4().hex,
+    }
+    created = await client.post(ROOT + "/retests", json=body)
+    path = "/runs/" + created.json()["run_id"]
+    pending = (await client.get(path)).json()
+    [item] = pending["retest"]["items"]
+    assert pending["pending_check"] == 1 and item["verdict"] == "incomparable"
+    assert item["retest"] is None and item["reason"] == "missing_receipt"
+    resolution = {
+        "request_id": calls[-1],
+        "decision": "processed",
+        "evidence_ref": "receipt-1",
+        "receipt": qa_reply(key, effective_config={"top_k": cap}),
+    }
+    assert (await client.post(path + "/cases/Q1/resolve", json=resolution)).status_code == 200
+    [resolved] = (await client.get(path)).json()["retest"]["items"]
+    assert len(calls) == 3 and resolved["retest"] == 0.5
+    assert resolved["verdict"] == verdict
+    assert resolved["conflicts"] == (["top_k"] if cap != 3 else [])
 
 
 async def test_rerank_uses_confirmed_common_stage_and_consistent_receipts(client, monkeypatch):

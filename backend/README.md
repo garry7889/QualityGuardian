@@ -152,6 +152,12 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 模拟排名先按回执声明的候选上限截断，缺省时采用请求的 `top_k`，再按 `k` 计分。做单因素实验时也要固定问答超时、并发、重试和幂等设置。对比报告会列出这些设置的变化。按题复测遇到 409 `ambiguous_case_id` 时，请核对原始题号与报告题号，改用能唯一指定目标题的编号。
 
+在实验报告里，Recall 和 Precision 的逐题归因与分数共用较小的计分 k。单轮明细和报告 trace 保留原始 k。复测时，系统按题核对实验和复测回执，保留有效实测分。即使分数回升，候选上限冲突也会得到 `verdict=incomparable`、`reason=configuration_conflict` 和 `conflicts=["top_k"]`。真实回执未确认上限时，原因是 `unconfirmed_top_k`。可执行以下命令复现 [Q1 两个边界案例](../docs/delivery/r3-experiments-api.md)。
+
+```powershell
+& $py -m pytest backend/tests/integration/test_r3_api.py -q -k "retest_cap_conflict or retrieval_attribution_follows"
+```
+
 按上文跑完 Q1 后，可在同一 PowerShell 窗口执行以下示例。两轮均使用本地回放，基线命中 A 和 B，实验命中 B。预期共同题数为 1，Recall@3 从 1 降到 0.5，生成项无分。复测默认回放实验响应，结果仍退步。
 
 ```powershell

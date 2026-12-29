@@ -5,7 +5,7 @@ from typing import Literal
 from backend.evaluation.retrieval import evaluate_retrieval
 from backend.runner.scoring import METRICS, scenario_group, summarize
 
-from .evidence import FACTORS, POLICY_NAMES, fingerprint, label
+from .evidence import FACTORS, POLICY_NAMES, attribution, fingerprint, label
 
 Scenario = Literal["all", "direct", "multi_hop", "refusal", "coreference"]
 Metric = Literal["all", "recall", "precision", "faithfulness", "relevancy"]
@@ -170,9 +170,20 @@ def value(row: dict, metric: str, k: int, recut: bool) -> float:
     return row["scores"][metric]["value"]
 
 
+def comparison_rows(batch: dict, scenario: Scenario, k: int) -> dict:
+    """Keep native causes for generation metrics and the frozen trace."""
+    rows = subset(batch, scenario)
+    if batch["k"] != k:
+        locations = {c["id"]: c for c in batch.get("chunks", {}).get("children", [])}
+        for key, row in rows.items():
+            rows[key] = {**row, "retrieval_attribution": attribution(row, locations, k)}
+    return rows
+
+
 def compare_metric(metric, left, right, pairs, check):
     included, exclusions = [], []
     recut = left["k"] != right["k"]
+    cause = "retrieval_attribution" if metric in RETRIEVAL else "attribution"
     for key, x, y in pairs:
         reasons = {}
         for side, row, batch in (("baseline", x, left), ("experiment", y, right)):
@@ -192,8 +203,8 @@ def compare_metric(metric, left, right, pairs, check):
                 "baseline": before,
                 "experiment": after,
                 "delta": after - before,
-                "attribution": y["attribution"],
-                "baseline_attribution": x["attribution"],
+                "attribution": y.get(cause, y["attribution"]),
+                "baseline_attribution": x.get(cause, x["attribution"]),
             }
         )
     n = len(included)
@@ -241,9 +252,10 @@ def trace(row: dict | None) -> dict | None:
 
 
 def compare(left: dict, right: dict, factor=None, scenario: Scenario = "all") -> dict:
-    a, b = subset(left, scenario), subset(right, scenario)
-    pairs = [(key, a.get(key), b.get(key)) for key in dict.fromkeys([*a, *b])]
     check = controls(left, right, factor)
+    a = comparison_rows(left, scenario, check["common_k"])
+    b = comparison_rows(right, scenario, check["common_k"])
+    pairs = [(key, a.get(key), b.get(key)) for key in dict.fromkeys([*a, *b])]
     metrics = {m: compare_metric(m, left, right, pairs, check) for m in METRICS}
     report = {
         **check,
@@ -263,7 +275,7 @@ def compare(left: dict, right: dict, factor=None, scenario: Scenario = "all") ->
     if any(m["count"] < 5 for m in metrics.values()):
         limits.append("部分指标共同有效题不足 5 道，样本有限，建议扩样复验。")
     if left["k"] != right["k"]:
-        limits.append(f"检索分按两轮共同截断位置 k = {check['common_k']} 复算。")
+        limits.append(f"检索分和检索归因均按两轮共同截断位置 k = {check['common_k']} 复算。")
     if any("context_missing" in e["reasons"].values() for e in metrics["faithfulness"]["exclusions"]):
         limits.append("缺少实际生成上下文的题不计忠实度，不以引用或检索正文补齐。")
     gains, drops = changes(report, drops=False), changes(report)
