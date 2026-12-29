@@ -936,3 +936,63 @@ async def test_answer_to_judge_boundaries_and_dashboard(client, monkeypatch):
     assert batch["metrics"] == summary["metrics"] and batch["metrics"]["faithfulness"]["valid"] == 0
     assert summary["succeeded"] == 1 and summary["failed"] == 0
     assert (await client.post(path + "/retry", json={"operation_id": "denied"})).status_code == 409
+
+
+async def test_qa_ten_cases_one_timeout_and_one_refusal(client, monkeypatch):
+    chunks = export()
+    case = real_case(chunks)
+    key = case["reference_chunk_ids"][0]
+    cases = [dict(case, case_id=str(i), question=str(i)) for i in range(10)]
+    version = await publish(client, cases, chunks)
+    seen = {str(i): 0 for i in range(10)}
+    delays = []
+    original_sleep = asyncio.sleep
+
+    async def fake_sleep(delay):
+        delays.append(delay)
+        await original_sleep(0)
+
+    monkeypatch.setattr("backend.runner.execution.asyncio.sleep", fake_sleep)
+    monkeypatch.setenv("QA_IDEMPOTENT", "false")
+
+    def handle(request):
+        payload = json.loads(request.content)
+        q = payload["question"]
+        assert set(payload) == {"question", "kb", "top_k"}
+        assert payload == {"question": q, "kb": "it", "top_k": 3}
+        assert "ground_truth" not in str(payload) and "reference_chunk_ids" not in str(payload)
+        seen[q] += 1
+        if q == "0" and seen[q] <= 3:
+            raise httpx.ConnectTimeout("not delivered")
+        if q == "9":
+            return httpx.Response(
+                200, json=qa_reply(key, decision="INSUFFICIENT", answer="材料不足")
+            )
+        return httpx.Response(
+            200,
+            json=qa_reply(
+                key,
+                decision="ANSWER",
+                answer="甲类设备。",
+                cited_chunk_ids=[key],
+                citations=[{"chunk_id": key}],
+            ),
+        )
+
+    outbound(monkeypatch, handle)
+    path = await launch(client, version, adapter="qa")
+    first = (await client.get(path)).json()
+    assert first["total"] == 10
+    assert first["succeeded"] == 9 and first["failed"] == 1 and first["refused"] == 1
+    assert delays == [1, 2]
+    assert seen["0"] == 3 and all(seen[str(i)] == 1 for i in range(1, 10))
+
+    retry = {"operation_id": uuid4().hex, "case_ids": ["0"]}
+    retried = await client.post(path + "/retry", json=retry)
+    assert retried.status_code == 202 and retried.json()["groups"] == {"0": 2}
+    final = (await client.get(path)).json()
+    assert final["succeeded"] == final["total"] == 10 and final["failed"] == 0
+    attempts = (await client.get(path + "/cases/0")).json()["attempts"]
+    assert [attempt["error"] for attempt in attempts] == ["timeout"] * 3 + [None]
+    assert len({attempt["request_id"] for attempt in attempts}) == 4
+    assert delays == [1, 2]
