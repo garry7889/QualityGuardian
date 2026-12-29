@@ -21,6 +21,45 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('reuses the operation until receipt and refresh, then assigns a new ID on explicit retry', async () => {
+  const retry = vi.spyOn(qualityApi, 'retry')
+    .mockRejectedValueOnce(new TypeError('回执丢失'))
+    .mockResolvedValueOnce({ D05: 2 })
+    .mockResolvedValueOnce({ D05: 3 })
+  const progress = vi.spyOn(qualityApi, 'progress')
+    .mockRejectedValueOnce(new Error('查询断网'))
+    .mockResolvedValue({ processed: 6, total: 6, failed: 1, checks: [] })
+  const { wrapper } = await open()
+  const click = async () => {
+    await wrapper.get('.retry button').trigger('click')
+    await flushPromises()
+  }
+  await click()
+  expect(progress).not.toHaveBeenCalled()
+  expect(wrapper.get('.retry button').text()).toContain('确认')
+  await click()
+  expect(retry.mock.calls[1]).toEqual(retry.mock.calls[0])
+  expect(wrapper.get('.retry button').text()).toContain('恢复查询')
+  await click()
+  expect(retry).toHaveBeenCalledTimes(2)
+  expect(wrapper.get('.retry').text()).toContain('重跑完成')
+  await click()
+  expect(retry).toHaveBeenCalledTimes(3)
+  expect(retry.mock.calls[2][1]).not.toBe(retry.mock.calls[0][1])
+  wrapper.unmount()
+})
+
+it('shows a definite 409 rejection instead of asking to confirm an unknown outcome', async () => {
+  vi.spyOn(qualityApi, 'retry').mockImplementation(createHttpQualityApi().retry)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail: 'run_in_progress' }, { status: 409 })))
+  const { wrapper } = await open()
+  await wrapper.get('.retry button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.retry').text()).toContain('批次运行中')
+  expect(wrapper.get('.retry button').text()).toContain('仅重跑最终失败题')
+  wrapper.unmount()
+})
+
 it('resumes a failed progress GET without another retry POST and waits for fresh results', async () => {
   const http = createHttpQualityApi()
   vi.spyOn(qualityApi, 'retry').mockImplementation(http.retry)

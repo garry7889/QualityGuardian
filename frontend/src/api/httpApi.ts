@@ -20,6 +20,8 @@ interface RawRun {
   cases: { case_id: string; status: string }[]
 }
 
+export class RetryRejected extends Error {}
+
 export class RunBlocked extends Error {
   constructor(public checks: string[]) {
     super(checks.length
@@ -42,9 +44,13 @@ export function createHttpQualityApi(baseUrl = ''): QualityApi {
         if (!state) throw new Error('批次运行中或存在待核验请求，请刷新后重试。')
         throw new RunBlocked(state.checks)
       }
-      throw new Error(conflicts[detail] ?? (response.status === 409
+      const message = conflicts[detail] ?? (response.status === 409
         ? path === '/reviews' ? conflicts.stale_revision : conflicts.only_final_failures
-        : 'HTTP ' + response.status + ' · ' + path))
+        : 'HTTP ' + response.status + ' · ' + path)
+      if (body && path.endsWith('/retry') && [404, 409, 422].includes(response.status)) {
+        throw new RetryRejected(message)
+      }
+      throw new Error(message)
     }
     return response.json()
   }
