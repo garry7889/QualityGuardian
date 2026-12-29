@@ -123,6 +123,44 @@ describe.skipIf(!board || !pending)('R2 HTTP', () => {
   })
   afterAll(() => { globalThis.ResizeObserver = original })
 
+  it('US26 样本量、分位、实际零分和筛选后空分母', async () => {
+    const path = process.env.QA_US26
+    const { page } = await open(dashboard(path))
+    const api = (await request(path)).business_metrics
+    const panel = page.get('.business')
+    const field = key => panel.get('[data-metric="' + key + '"]')
+    expect(field('first').text()).toContain('850 ms')
+    expect(field('first').text()).toContain('未采集 49')
+    expect(panel.text()).toContain('模拟回放 · 正常结束 50/50 题 · 覆盖率 100%')
+    expect(panel.text()).toContain('总耗时 P50 2000 ms，P95 2000 ms')
+    expect(panel.text()).toContain('空引用 47 题，其中作答缺引 35 题')
+    for (const key of ['answer', 'citation', 'refusal']) {
+      const { value, numerator, denominator } = api[key + '_accuracy']
+      expect(field(key).get('strong').text()).toBe(value * 100 + '%')
+      expect(field(key).text()).toContain(numerator + '/' + denominator)
+    }
+    expect(panel.text()).toContain('可答题误拒率 5%（2/40）')
+    await search(page).setValue('U37')
+    await flushPromises()
+    expect(field('answer').get('strong').text()).toBe('0%')
+    expect(field('answer').text()).toContain('0/1')
+    for (const key of ['refusal', 'citation', 'first']) {
+      expect(field(key).get('strong').text()).toBe('无数据')
+    }
+    await search(page).setValue('U41')
+    await flushPromises()
+    expect(field('refusal').get('strong').text()).toBe('100%')
+    expect(field('answer').get('strong').text()).toBe('无数据')
+  })
+
+  it('US26 未核验样本不显示零分', async () => {
+    const { page } = await open(dashboard(board))
+    expect(page.get('.business [data-metric="answer"] strong').text()).toBe('待核验')
+    expect(page.get('.business [data-metric="first"] strong').text()).toBe('无数据')
+    expect(page.get('.business').text()).toContain('排除 missing_fixture × 1')
+    expect(page.get('.business').text()).toContain('排除 multi_turn_unsupported × 1')
+  })
+
   it('R2-F01 四轴、有效零分与缺轴', async () => {
     const { page } = await open(dashboard(board))
     expect(page.get('#comparison').text()).toContain('无基线')
@@ -274,6 +312,10 @@ describe.skipIf(!board || !pending)('R2 HTTP', () => {
     const run = await request(pending)
     expect(run).toMatchObject({ total: 3, processed: 3, succeeded: 2, failed: 0, skipped: 1, pending: 0 })
     expect(run.metrics.recall.valid).toBe(2)
+    expect(page.get('.business [data-metric="first"] strong').text()).toBe('无数据')
+    expect(page.get('.business').text()).toContain('总耗时 P50 850 ms，P95 850 ms（有效 2')
+    expect(page.get('.business').text()).toContain('正常结束 2/3 题')
+    expect(page.get('.business').text()).not.toContain('模拟回放')
     for (const key of ['KEEP', 'SKIP']) {
       expect((await request(pending + '/cases/' + key)).attempts).toHaveLength(1)
     }

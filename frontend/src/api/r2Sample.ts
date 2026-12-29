@@ -29,6 +29,12 @@ export function createDemo(base: EvaluationBatch) {
         status: refusal ? 'refused' : 'answered', latency_ms: 320,
       },
       status: 'succeeded',
+      // Explicit synthetic checks, independent of judge and retrieval scores.
+      business: {
+        adapter: 'mock', revision: 1, first_ms: null, latency_ms: 320,
+        correct: [2, 3, 5].includes(n), citation_status: 'unmapped',
+        pairs: 0, supported: 0, invalid: 0,
+      },
       scores: { recall, precision, faithfulness, relevancy },
       score_refs: {
         faithfulness: { score_id: n * 10 + 1, revision: 1 },
@@ -54,7 +60,8 @@ export function createDemo(base: EvaluationBatch) {
   const timeout: RawCaseBundle = {
     case: recovered.case, response: { ...recovered.response, status: 'error', answer: '', citations: [],
       generation_context: null, ranked_chunk_ids: null, latency_ms: null, request_id: 'timeout-3' },
-    status: 'failed', error: 'timeout', scores: { recall: failed, precision: failed, faithfulness: off, relevancy: off },
+    business: null, status: 'failed', error: 'timeout',
+    scores: { recall: failed, precision: failed, faithfulness: off, relevancy: off },
   }
   const rows: RawCaseBundle[] = [
     row(1, 'multi_hop', 'QG-1 属于哪类设备，多久维护一次？', source[0] + source[1],

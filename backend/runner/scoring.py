@@ -3,6 +3,7 @@
 from collections import Counter
 from statistics import fmean
 
+from backend.evaluation.business import aggregate
 from backend.evaluation.retrieval import evaluate_retrieval
 
 METRICS = ("recall", "precision", "faithfulness", "relevancy")
@@ -82,6 +83,7 @@ def dashboard(rows: list[dict]) -> dict:
     deltas = [t["delta"] for t in tools if t["delta"] is not None]
     return {
         "metrics": metrics,
+        "business_metrics": aggregate(rows),
         "scenarios": scenarios,
         "radar": [
             {"metric": m, "mean": metrics[m]["mean"], "valid": metrics[m]["valid"]} for m in METRICS

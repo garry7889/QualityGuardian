@@ -72,6 +72,9 @@ def validation_error(data: dict, response: dict | None, stage: str) -> str | Non
         return "index_version_mismatch"
     if response["ranking_stage"] != stage:
         return "ranking_stage_mismatch"
+    events = response.get("stream_events")
+    if events is not None and (not events or events[-1]["kind"] != "end"):
+        return "stream_incomplete"
     return None
 
 

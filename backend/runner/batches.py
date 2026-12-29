@@ -9,9 +9,14 @@ from .scoring import dashboard
 
 
 def metadata(run: Run, count: int) -> dict:
+    timed_replay = any(
+        f.get("stream_events") is not None or f.get("latency_ms") is not None
+        for f in run.config.get("fixtures") or []
+    )
+    is_r2 = timed_replay or "judge_config" in run.config or run.config["adapter"] == "qa"
     return {
         "batch_id": run.id,
-        "title": f"{'R2' if 'judge_config' in run.config or run.config['adapter'] == 'qa' else 'R1'} · {run.id[:8]}",
+        "title": f"{'R2' if is_r2 else 'R1'} · {run.id[:8]}",
         "dataset_version": run.dataset_id,
         "index_version": run.config["index_version"],
         "ranking_stage": service.ranking_stage(run),
@@ -48,7 +53,7 @@ def bundle(item: RunCase, run: Run) -> dict:
             "citations": [],
         }
     else:
-        response = {"ranked_chunk_ids": None, "generation_context": None, **raw}
+        response = {"ranked_chunk_ids": None, "generation_context": None, "citations": [], **raw}
     if run.config["adapter"] == "qa" and not row["error"]:
         response = {
             **response,

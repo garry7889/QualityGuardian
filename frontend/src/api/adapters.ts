@@ -259,6 +259,7 @@ function adaptRawCase(bundle: RawCaseBundle, batchId: string): EvaluationCase {
 
   return {
     judgment: adaptJudgment(bundle),
+    business: bundle.business,
     finalFailed: bundle.status === 'failed',
     caseId: rawCase.case_id,
     batchId,
