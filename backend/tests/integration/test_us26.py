@@ -96,6 +96,41 @@ async def test_stream_order_and_valid_zero(client):
     assert stats["first_response_ms"] == {"valid": 1, "missing": 0, "p50": 0, "p95": 0}
 
 
+@pytest.mark.parametrize("first,end,total", [(850, 900, 100), (850, 900, 875), (850, None, 100)])
+async def test_reject_events_after_total_latency(client, first, end, total):
+    version = await publish(client, [CASE])
+    events = [
+        {"kind": "body", "text": "首字", "elapsed_ms": first},
+        {"kind": "end", "elapsed_ms": end},
+    ]
+    fixture = dict(REPLY, stream_events=events, latency_ms=total)
+    result = await client.post(
+        "/runs", json={"dataset_version_id": version, "responses": [fixture]}
+    )
+    assert result.status_code == 422
+    runs = (await client.get("/runs")).json()["items"]
+    assert all(run["dataset_version_id"] != version for run in runs)
+
+
+@pytest.mark.parametrize("first,end,total", [(850, 900, 1000), (0, 0, 0), (None, 900, 1000)])
+async def test_consistent_stream_and_total_are_independent(client, first, end, total):
+    version = await publish(client, [CASE])
+    events = [
+        {"kind": "body", "text": "首字", "elapsed_ms": first},
+        {"kind": "end", "elapsed_ms": end},
+    ]
+    fixture = dict(REPLY, stream_events=events, latency_ms=total)
+    path = await launch(client, version, responses=[fixture])
+    stats = (await client.get(path)).json()["business_metrics"]
+    assert stats["first_response_ms"] == {
+        "valid": int(first is not None),
+        "missing": int(first is None),
+        "p50": first,
+        "p95": first,
+    }
+    assert stats["latency_ms"] == {"valid": 1, "missing": 0, "p50": total, "p95": total}
+
+
 async def test_missing_record_empty_and_unmapped_are_distinct(client):
     cases, fixtures, _ = samples()
     fixtures[0].pop("citations")
@@ -174,6 +209,48 @@ async def test_pair_validation_revision_history_and_atomicity(client):
     ]["value"] == 0.5
 
 
+async def test_revision_preserves_each_claim_on_the_same_chunk(client):
+    path = await launch(client, await publish(client, [CASE]))
+    url = path + "/business-reviews"
+    detail = path + "/cases/Q1"
+    row = (await client.get(detail)).json()
+    batch = BATCHES + "/" + row["run_id"]
+    wrong = dict(PAIR, claim_id="class", supported=False)
+    first = assessment(row, pairs=[PAIR, wrong])
+    assert (await client.post(url, json=[first])).status_code == 201
+
+    async def check_views(revision, hits):
+        for endpoint in (path, path + "?recompute=true", batch):
+            result = (await client.get(endpoint)).raise_for_status().json()
+            metric = result["business_metrics"]["citation_accuracy"]
+            assert result["cases"][0]["business"]["revision"] == revision
+            assert (metric["numerator"], metric["denominator"], metric["value"]) == (
+                hits,
+                2,
+                hits / 2,
+            )
+
+    await check_views(1, 1)
+    before = (await client.get(detail)).json()["business_reviews"]
+    edit = dict(first, revision=1, evidence_ref="J3-correction")
+    for pairs in ([PAIR], [PAIR, PAIR], [PAIR, dict(wrong, claim_id="other")]):
+        rejected = await client.post(url, json=[dict(edit, pairs=pairs)])
+        assert (
+            rejected.status_code == 422
+            and rejected.json()["detail"] == "incomplete_business_revision"
+        )
+    assert (await client.get(detail)).json()["business_reviews"] == before
+    await check_views(1, 1)
+
+    complete = dict(edit, pairs=[wrong, dict(PAIR, supported=False)])
+    assert (await client.post(url, json=[complete])).status_code == 201
+    await check_views(2, 0)
+    history = (await client.get(detail)).json()["business_reviews"]
+    assert history[:1] == before and len(history) == 2
+    assert history[1]["evidence_ref"] == "J3-correction"
+    assert [p["supported"] for p in history[1]["pairs"]] == [False, False]
+
+
 async def test_refusal_requires_reason_no_fabrication_and_expected_decision(client):
     cases, fixtures, _ = samples()
     fixtures[42].update(status="answered", answer="这台设备售价 800 元。")
@@ -221,6 +298,61 @@ async def test_timeout_and_skipped_are_excluded_then_retry_counts_once(client, m
     final = (await client.get(path)).json()["business_metrics"]
     assert final["completed"] == 1 and final["answer_accuracy"]["denominator"] == 1
     assert final["answer_accuracy"]["value"] == 0 and final["first_response_ms"]["missing"] == 1
+
+
+@pytest.mark.parametrize("kind", ["unsupported", "unknown", "cross_kb", "stale_version"])
+async def test_citation_boundary_with_identical_mock_and_qa_inputs(client, monkeypatch, kind):
+    chunks = export()
+    case = real_case(chunks)
+    candidate = case["reference_chunk_ids"][0]
+    other_kb = next(
+        r["chunk_id"] for r in chunks["rows"] if r["kb_id"] != chunks["rows"][0]["kb_id"]
+    )
+    cited = {"unknown": "unknown", "cross_kb": other_kb}.get(kind, candidate)
+    index = "old" if kind == "stale_version" else case["index_version"]
+    version = await publish(client, [case], chunks)
+    fixture = dict(
+        REPLY,
+        index_version=index,
+        ranked_chunk_ids=[candidate],
+        citations=[cited],
+        answer="每 60 天维护一次。",
+        generation_context=None,
+        latency_ms=850,
+    )
+    receipt = qa_reply(
+        candidate,
+        decision="ANSWER",
+        answer=fixture["answer"],
+        index_version=index,
+        ranking_stage=fixture["ranking_stage"],
+        cited_chunk_ids=[cited],
+        citations=[{"chunk_id": cited}],
+    )
+    outbound(monkeypatch, lambda request: httpx.Response(200, json=receipt))
+    for adapter in ("mock", "qa"):
+        config = {"responses": [fixture]} if adapter == "mock" else {}
+        path = await launch(client, version, adapter=adapter, **config)
+        row = (await client.get(path + "/cases/Q1")).json()
+        check = assessment(row, pairs=[dict(PAIR, chunk_id=cited, supported=False)])
+        post = await client.post(path + "/business-reviews", json=[check])
+        error = None
+        if kind == "stale_version":
+            error = "index_version_mismatch"
+        elif adapter == "qa" and kind in ("unknown", "cross_kb"):
+            error = "unknown_or_stale_chunk"
+        assert row["error"] == error
+        assert post.status_code == (409 if error else 201)
+        stats = (await client.get(path)).json()["business_metrics"]
+        assert stats["total"] == 1 and stats["completed"] == int(not error)
+        assert stats["coverage"] == int(not error)
+        assert stats["exclusion_reasons"] == ({error: 1} if error else {})
+        metric = stats["citation_accuracy"]
+        assert metric["numerator"] == 0 and metric["denominator"] == int(not error)
+        assert metric["invalid"] == int(not error and kind in ("unknown", "cross_kb"))
+        assert metric["value"] == (None if error else 0)
+        for endpoint in (path + "?recompute=true", BATCHES + "/" + row["run_id"]):
+            assert (await client.get(endpoint)).json()["business_metrics"] == stats
 
 
 @pytest.mark.parametrize("recover", [False, True])

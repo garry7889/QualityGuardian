@@ -10,7 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
-    field_validator,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -76,20 +76,21 @@ class Fixture(ExampleResponse):
     stream_events: list[StreamEvent] | None = None
     latency_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
-    @field_validator("stream_events")
-    @classmethod
-    def chronological(cls, events):
+    @model_validator(mode="after")
+    def chronological(self):
         last = 0
         ended = False
-        for event in events or []:
+        for event in self.stream_events or []:
             if ended and event.kind != "end":
                 raise ValueError("event_after_end")
             ended = event.kind == "end"
             if event.elapsed_ms is not None:
                 if event.elapsed_ms < last:
                     raise ValueError("invalid_event_order")
+                if self.latency_ms is not None and event.elapsed_ms > self.latency_ms:
+                    raise ValueError("event_after_total_latency")
                 last = event.elapsed_ms
-        return events
+        return self
 
 
 def default_response() -> ExampleResponse:

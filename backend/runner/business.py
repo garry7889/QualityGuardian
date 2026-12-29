@@ -43,7 +43,9 @@ class Assessment(Input):
     pairs: list[Pair] | None = Field(default=None, min_length=1)
 
 
-def validate(review: Assessment, case: dict, response: dict, locations: dict) -> dict:
+def validate(
+    review: Assessment, case: dict, response: dict, locations: dict, previous: dict
+) -> dict:
     refused = response["status"] == "refused"
     expected = case["scenario"] == "refusal"
     if review.answer and (refused or expected):
@@ -70,6 +72,14 @@ def validate(review: Assessment, case: dict, response: dict, locations: dict) ->
                 and location.get("text", "").strip()
             )
             pairs[key] = {**p.model_dump(), "valid_id": valid}
+    # A cited chunk can support one claim but contradict another. Preserve the
+    # identities of all reviewed pairs even when the set of chunk IDs is unchanged.
+    if (
+        (previous.get("answer") and not review.answer)
+        or (previous.get("refusal") and not review.refusal)
+        or any((p["claim_id"], p["chunk_id"]) not in pairs for p in previous.get("pairs", []))
+    ):
+        raise HTTPException(422, "incomplete_business_revision")
     return {
         **review.model_dump(exclude={"revision", "pairs"}, exclude_none=True),
         "pairs": list(pairs.values()),
@@ -104,14 +114,10 @@ async def record_reviews(
                 if review.revision != row["business"]["revision"]:
                     raise HTTPException(409, "stale_business_revision")
                 response, _ = service.outcome(attempt)
-                data = validate(review, item.case.data, response, locations)
-                # Each evidence reference describes a complete snapshot. A
-                # partial edit must not silently erase a prior decision.
                 previous = max(attempt.business_reviews, key=lambda r: r.revision, default=None)
-                if previous and any(
-                    previous.data.get(k) and not data.get(k) for k in ("answer", "refusal", "pairs")
-                ):
-                    raise HTTPException(422, "incomplete_business_revision")
+                data = validate(
+                    review, item.case.data, response, locations, previous.data if previous else {}
+                )
                 records.append(
                     BusinessReview(attempt_id=attempt.id, revision=review.revision + 1, data=data)
                 )
