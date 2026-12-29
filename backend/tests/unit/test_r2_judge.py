@@ -14,12 +14,22 @@ def test_ratio_and_absence():
     assert faithfulness({"facts": [], "reason": "无事实"}, ["上下文"])["value"] is None
 
 
+def test_faithfulness_normalizes_whitespace_only_for_matching():
+    quote = "  产品 |   甲类  "
+    fact = dict(SUPPORTED, quote=quote)
+    contexts = ["| 产品\n    |  甲类\t|"]
+    result = faithfulness({"facts": [fact], "reason": "表格有据"}, contexts)
+    assert result["value"] == 1
+    assert result["facts"][0]["quote"] == quote
+
+
 @pytest.mark.parametrize(
     "fact",
     [
         dict(SUPPORTED, context_index=-1),
         dict(SUPPORTED, context_index=1),
         dict(SUPPORTED, quote="伪造"),
+        dict(SUPPORTED, quote="甲 类"),
         dict(SUPPORTED, quote=" "),
         dict(SUPPORTED, id=2),
         dict(SUPPORTED, supported=False),
