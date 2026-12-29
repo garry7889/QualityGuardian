@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isRefusalMismatch } from '@/domain/summarize'
 import type { EvaluationCase } from '@/domain/types'
 import {
   CASE_STATE_LABELS,
@@ -88,13 +89,7 @@ const emit = defineEmits<{
                   意图未知
                 </span>
                 <span v-if="item.actualRefusal" class="refusal-tag actual">实际拒答</span>
-                <span
-                  v-if="
-                    item.expectedRefusal !== null &&
-                    item.expectedRefusal !== item.actualRefusal
-                  "
-                  class="refusal-tag mismatch"
-                >
+                <span v-if="isRefusalMismatch(item)" class="refusal-tag mismatch">
                   预期≠实际
                 </span>
                 <span

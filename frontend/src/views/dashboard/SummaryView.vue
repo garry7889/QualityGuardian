@@ -182,7 +182,7 @@ watch(
         <p class="eyebrow">R1 · 离线最小闭环</p>
         <h1>单轮汇总</h1>
         <p class="lede">
-          先用 Q1 离线样例核对检索与生成状态，再从汇总下钻到单题证据。当前数据源：
+          核对检索与生成状态，点击题目查看单题证据。当前数据源：
           <strong>{{ dataSourceLabel }}</strong>。
         </p>
       </div>
@@ -210,7 +210,7 @@ watch(
             <span class="section-kicker">当前批次</span>
             <h2>{{ batch.title }}</h2>
           </div>
-          <StatusBadge label="离线样例" tone="status-not-applicable" />
+          <StatusBadge :label="dataSourceLabel" tone="status-not-applicable" />
         </div>
         <div class="meta-strip" aria-label="批次元数据">
           <div>
@@ -403,7 +403,7 @@ watch(
 
     <div v-else-if="loading" class="card loading-card" aria-live="polite">
       <span class="loading-dot" />
-      正在读取离线样例……
+      正在读取{{ dataSourceLabel }}……
     </div>
   </div>
 </template>

@@ -1,5 +1,8 @@
+import type { EvaluationCase } from '@/domain/types'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { qualityApi } from '@/api'
+import { sampleQualityApi } from '@/api/sampleData'
+import { describe, expect, it, vi } from 'vitest'
 import DetailView from '@/views/detail/DetailView.vue'
 import { createTestRouter } from '@/test/router'
 
@@ -11,6 +14,19 @@ async function mountDetail(path: string) {
   await flushPromises()
   await flushPromises()
   return { wrapper, router }
+}
+
+async function mountVariant(caseId: string, change: (item: EvaluationCase) => void) {
+  const batch = structuredClone(await sampleQualityApi.getBatch('R1-STATES-001'))
+  const item = batch.cases.find(entry => entry.caseId === caseId)
+  if (!item) throw new Error(caseId)
+  change(item)
+  const spy = vi.spyOn(qualityApi, 'getBatch').mockResolvedValueOnce(batch)
+  try {
+    return await mountDetail('/batches/R1-STATES-001/cases/' + caseId)
+  } finally {
+    spy.mockRestore()
+  }
 }
 
 describe('R1 per-question detail', () => {
@@ -45,6 +61,7 @@ describe('R1 per-question detail', () => {
 
     expect(text).toContain('预期无证据拒答，检索排名不适用')
     expect(text).toContain('已拒答')
+    expect(wrapper.get('.context-card').text()).toContain('待补充上下文（忠实度暂不可评）')
     expect(text).toContain('预期意图：')
     expect(text).not.toContain('0/3')
     expect(text).not.toContain('空排名，按约定计为有效 0 分')
@@ -100,5 +117,46 @@ describe('R1 per-question detail', () => {
     expect(text).toContain('index_version_mismatch')
     expect(text).toContain('评分失败')
     expect(wrapper.find('.qa-card .status-badge').text()).toBe('执行失败')
+  })
+
+  it.each(['S-ERROR', 'S-MULTI'])('does not invent a reply for %s', async id => {
+    const { wrapper } = await mountVariant(id, item => {
+      item.expectedRefusal = true
+    })
+    expect(wrapper.text()).not.toContain('拒答预期与实际不一致')
+    expect(wrapper.text()).not.toContain('实际返回了回答')
+    expect(wrapper.text()).not.toContain('预期无证据拒答，检索指标不适用')
+  })
+
+  it.each([false, null])('reports empty references as anomalous for intent %s', async intent => {
+    const { wrapper } = await mountVariant('S-PEND', item => {
+      item.expectedRefusal = intent
+      item.referenceChunkIds = []
+      item.dataWarning = intent === null ? 'missing_scenario' : 'answerable_without_references'
+    })
+    expect(wrapper.text()).toContain('参考块为空（数据异常）')
+    expect(wrapper.text()).not.toContain('预期无证据拒答，无参考块')
+  })
+
+  it('does not mark evidence when retrieval is not applicable', async () => {
+    const { wrapper } = await mountVariant('S-NA', item => {
+      item.dataWarning = 'refusal_with_references'
+      item.referenceChunkIds = ['A']
+      item.response.rankedChunkIds = ['A']
+    })
+    expect(wrapper.get('.chunk-card .status-badge').text()).toBe('不适用')
+    expect(wrapper.get('.ranking-row .status-badge').text()).toBe('不适用')
+    expect(wrapper.find('.evidence-chip').exists()).toBe(false)
+  })
+
+  it('labels a reference outside the cutoff only as excluded', async () => {
+    const { wrapper } = await mountVariant('S-PEND', item => {
+      item.referenceChunkIds = ['A', 'B']
+      item.response.rankedChunkIds = ['B', 'C', 'B', 'A']
+    })
+    expect(wrapper.text()).toContain('遗漏块 A')
+    const fourth = wrapper.findAll('.ranking-row')[3]
+    expect(fourth.text()).toContain('超出 k（未计入）')
+    expect(fourth.text()).not.toContain('命中')
   })
 })

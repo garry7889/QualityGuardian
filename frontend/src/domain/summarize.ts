@@ -55,7 +55,7 @@ function summarizeMetric(
     valueLabel = '无数据'
     meanKind = 'no_data'
   } else if (counts.totalCount > 0 && counts.notRunCount === counts.totalCount) {
-    if (counts.pendingContextCount > 0) {
+    if (counts.pendingContextCount === counts.totalCount) {
       valueLabel = '待补充上下文'
       meanKind = 'pending_context'
     } else {
@@ -84,14 +84,20 @@ function summarizeMetric(
   }
 }
 
+export function isRefusalMismatch(item: EvaluationCase): boolean {
+  return (
+    (item.state === 'answered' || item.state === 'refused') &&
+    item.expectedRefusal !== null &&
+    item.expectedRefusal !== item.actualRefusal
+  )
+}
+
 export function summarizeCases(cases: EvaluationCase[], k = 3): BatchSummary {
   const included = cases.filter((item) => item.includeInSingleTurnSummary)
   const excluded = cases.length - included.length
   const expectedRefusal = included.filter((item) => item.expectedRefusal === true).length
   const actualRefusal = included.filter((item) => item.actualRefusal).length
-  const refusalMismatch = included.filter(
-    (item) => item.expectedRefusal !== null && item.expectedRefusal !== item.actualRefusal,
-  ).length
+  const refusalMismatch = included.filter(isRefusalMismatch).length
   const pendingContext = included.filter((item) => item.flags.pendingContext).length
   const dataAnomalies = included.filter((item) => item.dataWarning !== null).length
   const retrievalKeys: MetricKey[] = ['recallAtK', 'precisionAtK']
@@ -145,12 +151,7 @@ export function caseMatchesFilters(item: EvaluationCase, filters: CaseFilters): 
   if (filters.refusal && filters.refusal !== 'all') {
     if (filters.refusal === 'expected' && item.expectedRefusal !== true) return false
     if (filters.refusal === 'actual' && !item.actualRefusal) return false
-    if (
-      filters.refusal === 'mismatch' &&
-      (item.expectedRefusal === null || item.expectedRefusal === item.actualRefusal)
-    ) {
-      return false
-    }
+    if (filters.refusal === 'mismatch' && !isRefusalMismatch(item)) return false
   }
   if (filters.context && filters.context !== 'all') {
     if (filters.context === 'pending' && !item.flags.pendingContext) return false

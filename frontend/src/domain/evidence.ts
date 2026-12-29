@@ -43,12 +43,13 @@ export function buildRetrievalEvidence(item: EvaluationCase, k: number): Retriev
     ranked === null
       ? []
       : ranked.map((id, index) => {
-          const duplicate = seen.has(id)
-          seen.add(id)
+          const inTopK = index < k
+          const duplicate = inTopK && seen.has(id)
+          if (inTopK) seen.add(id)
           return {
             rank: index + 1,
             id,
-            hit: referenceIds.includes(id),
+            hit: inTopK && !duplicate && referenceIds.includes(id),
             duplicate,
           }
         })

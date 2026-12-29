@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isRefusalMismatch } from '@/domain/summarize'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { qualityApi } from '@/api'
@@ -175,7 +176,7 @@ const alerts = computed<DetailAlert[]>(() => {
       detail: '后端返回 failed 状态，对应指标显示评分失败，不能写成 0 分。',
     })
   }
-  if (item.expectedRefusal !== null && item.expectedRefusal !== item.actualRefusal) {
+  if (isRefusalMismatch(item)) {
     result.push({
       tone: 'status-missing',
       title: '拒答预期与实际不一致',
@@ -198,9 +199,15 @@ function chunkText(chunkId: string): string {
   return chunksById.value.get(chunkId)?.text ?? '未找到该分块的原文文本'
 }
 
+const retrievalNotApplicable = computed(() => {
+  const metrics = caseItem.value?.retrieval
+  return metrics?.recallAtK.status === 'not_applicable' || metrics?.precisionAtK.status === 'not_applicable'
+})
+
 function referenceTone(chunkId: string): string {
   if (caseItem.value?.state === 'unsupported_multi_turn') return 'status-unsupported'
   if (caseItem.value?.state === 'error') return 'status-scoring-failed'
+  if (retrievalNotApplicable.value) return 'status-not-applicable'
   if (!evidence.value?.available) return 'status-missing'
   return evidence.value.hitIds.includes(chunkId) ? 'status-valid' : 'status-missed'
 }
@@ -208,6 +215,7 @@ function referenceTone(chunkId: string): string {
 function referenceLabel(chunkId: string): string {
   if (caseItem.value?.state === 'unsupported_multi_turn') return '不适用'
   if (caseItem.value?.state === 'error') return '执行失败'
+  if (retrievalNotApplicable.value) return '不适用'
   if (!evidence.value?.available) return '数据缺失'
   return evidence.value.hitIds.includes(chunkId) ? '命中' : '遗漏'
 }
@@ -432,7 +440,7 @@ watch([batchId, caseId], () => {
                 </div>
               </article>
             </div>
-            <div v-if="evidence.available && evidence.referenceIds.length" class="evidence-row">
+            <div v-if="!retrievalNotApplicable && evidence.available && evidence.referenceIds.length" class="evidence-row">
               <span
                 v-for="chunkId in evidence.hitIds"
                 :key="`hit-${chunkId}`"
@@ -455,17 +463,17 @@ watch([batchId, caseId], () => {
                 重复块 {{ chunkId }}（不补位）
               </span>
             </div>
-            <p v-else-if="caseItem.expectedRefusal === true" class="inline-note">
-              预期无证据拒答，检索指标不适用。
-            </p>
-            <p v-else-if="caseItem.expectedRefusal === null" class="inline-note">
-              缺少预期回答意图，无法判断检索指标是否适用。
-            </p>
             <p v-else-if="caseItem.state === 'error'" class="inline-note">
               执行失败，检索指标未能完成。
             </p>
             <p v-else-if="caseItem.state === 'unsupported_multi_turn'" class="inline-note">
               当前接口暂不支持多轮，这道指代题单列展示，不计算单轮命中与遗漏。
+            </p>
+            <p v-else-if="retrievalNotApplicable && caseItem.expectedRefusal === true" class="inline-note">
+              预期无证据拒答，检索指标不适用。
+            </p>
+            <p v-else-if="caseItem.expectedRefusal === null" class="inline-note">
+              缺少预期回答意图，无法判断检索指标是否适用。
             </p>
             <p v-else-if="!evidence.available" class="inline-note">上游没有返回排名，无法判定命中与遗漏。</p>
           </section>
@@ -532,9 +540,10 @@ watch([batchId, caseId], () => {
                 <p>{{ chunkText(referenceId) }}</p>
               </li>
             </ul>
-            <div v-else class="inline-empty">
+            <div v-else-if="caseItem.expectedRefusal === true" class="inline-empty">
               预期无证据拒答，无参考块（不适用）。
             </div>
+            <div v-else class="inline-empty">参考块为空（数据异常）</div>
           </section>
 
           <section class="card ranking-card">
@@ -556,12 +565,14 @@ watch([batchId, caseId], () => {
                 <div class="ranking-body">
                   <div class="ranking-head">
                     <code>{{ row.id }}</code>
+                    <span v-if="row.rank > batch.k" class="beyond-tag">超出 k（未计入）</span>
+                    <StatusBadge v-else-if="retrievalNotApplicable" label="不适用" tone="status-not-applicable" />
+                    <span v-else-if="row.duplicate" class="duplicate-tag">重复，不补位</span>
                     <StatusBadge
+                      v-else
                       :label="row.hit ? '命中' : '未命中'"
                       :tone="rowTone(row.hit)"
                     />
-                    <span v-if="row.duplicate" class="duplicate-tag">重复，不补位</span>
-                    <span v-if="row.rank > batch.k" class="beyond-tag">超出 k</span>
                   </div>
                   <p>{{ chunkText(row.id) }}</p>
                   <button type="button" class="text-button" @click="selectChunk(row.id)">
@@ -597,9 +608,6 @@ watch([batchId, caseId], () => {
               </template>
               <template v-else-if="caseItem.state === 'error'">
                 问答执行失败，未产生生成上下文。
-              </template>
-              <template v-else-if="caseItem.expectedRefusal === true">
-                预期拒答，无生成上下文。
               </template>
               <template v-else>待补充上下文（忠实度暂不可评）。</template>
             </div>

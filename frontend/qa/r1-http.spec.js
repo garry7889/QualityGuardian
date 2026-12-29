@@ -76,6 +76,8 @@ live('H01 Q1 列表、汇总、明细与原文', async () => {
   try {
     await vi.waitFor(() => expect(summary.text()).toContain('0.500'))
     expect(summary.text()).toContain('0.333')
+    expect(summary.get('.batch-title-row .status-badge').text()).toBe('HTTP API')
+    expect(summary.text()).not.toContain('离线样例')
   } finally {
     summary.unmount()
   }
@@ -107,6 +109,8 @@ live('H03 缺生成上下文，实际拒答照常计数', async () => {
   expect(scores.faithfulness.reason).toBe('context_missing')
   expect(scores.relevancy.reason).toBe('judge_disabled')
   expect(ui.actualRefusalCases).toBe(backend.refused)
+  expect(ui.generation.faithfulness.valueLabel).toBe('未评分')
+  expect(ui.generation.faithfulness.pendingContextCount).toBe(1)
 })
 
 for (const [name, responses, reason] of [
