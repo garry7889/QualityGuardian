@@ -1,4 +1,4 @@
-"""R1 storage. Published datasets and completed attempts are append-only."""
+"""Evaluation storage. Published datasets and completed attempts are append-only."""
 
 from uuid import uuid4
 
@@ -91,3 +91,41 @@ class Score(Model):
     class Meta:
         table = "metric_score"
         unique_together = (("attempt", "metric", "revision"),)
+
+
+class JudgeRecord(Model):
+    attempt = fields.OneToOneField("models.Attempt", related_name="judgment", primary_key=True)
+    data = fields.JSONField()
+
+    class Meta:
+        table = "judge_record"
+
+
+class JudgeBudget(Model):
+    id = fields.IntField(primary_key=True)
+    used_micro = fields.BigIntField(default=0)
+
+    class Meta:
+        table = "judge_budget"
+
+
+class Retry(Model):
+    run = fields.ForeignKeyField("models.Run", related_name="retries")
+    operation_id = fields.CharField(128)
+    selected = fields.JSONField()
+    groups = fields.JSONField(source_field="groups_json")
+
+    class Meta:
+        table = "run_retry"
+        unique_together = (("run", "operation_id"),)
+
+
+class Review(Model):
+    score = fields.ForeignKeyField("models.Score", related_name="reviews")
+    revision = fields.IntField()
+    conclusion = fields.CharField(128)
+    note = fields.TextField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "score_review"

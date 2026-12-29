@@ -1,16 +1,17 @@
-"""Create an immutable run and execute a single offline attempt per case."""
+"""Publish run snapshots and query whole selected attempts."""
+
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import Field
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import Q
 from tortoise.functions import Count
-from tortoise.timezone import now
 from tortoise.transactions import in_transaction
 
 from backend.adapters import mock
-from backend.adapters.qa import Question
 from backend.datasets.service import Input
+from backend.evaluation.judge import replay
 from backend.evaluation.retrieval import evaluate_retrieval
 from backend.storage.models import (
     Attempt,
@@ -19,11 +20,12 @@ from backend.storage.models import (
     EvidenceMap,
     Run,
     RunCase,
-    Score,
     new_id,
 )
 
-from .scoring import evaluate, faithfulness_reason, summarize
+from .actions import reviews_for
+from .execution import policy, validation_error
+from .scoring import dashboard, evaluate, faithfulness_reason
 
 DEFAULT_STAGE = "post_rerank"
 
@@ -37,6 +39,9 @@ class StartRun(Input):
     operation_id: mock.Identifier = Field(default_factory=new_id)
     k: int = Field(default=3, ge=1, le=8)
     ranking_stage: mock.Identifier = DEFAULT_STAGE
+    adapter: Literal["mock", "qa"] = "mock"
+    judge: bool = False
+    mock_timeouts: dict[mock.CaseID, Annotated[int, Field(ge=0, le=3)]] = Field(default_factory=dict)
     responses: list[mock.Fixture] | None = None
 
 
@@ -46,11 +51,17 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
         raise HTTPException(404, "unknown_dataset")
     if not dataset.published_at:
         raise HTTPException(409, "not_published")
+    if body.adapter == "qa":
+        if body.responses is not None or body.mock_timeouts or body.ranking_stage != DEFAULT_STAGE:
+            raise HTTPException(422, "invalid_qa_parameters")
+        if "snapshot" not in dataset.report.get("manifest", {}):
+            raise HTTPException(409, "published_export_required")
     config = {
         "k": body.k,
         "ranking_stage": body.ranking_stage,
-        "adapter": "mock",
-        "judge_status": "not_run",
+        "adapter": body.adapter,
+        "judge_status": "enabled" if body.judge else "not_run",
+        "mock_timeouts": body.mock_timeouts,
         "index_version": dataset.index_version,
         "fixtures": None
         if body.responses is None
@@ -59,7 +70,12 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
     previous = await Run.get_or_none(operation_id=body.operation_id)
     if not previous:
         cases = await Case.filter(dataset=dataset).order_by("row_number")
-        if body.responses is None:
+        config.update(policy(body.adapter, body.judge))
+        if body.mock_timeouts.keys() - {c.case_id for c in cases}:
+            raise HTTPException(422, "unknown_fixture_case")
+        if body.adapter == "qa":
+            fixtures = {}
+        elif body.responses is None:
             baseline, _ = mock.example_inputs()
             fixtures = {baseline["case_id"]: mock.default_response()}
             # Never attach Q1's answer to another question reusing its ID.
@@ -76,6 +92,8 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
                 raise HTTPException(422, "duplicate_fixture_or_request")
             if fixtures.keys() - {c.case_id for c in cases}:
                 raise HTTPException(422, "unknown_fixture_case")
+        if body.responses is None:
+            config["default_fixtures"] = [v.model_dump(exclude_unset=True) for v in fixtures.values()]
         try:
             async with in_transaction():
                 run = await Run.create(dataset=dataset, config=config, operation_id=body.operation_id)
@@ -86,59 +104,12 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
             previous = await Run.get_or_none(operation_id=body.operation_id)
             if not previous:
                 raise
-    previous_config = {"ranking_stage": DEFAULT_STAGE, **previous.config}
-    if previous.dataset_id != body.dataset_version_id or previous_config != config:
+    previous_config = {"ranking_stage": DEFAULT_STAGE, "mock_timeouts": {}, **previous.config}
+    if previous.dataset_id != body.dataset_version_id or any(
+        previous_config.get(k) != v for k, v in config.items()
+    ):
         raise HTTPException(409, "operation_id_conflict")
     return previous, None
-
-
-def validation_error(data: dict, response: dict | None, stage: str) -> str | None:
-    if data["scenario"] == "refusal" and data["reference_chunk_ids"]:
-        return "refusal_with_references"
-    if not response:
-        return "missing_fixture"
-    if response["case_id"] != data["case_id"]:
-        return "case_mismatch"
-    if response["index_version"] != data["index_version"]:
-        return "index_version_mismatch"
-    if response["ranking_stage"] != stage:
-        return "ranking_stage_mismatch"
-    return None
-
-
-async def execute(run: Run, fixtures: dict[str, mock.Fixture]) -> None:
-    items = await RunCase.filter(run=run).select_related("case")
-    for item in items:
-        started = now()
-        case = item.case
-        data = case.data
-        fixture = fixtures.get(case.case_id)
-        request = response = None
-        if data["scenario"] == "coreference" or data["history"]:
-            error = "multi_turn_unsupported"
-        else:
-            query = Question(question=data["question"], kb=data["kb"], top_k=run.config["k"])
-            request = query.model_dump()
-            response = mock.reply(query, fixture) if fixture else None
-            error = validation_error(data, response, ranking_stage(run))
-
-        scores = evaluate(data, response, run.config["k"], error)
-        async with in_transaction():
-            attempt = await Attempt.create(
-                item=item,
-                request_id=response["request_id"] if response else new_id(),
-                request=request,
-                response=response,
-                error=error,
-                started_at=started,
-            )
-            for metric, values in scores.items():
-                await Score.create(attempt=attempt, metric=metric, **values)
-            if error == "multi_turn_unsupported":
-                item.status = "skipped"
-            else:
-                item.status = "failed" if error else "succeeded"
-            await item.save(update_fields=["status"])
 
 
 async def get_run(run_id: str) -> Run:
@@ -154,14 +125,18 @@ def describe(run: Run) -> dict:
         "dataset_version_id": run.dataset_id,
         "operation_id": run.operation_id,
         "ranking_stage": ranking_stage(run),
-        **{key: v for key, v in run.config.items() if key != "fixtures"},
+        **{
+            key: v
+            for key, v in run.config.items()
+            if key in {"k", "adapter", "index_version", "judge_status", "policy"}
+        },
     }
 
 
 def runs_with_counts():
     return Run.annotate(
         case_count=Count("items"),
-        pending=Count("items", _filter=Q(items__status="pending")),
+        pending=Count("items", _filter=Q(items__status__in=["pending", "pending_check"])),
     ).order_by("-created_at", "-id")
 
 
@@ -195,6 +170,25 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
         "scores": {},
         "error": None,
     }
+    if item.status == "pending":
+        attempt = None
+    info = attempt.judgment.data if attempt and attempt.judgment else {}
+    exclusion = (attempt.error if attempt else "pending") or "judge_disabled"
+    record.update(
+        judge=info.get("judge", {}),
+        score_refs={},
+        ragas=info.get(
+            "ragas",
+            {
+                "status": "not_run",
+                "value": None,
+                "custom": None,
+                "delta": None,
+                "exclusion": exclusion,
+                "version": run.config.get("judge_config", {}).get("ragas_version"),
+            },
+        ),
+    )
     if attempt:
         response = attempt.response
         error = attempt.error
@@ -211,15 +205,22 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
             answer_status=response["status"] if response and not error else None,
             error=error,
         )
+        for score in sorted(attempt.scores, key=lambda s: s.revision):
+            record["score_refs"][score.metric] = {"score_id": score.id, "revision": score.revision}
+            record["scores"][score.metric] = {
+                "status": score.status,
+                "value": score.value,
+                "reason": score.reason,
+            }
         if recompute:
-            record["scores"] = evaluate(item.case.data, response, run.config["k"], error)
+            deterministic = evaluate(item.case.data, response, run.config["k"], error)
+            if "judge_config" in run.config:
+                for metric in ("faithfulness", "relevancy"):
+                    deterministic[metric] = record["scores"][metric]
+            record["scores"] = deterministic
+            if info:
+                replay(record, info["judge_trace"])
         else:
-            for score in sorted(attempt.scores, key=lambda s: s.revision):
-                record["scores"][score.metric] = {
-                    "status": score.status,
-                    "value": score.value,
-                    "reason": score.reason,
-                }
             # Keep snapshots from before context_missing consistent with recomputation.
             faithfulness = record["scores"].get("faithfulness")
             if faithfulness and faithfulness["reason"] == "judge_disabled":
@@ -231,7 +232,7 @@ def items_for(run: Run):
     return (
         RunCase.filter(run=run)
         .select_related("case")
-        .prefetch_related("attempts__scores")
+        .prefetch_related("attempts__scores", "attempts__judgment")
         .order_by("case__row_number")
     )
 
@@ -240,8 +241,10 @@ async def summary(run_id: str, recompute: bool = False) -> dict:
     run = await get_run(run_id)
     rows = [snapshot(item, run, selected_attempt(item), recompute) for item in await items_for(run)]
     progress = {
-        s: sum(row["status"] == s for row in rows) for s in ("succeeded", "failed", "skipped", "pending")
+        s: sum(row["status"] == s for row in rows)
+        for s in ("succeeded", "failed", "skipped", "pending", "pending_check")
     }
+    progress["pending"] += progress["pending_check"]
     return {
         **describe(run),
         "total": len(rows),
@@ -249,7 +252,7 @@ async def summary(run_id: str, recompute: bool = False) -> dict:
         "processed": len(rows) - progress["pending"],
         "refused": sum(row.get("answer_status") == "refused" for row in rows),
         "status": "running" if progress["pending"] else "completed",
-        "metrics": summarize(rows),
+        **dashboard(rows),
         "cases": rows,
     }
 
@@ -261,6 +264,26 @@ async def detail(run_id: str, case_id: str) -> dict:
         raise HTTPException(404, "unknown_case")
     attempt = selected_attempt(item)
     record = {**describe(run), **snapshot(item, run, attempt), **item.case.data}
+    record["judge_config"] = run.config.get("judge_config")
+    record["judge_trace"] = attempt.judgment.data["judge_trace"] if attempt and attempt.judgment else []
+    record["attempts"] = [
+        {
+            "attempt_id": a.id,
+            "group_no": a.group_no,
+            "sequence": a.sequence,
+            "operation_id": f"{run.id}-{item.id}-{a.group_no}",
+            "request_id": a.request_id,
+            "request": a.request,
+            "response": a.response,
+            "error": a.error,
+            "started_at": a.started_at,
+            "finished_at": a.finished_at,
+        }
+        for a in sorted(item.attempts, key=lambda a: (a.group_no, a.sequence))
+    ]
+    record["reviews"] = await reviews_for([v["score_id"] for v in record["score_refs"].values()])
+    if item.status == "pending":
+        attempt = None
     if attempt:
         record.update(
             request=attempt.request,
