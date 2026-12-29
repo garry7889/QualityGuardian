@@ -105,10 +105,12 @@ async def run(url, sock):
     # Import the application only after disabling .env and selecting the disposable database.
     from backend.main import create_app
     from backend.tests.integration.test_r1_api import session
+    from scripts.check_us26 import exercise
 
     await migrate(url)
     with pytest.MonkeyPatch.context() as patch:
         async with session(url) as client:
+            us26, _ = await exercise(client)
             board, pending, sent = await seed(client, patch)
             detail = (await client.get(board + "/cases/M1")).json()
             ref = detail["score_refs"]["faithfulness"]
@@ -153,6 +155,7 @@ async def run(url, sock):
                     QA_R1_HTTP="1",
                     QA_R2_BOARD=board,
                     QA_R2_PENDING=pending,
+                    QA_US26=us26,
                 ),
             )
             if code := await process.wait():

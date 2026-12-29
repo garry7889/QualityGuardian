@@ -62,6 +62,45 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
 }
 ```
 
+## US26 问答业务指标
+
+R2 在 `GET /runs/{run_id}`、`?recompute=true` 及 `GET /api/v1/evaluation/batches/{run_id}` 返回独立的 `business_metrics`。四轴 `metrics`、`scores`、`radar` 和原复核接口保持原有含义。旧服务没有 `business` 字段时，前端隐藏业务区块。新服务的看板按当前筛选结果汇总逐题 `business`。
+
+### 业务判定写入和回查
+
+先查 `GET /runs/{run_id}/cases/{case_id}` 的标答、回答、实际引用、冻结原文及 `attempt_id`。核对后向 `POST /runs/{run_id}/business-reviews` 发送非空数组。以下为 Q1 示例，提交时替换尝试号。回答只说明维护周期，引用 B 支持周期这一主张。
+
+```json
+[
+  {
+    "case_id": "Q1", "attempt_id": "replace-with-current-attempt-id",
+    "revision": 0, "evidence_ref": "Q1-check-01",
+    "answer": {"all_points_correct": false, "conflict": false},
+    "pairs": [{"claim_id": "period", "chunk_id": "B", "supported": true}]
+  }
+]
+```
+
+- 可答且作答时用 `answer` 核对全部必答点与冲突。应拒且拒答时用 `"refusal":{"explicit_insufficiency":true,"fabricated":false}` 核对原因和编造。误拒、应拒却作答、空白回答直接判错。没有充分依据的判定先留空。请求至少提供一种判定或一组引用对。
+- `pairs` 来自本次回答的主张与引用映射。提供时必须覆盖且仅覆盖实际引用 ID，含详情中显式的 `chunk_id`。同题同主张同引用去重，结论矛盾时报错。后端按发布版本、分库和正文核实编号。仅 `supported` 和 `valid_id` 同为真才计入分子。普通引用序号、检索候选、标准参考块和裁判事实均不能推导映射。没有映射时省略 `pairs`。
+- `evidence_ref`、`claim_id` 用 1–64 位脱敏代号，可用文字、数字、下划线、点和短横线。原始材料留在授权环境。所有核验只写本地，不调用上游或裁判。
+- 首次提交用 `revision=0`。修订时提交最新 `business.revision` 及完整判定，保留先前已核项目。成功返回 201 和 `{"run_id":"...","recorded":1}`，单题 `business_reviews` 按修订顺序保留时间、证据编号和判定。统计只取当前成功尝试的最新修订。
+- 整批原子写入。未知批次或题号返回 404。失败、待核验、过期尝试或过期修订返回 409。重复题号、错用判定类型、丢弃旧判定、引用不全或冲突返回 422。
+
+### 计时与统计字段
+
+仅模拟 `responses[]` 可附加 `stream_events`，每项的 `elapsed_ms` 相对于本次请求发出时刻。忽略 `handshake`、`heartbeat` 和纯空白 `body`。首个非空 `body` 无时间戳则单列未采集。事件须按时间升序，允许相同时间和重复结束。无结束的事件序列记 `stream_incomplete`，不计残答。省略事件序列代表非流式回执。同步 T7-2 的 `latency_ms` 只用于总耗时，向其发送的字段仍限 `question,kb,top_k`。
+
+| 字段 | 单位及缺失处理 |
+| --- | --- |
+| `cases[].business` | 正常结束时含 `adapter, revision, first_ms, latency_ms, correct, citation_status, pairs, supported, invalid`。待判 `correct=null`。未正常结束时整个对象为 `null`。 |
+| `total, completed, coverage, excluded, exclusion_reasons` | 总题数、正常结束数、覆盖率、按状态和具体原因分别统计的排除数。 |
+| `first_response_ms, latency_ms` | 分别给出 `valid, missing, p50, p95`，缺失数只计正常结束题。 |
+| `answer_accuracy, refusal_accuracy, false_refusal_rate` | 按题返回 `numerator, denominator, valid, pending, value`。有效数为已判题数。待核题保留在分母，核齐前 `value=null`。 |
+| `citation_accuracy` | 分子为支持对，分母和有效数为已映射的去重对。`invalid` 计无效对。另按题统计 `empty`（明确空引用）、`missing_citations`（其中已作答的题）、`missing_record`（缺记录）、`unmapped`（有引用无主张映射）。 |
+
+空分母和无有效时延时数值为 `null`，页面显示“无数据”。有效 0 仍显示为 0。合成输入、分位计算与实测输出见 [US26 补验记录](us26-acceptance.md)。
+
 ## R2 看板接口增量（#25）
 
 保留批次和逐题 URL、原有 `scores` 五态与 `metrics` 分母。默认不启用裁判。新建运行可传 `{"dataset_version_id":"D1","adapter":"mock","judge":true}`。仅在已授权脱敏环境启用。真实 T7-2 用 `adapter: "qa"`。Q1 原样例不变。
