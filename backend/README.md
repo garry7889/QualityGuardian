@@ -1,4 +1,4 @@
-# 质量卫士 R2 后端
+# 质量卫士 R3 后端
 
 本地评测从 JSON 草稿开始。发布时固定题目、索引版本和证据，运行时默认按题调用模拟适配器，每次尝试独立保存请求、响应和四项评分。前端只需保存返回的运行号即可回查进度、汇总与原文。
 
@@ -139,12 +139,47 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 ### T7-2 执行、重跑与复核
 
-- 接通已核验的 SSH 本地转发后设置 `QA_BASE_URL` 和 `QA_API_KEY`。运行请求 `{"dataset_version_id":"D1","adapter":"qa","k":3,"operation_id":"run-01"}`，可另加 `judge:true`。真实模式只接受已发布的 T7-1 清单、post_rerank 阶段，不得混入模拟响应。每次只向 T7-2 发送 question、kb、top_k。单题明细保留原始 trace_id 与本次 request_id。按方案 A 逐个核对 `retrieved_chunk_ids`、`cited_chunk_ids` 和 `citations[].chunk_id` 的分库及冻结清单。任一未知或跨库编号记 `unknown_or_stale_chunk`，不评分。`index_check` 标明核对依据，空结果为 no_ids。看板的阶段和版本取该批配置，未经回传的字段在明细原响应中仍为空。
+- 接通已核验的 SSH 本地转发后设置 `QA_BASE_URL` 和 `QA_API_KEY`。运行请求 `{"dataset_version_id":"D1","adapter":"qa","k":3,"operation_id":"run-01"}`，可另加 `judge:true`。真实模式只接受已发布的 T7-1 清单，默认阶段为 post_rerank。双方约好共同截断阶段后可传 final，每条回执必须显式确认 final。真实运行不得混入模拟响应。每次只向 T7-2 发送 question、kb、top_k。单题明细保留原始 trace_id 与本次 request_id。按方案 A 逐个核对 `retrieved_chunk_ids`、`cited_chunk_ids` 和 `citations[].chunk_id` 的分库及冻结清单。任一未知或跨库编号记 `unknown_or_stale_chunk`，不评分。`index_check` 标明核对依据，空结果为 no_ids。看板的阶段和版本取该批配置，未经回传的字段在明细原响应中仍为空。
 - `QA_TIMEOUT` 默认 30 秒，`QA_RETRIES` 默认 2。明确未送达的超时分别退避 1、2 秒，第三次仍超时则失败。收到非 200 或响应格式校验失败时直接记失败。INSUFFICIENT 作为正常结束的实际拒答，单列且不重试。读写超时、断连或协议中断时可能已送达，默认记 `pending_check`，计入剩余数，禁止直接重放。仅在对方确认可按 Idempotency-Key 去重后才可设置 `QA_IDEMPOTENT=true`，此时同组重试使用相同操作号，每次请求号唯一。即使开启去重，同组超时重试耗尽仍未能确认送达情况时，也要先核验再换组。当前不支持多轮，含历史的题单列跳过。
 - 离线演练时给 `POST /runs` 传 `"mock_timeouts":{"Q1":3}`。首组将连续超时。没有题目正在执行时可调用 `POST /runs/{run_id}/retry`，传 `{"operation_id":"retry-01","case_ids":["Q1"]}`。省略 case_ids 时选全部最终失败题。待核验题不能选中，但不阻塞其他失败题重跑。沿用原配置，保留旧尝试。只统计最终结果，不能从上次响应补排名。执行成功但模型评分失败的题也不能重发问答。
 - 对 `pending_check`，用单题明细的 `request_id` 和同组 `operation_id` 与 T7-2 核对。取得脱敏证据编号后调用 `POST /runs/{run_id}/cases/{case_id}/resolve`。已处理时用 `processed` 补录同一次请求的回执，按原设置评分，开启裁判的批次可能产生模型费用。只有确认该操作未受理时才用 `not_received` 转为失败，再显式调用重跑。两种核验都不重发问答。无法确认时保持待核验。上游去重和回执核对方式仍需对接方确认。
 - 如上游按幂等键返回首次请求 A 的缓存回执，而本次待核验请求为 B，补录时外层填 B，回执内保留 A。仅当运行创建时已开启幂等，且历史记录证明两次请求属于同一运行、同一题、同一重试组并且请求内容一致时才接受。补录示例见[核验回执](../docs/development/contract.md#核验回执)。T7-2 是否沿用首次请求号仍待确认。
 - 从明细 `score_refs` 取评分编号和修订号，通过 `POST /reviews` 追加结论和备注。用 `GET /reviews?score_id=3` 查阅，旧修订写入返回 409。详见[看板协议与 JSON 样例](../docs/development/contract.md)。
+
+## R3 实验、复测与报告
+
+按上文安装锁定依赖并运行迁移。004_experiment_report.sql 新建实验快照表，已有 003 的库也需要升级。导出使用 python-docx 1.2.0，服务端无需安装 Word。
+
+按上文跑完 Q1 后，可在同一 PowerShell 窗口执行以下示例。两轮均使用本地回放，基线命中 A 和 B，实验命中 B。预期共同题数为 1，Recall@3 从 1 降到 0.5，生成项无分。复测默认回放实验响应，结果仍退步。
+
+```powershell
+$fixture = Get-Content -Raw -Encoding UTF8 examples/qa/response.json | ConvertFrom-Json
+$fixture.ranked_chunk_ids = @('A','B','C')
+$fixture.request_id = 'mock-base'
+$start = @{ dataset_version_id=$version.dataset_version_id; responses=@($fixture) }
+$baseline = Send-GuardianJson '/runs' ($start | ConvertTo-Json -Depth 8)
+for ($i=0; $i -lt 50; $i++) {
+    $batch = Invoke-RestMethod "$base/runs/$($baseline.run_id)"
+    if ($batch.status -eq 'completed') { break }
+    Start-Sleep -Milliseconds 100
+}
+$pair = @{ baseline_run_id=$baseline.run_id; experiment_run_id=$run.run_id }
+$report = Send-GuardianJson '/experiments' ($pair | ConvertTo-Json)
+$report.metrics.recall | Format-List
+$url = "$base/experiments/$($report.experiment_id)"
+Invoke-WebRequest "$url/report.docx" -OutFile (Join-Path $env:TEMP 'qg-r3.docx')
+$selection = $pair + @{ experiment_id=$report.experiment_id; metric='recall'
+    operation_id=[guid]::NewGuid().ToString(); case_ids=@('Q1') }
+$testRun = Send-GuardianJson '/experiments/retests' ($selection | ConvertTo-Json)
+for ($i=0; $i -lt 50; $i++) {
+    $three = Invoke-RestMethod "$base/experiments/retests/$($testRun.run_id)"
+    if ($three.status -eq 'completed') { break }
+    Start-Sleep -Milliseconds 100
+}
+$three.items | Format-List
+```
+
+真实实验须先核对 T7-1 清单与 T7-2 生效参数。重建后可用服务端环境变量 `KNOWLEDGE_SNAPSHOT_FILE` 选择已复核的同结构健康快照，注明 `index_version` 和 `chunk_size`，重新导入并发布标注。默认沿用已归档的三库快照。不要将未脱敏日志写入快照。回放、离线嵌入及缺上下文的限制见 [R3 API 契约](../docs/delivery/r3-experiments-api.md)。
 
 ## 验证与依赖维护
 

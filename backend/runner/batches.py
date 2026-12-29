@@ -2,6 +2,7 @@
 
 from fastapi import HTTPException
 
+from backend.experiments.evidence import attribution, configuration
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
 from . import service
@@ -62,6 +63,7 @@ def bundle(item: RunCase, run: Run) -> dict:
         judge_status = "failed" if failed else "completed"
     return {
         **row,
+        "version_confirmed": raw.get("index_version") == run.config["index_version"],
         "case": data,
         "response": response,
         "expected": {
@@ -80,8 +82,12 @@ async def get_batch(batch_id: str) -> dict:
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id).order_by("id")
     # Older versions stored only per-block locations. Do not reconstruct a manual.
     manifest = dataset.report.get("manifest") or (chunks[0].location if chunks else {})
+    locations = {chunk.chunk_id: chunk.location for chunk in chunks}
+    for row in cases:
+        row["attribution"] = attribution(row, locations, run.config["k"])
     return {
         **metadata(run, len(cases)),
+        "config": configuration(run, manifest, cases),
         "cases": cases,
         **dashboard(cases),
         "chunks": {

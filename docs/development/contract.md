@@ -135,3 +135,19 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
 **上游确认未受理**时传 `{"request_id":"req-01","decision":"not_received","evidence_ref":"check-02"}`，不得附回执。返回 200 和 `{"request_id":"req-01","status":"failed","decision":"not_received"}`。此时才可选中该题调用 `/retry`。
 
 核验本身不发新问答。单题明细 `attempts[].resolution` 记录 decision、evidence_ref、created_at 和规范化的 response。原始尝试保留，顶层 response 和 scores 显示核验结果。过期或重复提交的核验请求返回 409。启用裁判时，原配置变更或批次中仍有题正在执行，补录也返回 409。全部题目结束后看板可查。
+
+## R3 趋势、对比与复测
+
+批次列表与详情路径不变。详情增加 `config`、`cases[].case.source_anchor`、`cases[].version_confirmed` 与 `cases[].attribution`。新增字段均为增量，旧轮次无确认值时返回 null。前端以批次顶层 k 计分，`config.requested_top_k` 是请求数，`config.top_k` 是已知生效数。不要根据排名条数或阶段名推断重排开关。案例、状态码与字段见 [R3 API 契约](../delivery/r3-experiments-api.md)。
+
+| 操作 | 路径 | 核对要点 |
+| --- | --- | --- |
+| 趋势与配置 | GET /experiments/trends、GET /experiments/runs/{run_id}/config | 已结束轮次按时间升序。无有效样本的 mean 为 null，valid 为 0 |
+| 固定对比 | POST /experiments | 传 baseline_run_id 与 experiment_run_id，可指定 factor 与 scenario。返回 201 和独立的 experiment_id |
+| 查看报告 | GET /experiments/{experiment_id}/report、GET /experiments/{experiment_id}/report.docx | 从同一份冻结快照读取。按题号、尝试号和修订号回查 |
+| 退步清单 | GET /experiments/{experiment_id}/regressions?metric=recall | 只选该指标共同有效且实验分低于基线的题 |
+| 复测 | POST /experiments/retests、GET /experiments/retests/{run_id} | 202 后也可轮询 GET /runs/{run_id}，处理完成后查看 retest.items |
+
+四项指标按题号独立取交集。两轮计分 k 不同，检索指标在较小 k 处按原排名先截断再去重。换题集、换索引或改变分块时，需核对原问题、标答、历史、场景、分库及重标的同一原文锚点。跨粒度的检索分仅供观察。没有上下文时保留可计算的检索分与相关性，忠实度和失败归因分别按缺失与证据不足处理。
+
+普通 `/runs/{run_id}/retry` 只重跑最终失败题。复测为实验轮题集的退步子集创建独立运行，计分 k 与共同截断位置一致。复测不回填原批次、不扩大旧分母。真实模式仍只发 question、kb、top_k，遵循 R2 的核验、预算和重试约束。

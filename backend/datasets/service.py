@@ -34,6 +34,7 @@ class Chunk(Input):
 
 class Manifest(Input):
     index_version: Identifier
+    chunk_size: int | None = Field(default=None, ge=1)
     source: Text
     source_text: str | None = None
     parent_id: ChunkID
@@ -62,6 +63,7 @@ class Row(Input):
     kb: Text = Field(default="it", max_length=128)
     history: list[Text] = Field(default_factory=list)
     point_evidence: dict[Text, list[ChunkID]] | None = None
+    source_anchor: Text | None = Field(default=None, max_length=512)
 
 
 def validate_rows(body: ImportBody) -> tuple[list, dict]:
@@ -138,7 +140,11 @@ async def import_cases(body: Annotated[ImportBody | list, Body()]) -> dict:
     async with in_transaction():
         # Snapshot the source alongside the version. Never open a user-supplied path.
         if isinstance(body.chunks, Export):
-            manifest = {"snapshot": body.chunks.baseline, "source": "T7-1"}
+            manifest = {
+                "snapshot": body.chunks.baseline,
+                "source": "T7-1",
+                "chunk_size": body.chunks.baseline.get("chunk_size"),
+            }
             locations = body.chunks.locations()
         else:
             manifest = body.chunks.model_dump(exclude={"children"})

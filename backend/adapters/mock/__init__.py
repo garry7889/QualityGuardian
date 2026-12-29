@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 from pydantic_core import PydanticCustomError
 
-from backend.adapters.qa import Question
+from backend.adapters.qa import EffectiveConfig, Question
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
 Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=r"^[^/\s]+$")]
@@ -34,6 +34,7 @@ class Fixture(BaseModel):
     answer: str
     status: Literal["answered", "refused"]
     citations: list[ChunkID]
+    effective_config: EffectiveConfig | None = None
 
 
 def example_inputs() -> tuple[dict, dict]:

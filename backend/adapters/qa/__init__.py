@@ -13,6 +13,15 @@ class Question(BaseModel):
     top_k: int = Field(ge=1, le=8, default=3)
 
 
+class EffectiveConfig(BaseModel):
+    """Optional execution evidence. Never sent in a QA question."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+    top_k: int | None = Field(default=None, ge=1, le=8)
+    rerank: bool | None = None
+    service_version: str | None = Field(default=None, min_length=1, max_length=128)
+
+
 class QAResult(BaseModel):
     model_config = ConfigDict(strict=True)
     trace_id: str = Field(min_length=1, max_length=128)
@@ -27,6 +36,7 @@ class QAResult(BaseModel):
     retrieved_chunk_ids: list[str] | None = None
     cited_chunk_ids: list[str]
     latency_ms: float = Field(ge=0, allow_inf_nan=False)
+    effective_config: EffectiveConfig | None = None
 
     @field_validator("citations")
     @classmethod
@@ -109,4 +119,5 @@ def normalize(result: QAResult, request_id: str | None) -> dict:
         "context_status": "provided" if result.generation_context else "pending_context",
         "index_version": result.index_version,
         "ranking_stage": result.ranking_stage,
+        **({"effective_config": result.effective_config.model_dump()} if result.effective_config else {}),
     }
