@@ -106,7 +106,7 @@ live('H03 缺生成上下文，实际拒答照常计数', async () => {
   const scores = raw.cases.find(c => c.case.case_id === 'Q3').scores
   expect(scores.faithfulness.reason).toBe('context_missing')
   expect(scores.relevancy.reason).toBe('judge_disabled')
-  expect(ui.refusedCases).toBe(backend.refused)
+  expect(ui.actualRefusalCases).toBe(backend.refused)
 })
 
 for (const [name, responses, reason] of [
@@ -141,7 +141,7 @@ live('H08 S01 正常拒答与 Q1 混合', async () => {
   const refusal = { ...noEvidence, status: 'refused', answer: '资料不足' }
   const { ui, backend } = await run([q1, q3], [reply, refusal])
   expect(backend.refused).toBe(1)
-  expect(ui.refusedCases).toBe(1)
+  expect(ui.actualRefusalCases).toBe(1)
   expect(ui.retrieval.validCaseCount).toBe(1)
   expect(ui.retrieval.recallAtK.average).toBe(0.5)
   expect(ui.retrieval.precisionAtK.average).toBe(1 / 3)
