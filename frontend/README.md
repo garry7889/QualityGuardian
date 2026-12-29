@@ -1,8 +1,31 @@
-# 前端 · QualityGuardian R2 看板
+# 前端 · QualityGuardian R3 看板
 
 前端将后端的逐题评分、问答状态和证据整理为**单轮汇总**与**逐题明细**。默认使用本地样例。切换到 HTTP 模式后，前端通过[批次接口](../docs/development/contract.md)读取评测结果。
 
 技术栈：Vue 3 + Vite + TypeScript + ECharts + Vue Router。
+
+## [Issue #42](https://github.com/garry7889/QualityGuardian/issues/42) 对比实验与趋势
+
+从仓库根目录进入 `frontend/`，运行 `npm.cmd ci` 和 `npm.cmd run dev`。首次安装需要网络。默认读取合成数据，演示时无需外部模型或密钥。
+
+| 页面 | 复现步骤与预期 |
+| --- | --- |
+| [趋势](http://127.0.0.1:5173/experiments) · [截图](../docs/product/screenshots/r3-trend.png) | 第 2 轮两项生成指标均无有效题，曲线断开。点击节点或轮次按钮查看配置、版本、失败数与分母。切换场景后，“查看单轮”沿用场景。 |
+| [多因素警告](http://127.0.0.1:5173/experiments?base=R3-04&experiment=R3-06) · [截图](../docs/product/screenshots/r3-warnings.png) | 同时改变 top-k、分块和重排，提示不能单独归因。Q07 缺原文锚点，展开排除明细可核对。R3-03 对 R3-04 可单独观察分块变化，R3-05 对 R3-03 可观察重排变化。 |
+| [退步复测](http://127.0.0.1:5173/experiments?base=R3-05&experiment=R3-06&metric=relevancy) · [截图](../docs/product/screenshots/r3-retest.png) | 4 道相关性退步题分别展示漏检、上下文丢失、生成遗漏与证据不足。点“发起复测”，Q01 和 Q03 恢复、Q02 仍退步、Q05 不可比。点击分数回查原始题，返回保留结果。 |
+| [调优报告](http://127.0.0.1:5173/report) · [截图](../docs/product/screenshots/r3-report.png) | 核对配置、共同有效题、排除原因及正反案例。点击“下载 Word 报告”，浏览器按当前选择生成原生 DOCX 表格。仅导出允许的标识、配置和统计字段，不带原始请求、全文或认证信息。 |
+
+每项指标独立取交集。默认 R3-05 对 R3-06 的共同有效题数依次为 6、6、2、7。计分 k 从 3 变为 5，趋势展示原轮均值，对比按前 3 位排名和各自参考块重算。跨版本以题号、题目、标注、历史和原文锚点核对。有效零分保留，缺值不补零。少于 5 道共同有效题时提示扩样，这只是前端提示，不作验收门槛。样例复测是预设结果，只在当前页面会话中保留，不改写原轮次。单轮汇总已移除重复检索柱状图，保留雷达、场景和五态表。
+
+### R3 HTTP 接线与验证范围
+
+在下方 HTTP 模式下，前端按时间读取现有批次列表与详情，使用同一份逐题评分构造趋势、共同有效交集和报告。R2 缺少的配置显示未知，不以计分 k 推测上游 top-k。Word 导出在浏览器本地完成。
+
+截至集成基线 `72099a7`，[后端 #41](https://github.com/garry7889/QualityGuardian/issues/41) 尚未提供正式 R3 契约。以下为前端适配假设，待接口发布后核对并复验。
+
+- 批次的可选 `config.top_k / chunk_size / rerank`、`multi_factor_warning`、`cross_granularity` 和逐题 `case.source_anchor`、`attribution` 集中在 `src/api/adapters.ts`。缺少归因标签时，依次核查版本、排名、参考块正文、实际上下文和相关性。
+- `src/api/experiments.ts` 暂按 `POST /experiments/retests` 传两轮运行号、指标、去重题号和操作编号。接受完成结果，或在 202 后轮询 `GET /runs/{run_id}`。404/405 会说明服务尚未开放，不调用普通失败重跑。正式接口及服务端 Word 导出待联调。
+- Codex 协助实现页面、适配、合成样例、DOCX 导出、测试与截图。执行 `npm.cmd run typecheck`、`npm.cmd run test`、`npm.cmd run build` 均通过。现有 FastAPI 加独立 SQLite 验证了 12 项 HTTP 回归和批次读取。另用临时 FastAPI 合成服务验证复测提交、轮询、三种判定和报告下载。Chrome 实测 1024 / 1280 像素的桌面列表，Word 打开并检查了默认样例报告。待团队核验实际控制变量、接口字段及最终结论。
 
 ## [Issue #34](https://github.com/garry7889/QualityGuardian/issues/34) 演示与验收
 
@@ -69,6 +92,8 @@ npm run test:watch
 | 路由 | 内容 |
 | --- | --- |
 | `/` | 单轮汇总、雷达图与场景分组 |
+| `/experiments` | 多轮趋势、单因素对比与退步复测 |
+| `/report` | 调优报告与 Word 下载 |
 | `/batches/:batchId/cases/:caseId` | 逐题明细、执行记录与人工复核 |
 
 默认批次为 `R2-DEMO`。原有 R1 验收样例保留在批次下拉框中。
@@ -133,7 +158,7 @@ src/
     sampleData.ts     本地 Q1、状态与拒答对照样例
     types.ts          QualityApi 与上游 payload 类型
   charts/
-    RetrievalBarChart.vue   ECharts 检索均值柱状图，0–1 刻度，无有效题时不画 0
+    TrendChart.vue          ECharts 多轮趋势，缺值断开
   components/
     AppHeader.vue / CaseTable.vue / EmptyState.vue
     MetricTable.vue / StatusBadge.vue

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { causeFor } from '@/domain/experiments'
+import CauseBadge from '@/components/CauseBadge.vue'
 import { isRefusalMismatch } from '@/domain/summarize'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -57,7 +59,17 @@ const nextCaseId = computed(() => {
 const evidence = computed<RetrievalEvidence | null>(() =>
   caseItem.value ? buildRetrievalEvidence(caseItem.value, batch.value?.k ?? 3) : null,
 )
-const backLocation = computed(() => buildListBackLocation(batchId.value))
+const sourcePage = computed(() => ['report', 'experiments'].includes(String(route.query.from)) ? String(route.query.from) : '')
+const backLocation = computed(() => sourcePage.value
+  ? { name: sourcePage.value, query: { ...route.query, from: undefined } }
+  : buildListBackLocation(batchId.value))
+const failureCause = computed(() => {
+  const c = caseItem.value
+  if (!batch.value || !c) return null
+  const low = [...Object.values(c.retrieval), ...Object.values(c.generation)]
+    .some(m => m.status === 'valid' && m.value != null && m.value < 0.5)
+  return c.attribution || sourcePage.value || low || c.flags.scoringFailed ? causeFor(batch.value, c) : null
+})
 const chunksById = computed(() => new Map((batch.value?.chunks ?? []).map((chunk) => [chunk.id, chunk])))
 const selectedChunk = computed(() =>
   selectedChunkId.value ? chunksById.value.get(selectedChunkId.value) : undefined,
@@ -298,6 +310,7 @@ function goToCase(targetCaseId: string | null): void {
   router.push({
     name: 'case-detail',
     params: { batchId: batch.value.batchId, caseId: targetCaseId },
+    query: route.query,
   })
 }
 
@@ -325,7 +338,7 @@ watch(
               stroke-width="1.6"
             />
           </svg>
-          返回单轮汇总
+          {{ sourcePage === 'report' ? '返回调优报告' : sourcePage ? '返回对比实验' : '返回单轮汇总' }}
         </RouterLink>
         <span class="back-note">保留原批次与筛选条件</span>
       </div>
@@ -368,6 +381,7 @@ watch(
         <div class="page-head">
           <div class="detail-title-row">
             <h1>{{ caseItem.caseId }}</h1>
+            <CauseBadge v-if="failureCause" :cause="failureCause" />
             <span class="scenario-pill">{{ scenarioLabel(caseItem.scenario) }}</span>
             <span v-if="!caseItem.includeInSingleTurnSummary" class="excluded-chip">多轮单列</span>
           </div>

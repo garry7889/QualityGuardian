@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { LocationQueryValue } from 'vue-router'
 import { dataSourceLabel, qualityApi } from '@/api'
-import { CHART_COLORS } from '@/charts/chartTheme'
 import ComparisonCharts from '@/charts/ComparisonCharts.vue'
 import RetryRun from '@/components/RetryRun.vue'
 import { countUnscoredMetrics, filterCases, scenarioGroup, summarizeCases } from '@/domain/summarize'
@@ -12,7 +11,6 @@ import type { BatchMeta, CaseFilters, EvaluationBatch, MetricSummary } from '@/d
 import CaseTable from '@/components/CaseTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import MetricTable from '@/components/MetricTable.vue'
-import RetrievalBarChart from '@/charts/RetrievalBarChart.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { rememberListQuery } from '@/composables/listContext'
 
@@ -90,26 +88,6 @@ const hasActiveFilters = computed(
     filters.value.quality !== 'all' ||
     Boolean(filters.value.query),
 )
-const chartPoints = computed(() => {
-  const points: Array<{ key: string; label: string; value: number; color: string }> = []
-  if (summary.value.retrieval.recallAtK.average !== null) {
-    points.push({
-      key: 'recall',
-      label: summary.value.retrieval.recallAtK.label,
-      value: summary.value.retrieval.recallAtK.average,
-      color: CHART_COLORS.recall,
-    })
-  }
-  if (summary.value.retrieval.precisionAtK.average !== null) {
-    points.push({
-      key: 'precision',
-      label: summary.value.retrieval.precisionAtK.label,
-      value: summary.value.retrieval.precisionAtK.average,
-      color: CHART_COLORS.precision,
-    })
-  }
-  return points
-})
 const unscoredCount = computed(() => countUnscoredMetrics(summary.value))
 const includedCaseCount = computed(() => summary.value.includedCases)
 const excludedCaseCount = computed(() => summary.value.excludedCases)
@@ -359,41 +337,26 @@ watch(
 
       <ComparisonCharts :metrics="summary.metrics" :cases="filteredCases" :k="batch.k"
         :selected="scenarioFilter" @select="scenarioFilter = $event" />
-      <div class="overview-grid">
-        <section class="card chart-card">
-          <div class="card-heading">
-            <div>
-              <span class="section-kicker">检索表现</span>
-              <h2>有效指标均值</h2>
-            </div>
-            <span class="axis-note">0–1 统一刻度</span>
+      <section class="card metrics-card">
+        <div class="card-heading">
+          <div>
+            <span class="section-kicker">五态与过渡态</span>
+            <h2>指标状态计数</h2>
           </div>
-          <div class="chart-stage">
-            <RetrievalBarChart :points="chartPoints" />
-          </div>
-        </section>
-
-        <section class="card metrics-card">
-          <div class="card-heading">
-            <div>
-              <span class="section-kicker">五态与过渡态</span>
-              <h2>指标状态计数</h2>
-            </div>
-            <span class="table-note">有效数包含有效零分</span>
-          </div>
-          <MetricTable :metrics="summary.metrics" />
-          <div class="status-legend" aria-label="状态图例">
-            <span><i class="legend-dot status-valid" />有效</span>
-            <span><i class="legend-dot status-zero" />有效零分</span>
-            <span><i class="legend-dot status-not-applicable" />不适用</span>
-            <span><i class="legend-dot status-missing" />数据缺失</span>
-            <span><i class="legend-dot status-scoring-failed" />评分失败</span>
-            <span><i class="legend-dot status-not-run" />未评分</span>
-            <span><i class="legend-dot status-pending" />待补充上下文</span>
-            <span><i class="legend-dot status-unsupported" />暂不支持多轮</span>
-          </div>
-        </section>
-      </div>
+          <span class="table-note">有效数包含有效零分</span>
+        </div>
+        <MetricTable :metrics="summary.metrics" />
+        <div class="status-legend" aria-label="状态图例">
+          <span><i class="legend-dot status-valid" />有效</span>
+          <span><i class="legend-dot status-zero" />有效零分</span>
+          <span><i class="legend-dot status-not-applicable" />不适用</span>
+          <span><i class="legend-dot status-missing" />数据缺失</span>
+          <span><i class="legend-dot status-scoring-failed" />评分失败</span>
+          <span><i class="legend-dot status-not-run" />未评分</span>
+          <span><i class="legend-dot status-pending" />待补充上下文</span>
+          <span><i class="legend-dot status-unsupported" />暂不支持多轮</span>
+        </div>
+      </section>
 
       <section id="cases" ref="casesSectionEl" class="card cases-card">
         <div class="card-heading cases-heading">
@@ -816,25 +779,9 @@ button.quick-chip:hover {
   font-size: 11px;
   line-height: 1.35;
 }
-.overview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
-  gap: 14px;
-  align-items: stretch;
-}
-.chart-card,
 .metrics-card,
 .cases-card {
   padding: 18px 20px;
-}
-.chart-card {
-  display: flex;
-  flex-direction: column;
-}
-.chart-stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
 }
 .card-heading {
   display: flex;
@@ -850,7 +797,6 @@ button.quick-chip:hover {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
-.axis-note,
 .table-note,
 .list-note {
   color: var(--subtle);
@@ -980,9 +926,6 @@ button.quick-chip:hover {
       'valid unscored'
       'actual expected';
   }
-  .overview-grid {
-    grid-template-columns: minmax(0,1fr);
-  }
 }
 @media (max-width: 960px) {
   .page-head {
@@ -1038,7 +981,6 @@ button.quick-chip:hover {
     font-size: 28px;
   }
   .batch-card,
-  .chart-card,
   .metrics-card,
   .cases-card {
     padding: 14px 16px;
