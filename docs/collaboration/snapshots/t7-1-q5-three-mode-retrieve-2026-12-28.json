@@ -1,0 +1,170 @@
+{
+  "title": "Q5 首题联调｜T7-1 重建后单侧检索记录",
+  "snapshot_date": "2026-12-28",
+  "snapshot_at": "2026-12-28T20:55:09+08:00",
+  "phase": "post_rebuild",
+  "scope": "T7-1 单侧离线模型验证，仅核对检索顺序、分块和出处。T7-2 实际入模文本与引用、T7-3 正式指标待联调。",
+  "kb_alias": "it",
+  "kb_name": "T7-1-it",
+  "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+  "model": "offline:1:1024",
+  "query": "整机质保期是多久？",
+  "top_k": 3,
+  "doc_ids": [],
+  "tags": [],
+  "reference_status": "T7-1 建议的直接证据集，待 T7-3 确认。",
+  "reference_chunk_ids": [
+    "9ed565801f5781659b725b655d63ebd56e166b0bb2029a2925d7cf0cf8c7b747",
+    "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa"
+  ],
+  "evidence_notes": [
+    "D09《客户常见问题解答.md》Q5 是主出处。D06《售后服务政策与质量保证条款.pdf》第 1 页第二条第（一）项也是完整出处。",
+    "子块直接命中按各次返回的原始 chunk_id 判断。父块扩展命中单独统计，保留子块原始编号及名次。",
+    "同一父块下有多个不同子块。parent_only 表示子块自身未写明整机 24 个月，在父块上下文可见该条款。是否送入模型需由 T7-2 确认。",
+    "每个 request_id 对应一次独立检索的 X-Request-ID。"
+  ],
+  "source_records": [
+    "Q5现场三模式检索复核-钟华瑞-2026-12-28.md，当前现场（重建后）",
+    "D06-质量保证期-现场引用.json，核对条款、父子块 ID 和正文哈希。代次采用重建后记录。"
+  ],
+  "runs": [
+    {
+      "mode": "bm25",
+      "request_id": "5b746e33c78f48b1a5c6cc0511a6d0a7",
+      "hits": [
+        {
+          "rank": 1,
+          "chunk_id": "9ed565801f5781659b725b655d63ebd56e166b0bb2029a2925d7cf0cf8c7b747",
+          "parent_id": "89734a0372762a7a7f233c18b3f70ffe750bc7ff1e3683473c9445b7c2cde5c9",
+          "doc_id": "839fc633cae6466887fd7978e244204f",
+          "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "content_hash": "b44cdb040e334155523909aeda0e683e518ba8589f91e20874bbc992ad634a5e",
+          "source": "客户常见问题解答.md",
+          "score": 15.770335853417896,
+          "bm25_score": 15.770335853417896,
+          "vector_score": null,
+          "evidence": "direct"
+        },
+        {
+          "rank": 2,
+          "chunk_id": "079cf9b8d43a68be537c340fb6e78f8698f48c30f629c07efbf8f657e1c9a846",
+          "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+          "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "content_hash": "58959f797a95c51915e2e095eb7605b4fe899e97facd7d009fbdfc4c898ab6ee",
+          "source": "备件供应与退换货说明.txt",
+          "score": 8.83186294257898,
+          "bm25_score": 8.83186294257898,
+          "vector_score": null,
+          "evidence": "none"
+        },
+        {
+          "rank": 3,
+          "chunk_id": "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa",
+          "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+          "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "content_hash": "663fc99969648169592dccbb47aa165786f1e3fa345ef829e42aec103d6cd0f4",
+          "source": "售后服务政策与质量保证条款.pdf",
+          "score": 7.537477782276174,
+          "bm25_score": 7.537477782276174,
+          "vector_score": null,
+          "evidence": "direct",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "request_id": "e347a57e281644c1bfb31cfceb0966de",
+      "hits": [
+        {
+          "rank": 1,
+          "chunk_id": "9ed565801f5781659b725b655d63ebd56e166b0bb2029a2925d7cf0cf8c7b747",
+          "parent_id": "89734a0372762a7a7f233c18b3f70ffe750bc7ff1e3683473c9445b7c2cde5c9",
+          "doc_id": "839fc633cae6466887fd7978e244204f",
+          "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "content_hash": "b44cdb040e334155523909aeda0e683e518ba8589f91e20874bbc992ad634a5e",
+          "source": "客户常见问题解答.md",
+          "score": 0.03278688524590164,
+          "bm25_score": 15.770335853417896,
+          "vector_score": 0.37867270048477364,
+          "evidence": "direct"
+        },
+        {
+          "rank": 2,
+          "chunk_id": "079cf9b8d43a68be537c340fb6e78f8698f48c30f629c07efbf8f657e1c9a846",
+          "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+          "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "content_hash": "58959f797a95c51915e2e095eb7605b4fe899e97facd7d009fbdfc4c898ab6ee",
+          "source": "备件供应与退换货说明.txt",
+          "score": 0.03225806451612903,
+          "bm25_score": 8.83186294257898,
+          "vector_score": 0.32456586732166626,
+          "evidence": "none"
+        },
+        {
+          "rank": 3,
+          "chunk_id": "116c930e7d689060f79e761d33ec9e823c544e839429f0d22179b92aed4cb9ec",
+          "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+          "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "content_hash": "ef090dea5a5dfe577b54b328fc0a834654bf30593c00659325361f98ed6a801c",
+          "source": "售后服务政策与质量保证条款.pdf",
+          "score": 0.03125763125763126,
+          "bm25_score": 6.6745030118620985,
+          "vector_score": 0.2504004091263061,
+          "evidence": "parent_only",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "mode": "vector",
+      "request_id": "1c3d7c536b73488fa93bcd7334258f24",
+      "hits": [
+        {
+          "rank": 1,
+          "chunk_id": "9ed565801f5781659b725b655d63ebd56e166b0bb2029a2925d7cf0cf8c7b747",
+          "parent_id": "89734a0372762a7a7f233c18b3f70ffe750bc7ff1e3683473c9445b7c2cde5c9",
+          "doc_id": "839fc633cae6466887fd7978e244204f",
+          "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "content_hash": "b44cdb040e334155523909aeda0e683e518ba8589f91e20874bbc992ad634a5e",
+          "source": "客户常见问题解答.md",
+          "score": 0.37867270048477364,
+          "bm25_score": null,
+          "vector_score": 0.37867270048477364,
+          "evidence": "direct"
+        },
+        {
+          "rank": 2,
+          "chunk_id": "079cf9b8d43a68be537c340fb6e78f8698f48c30f629c07efbf8f657e1c9a846",
+          "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+          "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "content_hash": "58959f797a95c51915e2e095eb7605b4fe899e97facd7d009fbdfc4c898ab6ee",
+          "source": "备件供应与退换货说明.txt",
+          "score": 0.32456586732166626,
+          "bm25_score": null,
+          "vector_score": 0.32456586732166626,
+          "evidence": "none"
+        },
+        {
+          "rank": 3,
+          "chunk_id": "116c930e7d689060f79e761d33ec9e823c544e839429f0d22179b92aed4cb9ec",
+          "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+          "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "content_hash": "ef090dea5a5dfe577b54b328fc0a834654bf30593c00659325361f98ed6a801c",
+          "source": "售后服务政策与质量保证条款.pdf",
+          "score": 0.2504004091263061,
+          "bm25_score": null,
+          "vector_score": 0.2504004091263061,
+          "evidence": "parent_only",
+          "page": 1
+        }
+      ]
+    }
+  ]
+}
