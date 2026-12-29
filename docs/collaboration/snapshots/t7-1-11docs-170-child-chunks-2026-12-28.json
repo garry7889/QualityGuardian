@@ -1,0 +1,1532 @@
+[
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "d6eaf38356e9cf29f356e451dd98ef4c8bb77a110f04495985615696b76e6aa1",
+    "parent_id": "c28cc6d6916f023d68a73bf72906ffc6cc87c3011e51f672a343c4d29c4d02e3",
+    "content_hash": "458989d2801b04cd69e4b7a2fe64aa8317376603e68d6cea1f5c871fe21124a2",
+    "content": "GTE-3000 系列工业智能网关 产品技术手册\n\n文档编号：GL-PRD-2024-017\n版本：V3.2\n适用型号：GTE-3000、GTE-3000S、GTE-3000Pro\n发布单位：广联智造股份有限公司 产品部"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "de0fd50f6cd5ff845af00c942d6da164b6e422c481d388c0b8c14572bbf5f537",
+    "parent_id": "3ed94057ade7f3ac897c24117d5040faef024396ccbb080c2d77fc8682c394dd",
+    "content_hash": "4f5851c7af608f65ee69c7d628ac080fe7528bd4763e37e91c29c93ef15cc209",
+    "content": "1. 产品概述\n\nGTE-3000 系列是广联智造面向离散制造和流程工业推出的工业智能网关，部署在产线设备与上层系统之间，负责协议转换、边缘计算和数据上云。设备采用无风扇铝合金外壳设计，支持 DIN 导轨安装和壁挂安装两种方式。\n\n系列内共三款型号，硬件平台一致，差异集中在算力、接口数量和无线能力上：\n\n| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "392b03f23991b28edfc8d8c31105f8bffb9ad4e158408d1c60eb15593fbfc707",
+    "parent_id": "3ed94057ade7f3ac897c24117d5040faef024396ccbb080c2d77fc8682c394dd",
+    "content_hash": "a811aa442b07d7b9e50bd7d68514f3c88f82f6b55e3370f73376229caee86491",
+    "content": " | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| GTE-3000 | 四核 1.2GHz | 2GB | 8GB eMMC | 2 × 千兆 | 2 × RS485 | 无 | 6.5W |\n| GTE-3000S | 四核 1.2GHz | 4GB | 16GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "845da9375b18f748f1e312fb116d3dc3301c97e07439ec25ad7278463a15bced",
+    "parent_id": "3ed94057ade7f3ac897c24117d5040faef024396ccbb080c2d77fc8682c394dd",
+    "content_hash": "83bfa2aad6e48b8a9f0202e0e8a7694d65662b47dc77c8717aad8c77e595f319",
+    "content": " 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |\n| GTE-3000Pro | 八核 1.8GHz | 8GB | 64GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 5G + Wi-Fi 6 | 15.8W |\n\nGTE-3000 是基础款，适合单产线小规模采集；GTE-3000S 增加了 4G 上行和更多串口，适合没有有线网络的车间；GTE-3000Pro 具备本地推理能力，可在边缘侧运行轻量视觉检测模型。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15",
+    "parent_id": "6902db53b59f670da8762c6133fd318643bfe5a9064fdd1338ee36b6bfaa2bc0",
+    "content_hash": "47b253e2310d748ebd7bb0601cbfbfb6da1aa6e6160fd830208861292cb30c78",
+    "content": "2. 环境参数\n\n| 项目 | 指标 |\n| --- | --- |\n| 工作温度 | -20℃ ~ +70℃ |\n| 存储温度 | -40℃ ~ +85℃ |\n| 相对湿度 | 5% ~ 95%，无凝露 |\n| 防护等级 | IP40（配防尘套件后可达 IP54） |\n| 输入电压 | DC 9V ~ 36V，标配 24V 电源适配器 |\n| 抗震动 | 5 ~ 500Hz，2Grms |\n| 平均无故障时间 | MTBF ≥ 100000 小时 |\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "00be5db2f464a86b9022be2c8b087e3afee60a700f4ee9d7bff624999e185efb",
+    "parent_id": "6902db53b59f670da8762c6133fd318643bfe5a9064fdd1338ee36b6bfaa2bc0",
+    "content_hash": "5bc0dd95fadb214cc5eb74a5153ca15d2830fffda6bc9d1c0770d08102ac6d93",
+    "content": "，2Grms |\n| 平均无故障时间 | MTBF ≥ 100000 小时 |\n\n安装现场环境温度长期高于 60℃ 时，必须加装导流风道或将设备移出高温区，否则处理器会触发降频保护，表现为采集周期变长、数据延迟增大。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "1f26ac28e705dd3dbd03de19542cd35afe819e9e3635e7844dc8aba7a2f42b2e",
+    "parent_id": "44665802b2b41caf7c717d5e19a0e58650f33885d5d8137304154feaefdc2c03",
+    "content_hash": "64f2e4225b54d4bf8340ae70b684dd11a79af7fd4f35763bf0fa9c95d44bc432",
+    "content": "3.1 电源接口\n\n设备左侧为 3 针凤凰端子，从左到右依次为 V+、V-、PE。PE 为保护接地，车间强电干扰较大时必须接地，否则 RS485 通信容易出现校验错误。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "3e7760c62f75ef09122c17e5acc06dabda8e72fb3828738c1876c2fe1ff1e295",
+    "parent_id": "8ad3b794d79f9cca2c07456e5e9402dcc6d07eba0b0d64560b56778c0354dd1e",
+    "content_hash": "4fb55be8ea73d25b23a98bf350686fbf2c3863c1c01f7c4e54d45a0cb6997863",
+    "content": "3.2 以太网口\n\nLAN1 默认为管理口，出厂 IP 为 192.168.1.10，子网掩码 255.255.255.0。LAN2 默认为业务口，出厂配置为 DHCP 客户端。GTE-3000S 与 GTE-3000Pro 的 LAN3、LAN4 可配置为交换口，级联下游设备。\n\n管理口 IP 遗忘时，长按 RESET 按钮 10 秒以上，设备恢复出厂设置，管理口 IP 回到 192.168.1.10。恢复出厂设置会清空全部采集点位配置，操作前务必先导出配置文件。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "b402ef7b606b70dfd942600b470ebbd2bd529e0e3ef5771e76133491ed07f1fd",
+    "parent_id": "faefc789464a91a49996464b88d9d42638dcdc55ec2ca04da50a2e9b0149fee0",
+    "content_hash": "49c7807dc2d168708b378043bbba4991bceb2dca1c987aadab59bbb0427ebb63",
+    "content": "3.3 串口\n\nRS485 采用 2 针端子，A、B 两线。串口参数支持 1200 ~ 115200bps，默认 9600bps、8 数据位、1 停止位、无校验。同一条 485 总线上最多挂接 32 个从站，总线两端需接 120Ω 终端电阻，GTE-3000S 与 GTE-3000Pro 内置可通过拨码开关启用的终端电阻。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "13653ed3b381239e9d2b20b94e09032b23cd9d83e69a1df7db88469b3792d584",
+    "parent_id": "5e64bc5417c4f4e519aa357f40cc278367b5d9198c66ae38ca5dd44e9da322dd",
+    "content_hash": "9bb26a3f254c668184cf900eac2c9609ae10c1184dd988f53485d173bdd63bc2",
+    "content": "3.4 数字量输入输出\n\nGTE-3000Pro 提供 4 路 DI 和 2 路 DO。DI 为干接点输入，DO 为继电器输出，触点容量 30VDC/2A。DO 常用于联动声光报警器，在采集中断或阈值越限时输出信号。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "69bd4a8f8ef95a3b5c71d6c02e3f4885647afbf9737f32b5e6fbfc216319b697",
+    "parent_id": "1647b1f8b0776b8b9b0b02e4b8d6a91c773bc80e0ec639d013cc6c8b4ef20a8c",
+    "content_hash": "15da04c2f9dc7823b85dc927b03aaab944642b2dea5b37113e51bb7ecd6b4879",
+    "content": "4. 协议支持\n\n设备南向（面向现场设备）支持的协议：\n\n- Modbus RTU / Modbus TCP\n- OPC UA Client\n- Siemens S7（S7-200 Smart / S7-1200 / S7-1500）\n- Mitsubishi MC 协议（3E 帧）\n- Omron FINS\n- 三菱 FX 系列编程口协议\n- CNC 设备的 FOCAS 协议（仅 GTE-3000Pro 支持）\n\n设备北向（面向上层系统）支持的协议：\n\n- MQTT 3.1.1 / MQTT 5.0，支持 TLS 加密和双向证书认证\n- HTTP / HTTPS 主动上报\n- OPC UA Server\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "531838d5696f7b4af6ab940c18b3ddbd9711389bb796c12b1158c01b8d2d8e2b",
+    "parent_id": "1647b1f8b0776b8b9b0b02e4b8d6a91c773bc80e0ec639d013cc6c8b4ef20a8c",
+    "content_hash": "62213e69e25ec9fcdb4818c3eafff0adf199ce571a039163672edc0cdb8d3878",
+    "content": "密和双向证书认证\n- HTTP / HTTPS 主动上报\n- OPC UA Server\n- 阿里云、华为云、AWS IoT 平台标准接入\n\n一台 GTE-3000 最多可配置 2000 个采集点位，GTE-3000S 为 5000 个，GTE-3000Pro 为 20000 个。超出点位上限后新增点位会被拒绝，Web 配置页提示\"点位数量超出当前型号上限\"。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "bcc874fa94854d470b55ab510d5c15f3a70dc106efd4623f55c2338d2f83f051",
+    "parent_id": "0a26007e19d7ebcf0d31b65694aac7d390057398c9b118ae588599f3c6ce6cb7",
+    "content_hash": "aabf8ac6e9792c3135cb58af84544901a296bdfaeeeead3dd60307479294318f",
+    "content": "5. 采集与上报机制\n\n采集任务以\"采集组\"为单位组织。一个采集组包含若干点位、一个采集周期和一个上报策略。采集周期最小 100ms，最大 3600s。上报策略有三种：\n\n**周期上报**：按固定间隔把最新值打包上报，间隔独立于采集周期配置。适合趋势类数据，例如温度、电流。\n\n**变化上报**：只有当数值变化超过设定的死区阈值时才上报。适合状态类数据，能显著降低流量。死区阈值支持绝对值和百分比两种形式。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "7b127f3d00616057a4d097df701ebe431886ca94661bc4835f3ae401e17451bd",
+    "parent_id": "0a26007e19d7ebcf0d31b65694aac7d390057398c9b118ae588599f3c6ce6cb7",
+    "content_hash": "d7089dee4a5dec1ffe25db2ec4930f52737e1dab0284ccb7712d333b70ac9262",
+    "content": "类数据，能显著降低流量。死区阈值支持绝对值和百分比两种形式。\n\n**混合上报**：变化时立即上报，同时按一个较长的心跳周期兜底上报一次，保证上层系统即使错过变化事件也能拿到最新值。生产环境推荐这一种。\n\n断网时数据进入本地缓存，GTE-3000 缓存容量为 10 万条，GTE-3000S 为 50 万条，GTE-3000Pro 为 500 万条。网络恢复后按时间顺序补传，补传速率默认限制为 200 条/秒，避免瞬间冲垮上层系统。缓存写满后按先进先出丢弃最旧的数据。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "5903abc04c665037b7d016c7c97069b6202a85159b06a6637f14ce0ac66ade74",
+    "parent_id": "80355fafe68787d582175863ce579bf25e4d2b20b779d4a854055479d80c372a",
+    "content_hash": "4ae545160f90e8244e5e54adadb9fe903a4e16c558edcd68b6dd1f5808f77c84",
+    "content": "6. 边缘计算\n\nGTE-3000Pro 支持在设备上运行边缘规则和轻量模型。\n\n边缘规则用类 SQL 的语法编写，例如：\n\n```text\nSELECT device_id, temperature\nFROM stream\nWHERE temperature > 85\n```\n\n命中规则后可触发三类动作：上报告警消息、置位 DO 输出、调用下游设备的写指令。\n\n模型推理支持 ONNX 格式，模型文件不超过 200MB。典型场景是产品外观缺陷的初筛，在边缘侧过滤掉明显合格的图片，只把疑似缺陷的图片上传到中心侧复检，可减少 80% 以上的上行带宽占用。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "af221bb3afea86abea3b16433c666f4b6b51b238680c6b2456628d60ceef476a",
+    "parent_id": "508936aff57aa34cd60a357e63be956fc6f01036b800ac2c67bff9e5b3a055da",
+    "content_hash": "dfdb72618243fc6bdb35e2be6b02b4b8ebcb28156f6c779444d6bde65dc40cf9",
+    "content": "7. Web 配置界面\n\n浏览器访问 `https://192.168.1.10`，默认账号 admin，默认密码 Gl@2024。首次登录强制修改密码，新密码不少于 10 位，且必须包含大写字母、小写字母、数字、特殊字符四类中的至少三类。\n\n主要功能区：\n\n- 运行监控：CPU、内存、存储占用，各采集组的实时状态\n- 设备管理：南向设备与点位的增删改查，支持 Excel 批量导入\n- 数据转发：北向连接配置与主题映射\n- 边缘规则：规则编写与调试\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "505a2bbd928efe88636e3dafed0c2036f6f1459145620b3a4530d6cbe566f60b",
+    "parent_id": "508936aff57aa34cd60a357e63be956fc6f01036b800ac2c67bff9e5b3a055da",
+    "content_hash": "764c86356719f52024de40523d94865b1c04904649aff2e3c57eb6e4e57177ef",
+    "content": "数据转发：北向连接配置与主题映射\n- 边缘规则：规则编写与调试\n- 系统维护：固件升级、配置导入导出、日志下载、时间同步\n\n配置文件导出格式为加密的 .glcfg，导入时校验型号与版本，跨型号导入会被拒绝。GTE-3000 的配置可以导入 GTE-3000S，反向不行，因为高型号的点位数可能超出低型号上限。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "60c114172d176bc60135be3c6640904bdb9838cfd8ceba41c938f2d40d9a89ae",
+    "parent_id": "d498cc2b462f41e8fb7af7d3e1761909ae8e9ffe947fbc2abad8123ebf275301",
+    "content_hash": "a9e5f96a78e36c8f79936c720e59b6c32aed8a1657b1db6689544d92c1fa406c",
+    "content": "8. 安全机制\n\n设备默认关闭 Telnet 和 FTP，仅开放 HTTPS 与 SSH。SSH 默认端口 22，可在系统维护页修改。\n\n支持三级用户角色：管理员可做全部操作；运维员可查看监控、下载日志、重启采集任务，不能改点位配置；访客只读。\n\n固件包由广联智造签名，设备升级时校验签名，签名不通过直接拒绝并保留原固件。升级过程约 3 ~ 5 分钟，期间采集中断，升级完成后自动重启并恢复原有配置。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "79578741c26a3bd5f77ae845272a0262dc1c53de57f42f2a3f2be762ab7eeec5",
+    "parent_id": "3aea61d85f5a0f1a42186ed3d79f351a651a8fb31ea8673ea56048ecf7398d67",
+    "content_hash": "da46a771503a077025a5502998e941be8142af4f38b33f90dea31659dfa1e63c",
+    "content": "9. 典型部署方式\n\n**单机部署**：一台 GTE-3000 接入一条产线的 PLC 与仪表，通过 LAN2 接入车间交换机，数据上报到厂级 MES。\n\n**双机热备**：两台 GTE-3000S 通过心跳线互联，主机故障时备机在 5 秒内接管，点位配置由主机自动同步给备机。热备要求两台设备型号、固件版本完全一致。\n\n**级联部署**：车间层用多台 GTE-3000 就近采集，汇聚到一台 GTE-3000Pro 做边缘计算与统一上云，减少公网连接数。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+    "generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+    "chunk_id": "7e5d91829b3e28be36e6c8b0b559fc9ff22170c2af414b664c08fc0e5b934713",
+    "parent_id": "bd7dee1c1708caf1cb2c6505d58e979f9395a7306041d7b9cc475bf13b01101d",
+    "content_hash": "f1212aae4abd4ca509809668b39d68cce9596959a85cec3ea8a8e049a8ca892f",
+    "content": "10. 选型建议\n\n- 点位少于 500、有有线网络、无边缘计算需求：GTE-3000\n- 点位 500 ~ 3000、现场没有网线、需要 4G 上行：GTE-3000S\n- 点位超过 3000、需要边缘推理或 CNC 设备接入：GTE-3000Pro\n\n三款设备的点位配置格式完全兼容，后期从 GTE-3000 升级到 GTE-3000Pro 时，导出配置直接导入即可，无需重新录入点位。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "da1f078326fe8365a34e92ad0b932ee072aca14ab5995e1f370ba09c1728a81c",
+    "parent_id": "cd630ef412478a5830981ab8fe450598b193b472819e2daad8759787aacecb59",
+    "content_hash": "6d880e423f384347e8e56bb33777e265c30a3e7a3c0f88aba3336fccd14ac254",
+    "content": "故障代码\n\n故障代码 | 名称 | 严重等级 | 触发条件 | 现场处理步骤 | 是否影响采集\n\nERR-1001 | 输入电压过低 | 严重 | 输入电压持续低于 9V 超过 3 秒 | 测量端子实测电压，检查上级空开与线路压降，必要时更换电源适配器 | 是\n\nERR-1002 | 输入电压过高 | 严重 | 输入电压持续高于 36V 超过 1 秒 | 立即断电，核对电源规格，禁止使用非 24V 工业电源 | 是\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "3de1e281081df7cb96634f98682bf9460af45fa0830dd86b13f5dc82a407a959",
+    "parent_id": "cd630ef412478a5830981ab8fe450598b193b472819e2daad8759787aacecb59",
+    "content_hash": "035b88f3b30eca7ac70a23bc69006ea2fb3a465bb5876d0e7cf2b3e24c0abe66",
+    "content": "| 立即断电，核对电源规格，禁止使用非 24V 工业电源 | 是\n\nERR-1005 | 机内温度过高 | 警告 | 主板温度传感器读数超过 85℃ | 检查安装位置是否靠近热源，加装导流风道或移出高温区 | 否\n\nERR-2003 | eMMC 存储写入失败 | 严重 | 连续 3 次写入校验不通过 | 导出日志后返厂检测，存储芯片寿命耗尽需更换主板 | 是\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "8acc94ac89a0f9539fa21c74fb8e210bb39c5318d33257962348c0d0a20f06bf",
+    "parent_id": "cd630ef412478a5830981ab8fe450598b193b472819e2daad8759787aacecb59",
+    "content_hash": "a9b0f5be72509cd5b6766d59889ebfd8ea8eecd5c01f44fd3162fae6c9dadd18",
+    "content": " | 导出日志后返厂检测，存储芯片寿命耗尽需更换主板 | 是\n\nERR-2007 | 存储空间不足 | 警告 | 剩余存储空间低于 10% | 在系统维护页清理历史日志，或缩短本地缓存保留天数 | 否\n\nERR-3011 | RS485 通信超时 | 警告 | 同一从站连续 5 个采集周期无响应 | 按 A/B 接反、串口参数不一致、从站地址错误、终端电阻缺失的顺序排查 | 部分\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "2417ac80f6eb8353e8286dae74b38c5b55e358bca1c1e468050c9710d8eff1ae",
+    "parent_id": "cd630ef412478a5830981ab8fe450598b193b472819e2daad8759787aacecb59",
+    "content_hash": "b284f5d43e69980e544642fd731603df5b87f8806fb64a32c44835c931b99be5",
+    "content": "口参数不一致、从站地址错误、终端电阻缺失的顺序排查 | 部分\n\nERR-3012 | RS485 校验错误率过高 | 警告 | 10 分钟内 CRC 校验失败率超过 5% | 检查 PE 是否接地、屏蔽层是否单端接地、总线长度是否超过 1200 米 | 部分\n\nERR-3020 | Modbus 从站返回异常码 | 提示 | 从站返回异常功能码 01/02/03 | 核对寄存器地址与数据类型，确认从站是否支持该功能码 | 部分\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "0a1f3a430c6b51222f9dd07c73d12e807ed699fd7a8e13a3efa5a05811290a65",
+    "parent_id": "cd630ef412478a5830981ab8fe450598b193b472819e2daad8759787aacecb59",
+    "content_hash": "ea90ed49c4227715a062e2801ad1f0fcdd9a6a01fc0043720ffb70c851da6c5b",
+    "content": "核对寄存器地址与数据类型，确认从站是否支持该功能码 | 部分\n\nERR-4002 | OPC UA 会话建立失败 | 警告 | 与 OPC UA Server 握手失败 | 核对端点地址、安全策略、用户名密码，检查证书是否过期 | 部分\n\nERR-4015 | S7 连接被拒绝 | 警告 | PLC 侧拒绝建立连接 | 确认 PLC 的机架号槽号配置，确认 PLC 允许的连接数未耗尽 | 部分\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "4314ac339b88b222ce88ef46ef57a83965e23788928352b568c7bdf878ef8d8e",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "b0f2442f178143d603f584ff6f06d93fbba62c20b2c74fc7733aef2b75cae0b8",
+    "content": "ERR-5021 | 点位配置与协议栈不兼容 | 严重 | 加载点位配置时字段解析失败 | 多见于跨大版本升级固件之后，回退固件后按过渡版本重新升级 | 是\n\nERR-5022 | 点位数量超出型号上限 | 警告 | 配置点位数超过当前型号上限 | 删减点位或升级到更高型号，GTE-3000 上限 2000、GTE-3000S 为 5000、GTE-3000Pro 为 20000 | 部分\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "a959de3145577cb4ce9745294684f7b512f8a93e14233fe86220659d09782db0",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "6f2e0aa4c90dd064e0a6c8b4beb540feb8d8ca5eae7638db2f51ddf43f61157c",
+    "content": "，GTE-3000 上限 2000、GTE-3000S 为 5000、GTE-3000Pro 为 20000 | 部分\n\nERR-6003 | MQTT 连接鉴权失败 | 严重 | Broker 返回 CONNACK 错误码 4 或 5 | 核对用户名密码与 ClientID，确认平台侧设备未被禁用 | 否\n\nERR-6008 | TLS 握手失败 | 严重 | 证书校验不通过或时间不同步 | 检查证书有效期与 CA 链，核对设备系统时间偏差是否超过 5 分钟 | 否\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "6e637ea8e1187e8166c20878f0dc55a41db72e16a663e42272b6b39df8ee786b",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "5a29deb31937ca579380dc61127f2db40735024e8b1d2b485c220780a0b9122e",
+    "content": "期与 CA 链，核对设备系统时间偏差是否超过 5 分钟 | 否\n\nERR-6012 | 本地缓存写满 | 警告 | 断网期间缓存条数达到型号上限 | 尽快恢复网络，缓存写满后按先进先出丢弃最旧数据 | 否\n\nERR-7001 | 边缘规则语法错误 | 提示 | 规则保存时语法解析失败 | 在边缘规则页面用调试功能定位错误行，确认字段名与流名称正确 | 否\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "f587ad5dc50797a100c5f73cd88e0040a7748ac5825b78556600f93c2480da89",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "134db50104096ae99db62970edd7cec5a68fa38cecdf51e13afccf1041451985",
+    "content": "规则页面用调试功能定位错误行，确认字段名与流名称正确 | 否\n\nERR-7005 | 模型加载失败 | 警告 | ONNX 模型文件校验不通过或超过 200MB | 确认模型格式与算子版本，压缩或裁剪模型后重新上传 | 否\n\nERR-7009 | 边缘推理内存不足 | 严重 | 同时运行的模型占用内存超过阈值 | 减少同时运行的模型数量，单设备建议不超过 3 个 | 部分\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "b0cc75d2fd80732fbb701072d07f0057040d2872e702e1ee2ffa9dc024300437",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "eb26ec77ff47ddc88a524462a6d7b68a682731c416d7526577606db96e4ebde9",
+    "content": " 减少同时运行的模型数量，单设备建议不超过 3 个 | 部分\n\nERR-8004 | 固件签名校验失败 | 严重 | 升级包签名与设备公钥不匹配 | 从官方渠道重新下载固件包，核对 SHA256 校验值 | 否\n\nERR-8006 | 固件型号不匹配 | 提示 | 升级包型号标识与设备型号不一致 | GTE-3000 与 GTE-3000S 固件不通用，检查包名中的型号标识 | 否\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "dce9c94e8506f9d36134c8bc0ab525b8f78ef8187b506f266ed02feac70b6b01",
+    "parent_id": "40101c2a5bf727dc35e22874589f45abe8fce4aa1a947ec6c908319acccfbf09",
+    "content_hash": "ec115d014bc9e99dba56a625c68093adfa1c6865d406563dbd143d3e56584d7f",
+    "content": " GTE-3000 与 GTE-3000S 固件不通用，检查包名中的型号标识 | 否\n\nERR-9002 | 双机热备心跳丢失 | 警告 | 连续 5 秒未收到对端心跳 | 检查心跳线连通性，确认两台设备型号与固件版本完全一致 | 否\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "f62076ece8a9c8776db433440c36e639164d3cb0bc725618e36e81368624fcb8",
+    "parent_id": "2f278ec4bf1e8ac2f39d4a5d1ca3118267b14be7e296bdc19a61d8f7e62ee900",
+    "content_hash": "8826e923e63d3dbb293423f206f39d39eabbd6f161613a0745649e8b38dc50f2",
+    "content": "ERR-9007 | 系统时间未同步 | 提示 | NTP 同步连续失败超过 24 小时 | 确认 NTP 服务器地址可达，无外网时改用内网 NTP 或手动设置时间 | 否"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "0d2f81b0a8e539101a22ac75f2870674282a6abcba1d12f3c921a65ba4d17474",
+    "parent_id": "6706db9795fabaf32ae6151e7be0ad8668e33bdb955a119cb48bf5436f7f0a13",
+    "content_hash": "cf841eda87542d6d431deaf13ca1a7c2b1b7f1d88fed116bb805754734fc18f7",
+    "content": "指示灯状态\n\n指示灯 | 状态 | 含义 | 处理建议\n\nPWR | 常亮 | 供电正常 | 无需处理\n\nPWR | 不亮 | 无供电或电源损坏 | 测量输入电压，更换电源适配器\n\nSYS | 每秒闪烁一次 | 系统运行正常 | 无需处理\n\nSYS | 快速闪烁 | 系统异常 | 断电重启，仍异常则导出日志报修\n\nSYS | 常亮不闪 | 系统启动中或已卡死 | 等待 90 秒，仍常亮则断电重启\n\nCOM | 闪烁 | 串口有数据收发 | 无需处理\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+    "generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+    "chunk_id": "f939d5816393858781a0b103b12c8895708a39dd6c49e502f53b3a787a2d558c",
+    "parent_id": "6706db9795fabaf32ae6151e7be0ad8668e33bdb955a119cb48bf5436f7f0a13",
+    "content_hash": "7bff411feeb9f4451a4abf3160203a74842acc15451dc4acd9445153e62ad087",
+    "content": "则断电重启\n\nCOM | 闪烁 | 串口有数据收发 | 无需处理\n\nCOM | 不闪 | 串口无数据 | 排查接线、串口参数、从站地址\n\nNET | 常亮 | 北向连接已建立 | 无需处理\n\nNET | 慢闪 | 正在重连 | 检查网络与证书，查看 ERR-6003 与 ERR-6008\n\nALM | 常亮 | 存在未确认的严重告警 | 登录 Web 界面查看告警列表"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "2c49f77b413bb7420bec3a1d0bb0fcf0d1c9e83caee8f14f08994423be93d9de",
+    "parent_id": "b8d3fc1be8063dd6d80f7a23243174674a150857fc37bebcd60cb6dd6f8d423c",
+    "content_hash": "d376ad70fd9dc5498f9807ac9415094de06a8ccd1a345ef01b11c734c39789d3",
+    "content": "GTE 系列网关 现场安装与维护作业指导书\n\n文档编号：GL-OPS-2024-009\n\n版本：V2.6\n\n适用型号：GTE-3000 / GTE-3000S / GTE-3000Pro\n\n编制部门：技术服务部"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "d3d463d6d45832a5f7f99877e1c028cc38d2aa87a1e4ff8d215807c7d3cee186",
+    "parent_id": "6aec77d3e8b2eebedfb5f16dfd5c9cffdf2fc98a22d4c2369b10121a46472643",
+    "content_hash": "659312df0d8636a10ff08b8b466acc05c4ca7fe393b959a5201e8629467284b1",
+    "content": "1. 作业前准备\n\n现场作业前须完成三项确认：一是确认安装位置的环境温度长期不超过 60℃，且远离变频器、大功率接触器等强干扰源；二是确认现场供电为 DC 9V 至 36V，并预留独立空开；三是确认网络条件，有线接入需提前布好网线，4G/5G 接入需确认现场信号强度不低于 -95dBm。\n\n作业工具清单：\n\n工具名称 | 规格 | 用途\n\n十字螺丝刀 | PH1 / PH2 | 端子紧固与外壳拆装\n\n万用表 | 支持直流电压 0-100V | 测量输入电压与线路压降\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "eee358aa63073579177dfa777765653fb4b082466aeaa4df23b76cc4bece6d87",
+    "parent_id": "6aec77d3e8b2eebedfb5f16dfd5c9cffdf2fc98a22d4c2369b10121a46472643",
+    "content_hash": "587754be3b7d51e7fb4ac4ce1b6cd2fa5791fa3421273479516ba400ecdd36e0",
+    "content": "\n万用表 | 支持直流电压 0-100V | 测量输入电压与线路压降\n\n网线测试仪 | RJ45 | 确认网线通断与线序\n\n笔记本电脑 | 带网口或 USB 转网口 | 配置管理口与调试\n\n信号强度检测仪 | 支持 4G/5G | 无线型号安装前的信号勘测\n\n防静电手环 | - | 拆装主板时防止静电击穿"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "e2383557d4897fb5aa03adbd3e84b5e8dfb1281fb990dfa7ccef2e2c0e9f9c46",
+    "parent_id": "253d785b9c86ec104fa3c185afef5a975ff3c320593bdcd6cbe28cbfaee24c64",
+    "content_hash": "0bcf6d849872d2d980dfd38356432f2b3ca0a7bd6596cb0ed8251807f218b157",
+    "content": "2. 安装步骤\n\n1. 断开现场电源，确认电源指示灯熄灭后再进行接线作业。\n\n2. 将网关卡扣对准 DIN 导轨，先挂上沿再向下扣紧，听到卡扣到位声即可；壁挂安装时使用 M4 螺丝固定四角。\n\n3. 接入电源：3 针端子从左到右依次为 V+、V-、PE，PE 必须接柜体接地排，接地电阻不大于 4Ω。\n\n4. 接入 RS485：A 接 A、B 接 B，总线两端启用 120Ω 终端电阻，屏蔽层单端接地。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "b6ffa189293c618a99f7eb153396c11197310b02eab3fd087aff51215c1c8ce4",
+    "parent_id": "253d785b9c86ec104fa3c185afef5a975ff3c320593bdcd6cbe28cbfaee24c64",
+    "content_hash": "3a495d171e1907c787266088d09e1013e5485623c0131ff13db17a589fbc679a",
+    "content": "、B 接 B，总线两端启用 120Ω 终端电阻，屏蔽层单端接地。\n\n5. 接入以太网：LAN1 为管理口，LAN2 为业务口，网线做完后用测试仪确认线序为 T568B。\n\n6. 无线型号安装天线，天线尽量伸出金属柜体，柜内安装会导致信号衰减 10dB 以上。\n\n7. 上电，观察指示灯：PWR 常亮表示供电正常，SYS 每秒闪烁一次表示系统运行正常，COM 闪烁表示串口有数据收发。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "fdc88ff7bbd8b380ec2e94f31e12d8c4c81549a12d08b69b80bc36d8b9866d58",
+    "parent_id": "025d6f3ee3c100aa7d822cbd2f7f5c7ed412399690dc0e67eddc92addf0db857",
+    "content_hash": "7e44756658679d448a0bd721fc5c281eb671bec93375294abca6e95955d004d6",
+    "content": "3. 调试与验收\n\n笔记本网口配置为 192.168.1.100/24，浏览器访问 https://192.168.1.10 登录 Web 界面，默认账号 admin，默认密码 Gl@2024，首次登录强制修改密码。\n\n依次完成：修改管理口 IP 为现场规划地址、配置业务口网络、添加南向设备与点位、配置北向 MQTT 连接、启动采集组、在运行监控页确认各采集组状态为运行中。\n\n验收标准：\n\n验收项 | 合格标准 | 检查方式\n\n供电电压 | 端子处实测 22V 至 26V | 万用表测量\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "1e9ebd335587e4a737dc2c93baeab128cc0be4c8120a96c03321ce6c5c7b6885",
+    "parent_id": "025d6f3ee3c100aa7d822cbd2f7f5c7ed412399690dc0e67eddc92addf0db857",
+    "content_hash": "73dd57752aa27d8eab6333ab94b7d8bf8e6714d5fdf20b84bc6c0572a1a6eda4",
+    "content": "方式\n\n供电电压 | 端子处实测 22V 至 26V | 万用表测量\n\n接地电阻 | 不大于 4Ω | 接地电阻测试仪\n\n串口通信 | 各从站超时率低于 1% | 通信质量面板观察 10 分钟\n\n点位数据 | 抽查 10 个点位与现场仪表读数一致 | 现场比对\n\n上云链路 | 数据转发状态为已连接，平台侧能收到数据 | 平台侧核对\n\n断网补传 | 拔网线 5 分钟后恢复，数据无缺口 | 查询平台历史曲线\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "f8cce58a441452455896e602c18e7530b0b7c891361051be4e17eff5305f12c1",
+    "parent_id": "025d6f3ee3c100aa7d822cbd2f7f5c7ed412399690dc0e67eddc92addf0db857",
+    "content_hash": "230b6dc3ecfb11bd6e90a8ea058c3853f44d5050cf3d1b73597dc9de156c37a8",
+    "content": "| 拔网线 5 分钟后恢复，数据无缺口 | 查询平台历史曲线\n\n重启恢复 | 断电重启后 90 秒内采集自动恢复 | 现场断电测试"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "cfa59ee45ab2539e40c87a9eafe9ac4e1b37bf27e97ef680fce576cfe2dd6d65",
+    "parent_id": "0e87134d3573a88950aefb9da69dac3198aef1bb6a7ec6aa1520820f1407ef49",
+    "content_hash": "699019aa48d11b0b3d33c72ddc327e9c39338c82f29f4b132011889028d582a7",
+    "content": "4. 日常维护\n\n月度维护：检查指示灯状态、查看 Web 界面的 CPU 与内存占用是否长期高于 80%、检查存储剩余空间是否低于 20%、导出并归档运行日志。\n\n季度维护：清理设备表面与散热片积灰、复紧电源与串口端子、核对系统时间偏差是否超过 1 分钟、导出一次完整配置文件备份。\n\n年度维护：检查电源适配器输出电压是否衰减、评估固件版本是否需要升级、对双机热备的设备做一次主备切换演练。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "6f001e1339016ae0db9286802ba8b565aa8d4a94cd0e902034e5ee448ad1ad34",
+    "parent_id": "280fd189a926dd4b75319e6b88caa68d402f956fa4710fcac4828679888b1500",
+    "content_hash": "6c1d98de62748aa3c808b74d2699afc82f4ee54d89172dec1f19005cb72111ab",
+    "content": "5. 常见故障现场处理\n\nPWR 灯不亮：先测量端子输入电压，无电压查上级空开与线路，有电压但设备不亮则更换电源适配器。\n\nSYS 灯快闪：系统异常，先断电重启；重启后仍快闪的，导出日志联系技术服务部。\n\nCOM 灯不闪：串口无数据收发，按 A/B 接反、参数不一致、从站地址错误、终端电阻缺失的顺序排查。\n\n采集组报 ERR-5021：点位配置与协议栈不兼容，多见于跨大版本升级固件之后，回退固件后按过渡版本重新升级。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "21cf367409bb74fe8748ac63e5d4f9c501d118cf1f23279a1083a9078ff69f99",
+    "parent_id": "280fd189a926dd4b75319e6b88caa68d402f956fa4710fcac4828679888b1500",
+    "content_hash": "0611d3b665206d28ce0af4fd5b3d3b12ef5a8c57e21cdfb2193ba27cf1ed8112",
+    "content": "，多见于跨大版本升级固件之后，回退固件后按过渡版本重新升级。\n\n设备频繁重启：依次排查供电是否稳定、环境温度是否超过 60℃、边缘模型数量是否超过 3 个。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+    "generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+    "chunk_id": "7e98e9330b5d71e8bf31ac27a95c3d78a33af737e0999252218158cc55c3da04",
+    "parent_id": "e97cfa712ca39f4774b7b8c652b71498c39618cb5c11a6aa5db73a883719b235",
+    "content_hash": "09d486711f755c141b9588fcc45d44ad1027de97ad3c7d692dd771b769a73d2e",
+    "content": "6. 安全注意事项\n\n带电接线严禁进行，必须断电验电后作业。\n\n拆装主板前佩戴防静电手环，主板边缘持拿，不触碰芯片引脚。\n\n高空作业系安全带，柜顶安装使用绝缘梯。\n\n作业完成后清点工具，防止金属工具遗留在柜内造成短路。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "5e8b12d492baa48f9990108013be6647d52c6d658a0002eba0de940aefdfcb66",
+    "parent_id": "e5943a4e93fbe4823e17f0fb795ae858ae80eaee98aa9cdf63e9a5bf8fcb194e",
+    "content_hash": "4dbfc683d6c018ab2a2a38da5c326c18b0b8dc7e51f0cebb28458246034d2e04",
+    "content": "广联智造股份有限公司 信息安全与数据保护管理规范\n\n文档编号：GL-SEC-2024-003\n版本：V2.8\n生效日期：2024 年 11 月 1 日\n归口部门：信息技术部"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "4df6959d1f9102a06f2fb44fa3a5f91c825b4401da8706183a151d4f9ae281c6",
+    "parent_id": "ee98a3fc8b8632f1f37d09e2ff2b2d5cf962010eadb3dfd39c6ecb86aa58eb85",
+    "content_hash": "e0d458174bf49956b4b4da093233fa6a3c6c45d3f5cbb9d03fa56240f5c4833f",
+    "content": "第一章 总则\n\n第一条 为保护公司信息资产与客户数据安全，防范信息泄露、篡改、丢失，依据《中华人民共和国网络安全法》《中华人民共和国数据安全法》《中华人民共和国个人信息保护法》，结合公司实际，制定本规范。\n\n第二条 本规范适用于公司全体员工、实习生、外包人员，以及因业务需要接触公司信息系统的第三方人员。\n\n第三条 信息安全实行\"谁主管谁负责、谁使用谁负责\"的原则。信息技术部负责技术措施与日常监督，各部门负责人为本部门信息安全第一责任人。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "4cc602e08796ca36c5e59b661785ca1139c50728bca27f9f7cdf179ab841ed20",
+    "parent_id": "6d299181d458d3294aa8d1151df400361f26fb246a6cdad8ac0223f5fa3f497b",
+    "content_hash": "0d77aaec16d1bf546d4becb2bcb049bc536329c2209356e9d4546d814ad53fc8",
+    "content": "第二章 信息资产分级\n\n第四条 公司信息资产按敏感程度分为四级：\n\n**绝密**：核心源代码、固件签名私钥、未公开的产品设计图纸、并购与融资材料。仅限授权名单内人员访问，访问全程留痕。\n\n**机密**：客户名单与联系方式、合同与报价、员工薪酬数据、生产工艺参数、客户现场的点位配置文件。按岗位授权访问。\n\n**内部**：内部管理制度、会议纪要、项目周报、培训材料。全体员工可访问，不得对外传播。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "9178c6de441866685c4508abf59053f54b028d750b0f7d867f8a620c80f9d0fe",
+    "parent_id": "6d299181d458d3294aa8d1151df400361f26fb246a6cdad8ac0223f5fa3f497b",
+    "content_hash": "958c409680d6374bc491e972fdf617d7b9e1d37da4214d85fb5944a4889810ef",
+    "content": "会议纪要、项目周报、培训材料。全体员工可访问，不得对外传播。\n\n**公开**：产品彩页、公开发布的技术手册、官网内容、新闻稿。无访问限制。\n\n第五条 文件创建者负责标注密级。未标注的默认按\"内部\"处理。密级需要变更的，由原创建者提出，部门负责人审批。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "40b643bf789e6be6cf157f898aba6aa980aa8dc4d80119b111a99c925cca9ecc",
+    "parent_id": "50bf6d02dd65ff760433e49053f9f1f286ab5998c048aa2b92fcb8feb77a197d",
+    "content_hash": "663e6a67e3721f7c0af9970c05087ec5755e3019d616c007470c47c3f30fe468",
+    "content": "第三章 账号与权限\n\n第六条 员工入职时由信息技术部按岗位开通账号，包括域账号、OA、邮箱、代码仓库、生产系统等。账号遵循最小权限原则，只开通履行岗位职责所必需的权限。\n\n第七条 账号实行实名制，严禁共用账号、出借账号。因共用账号造成的安全事件，由账号所有人承担责任。\n\n第八条 密码要求：长度不少于 12 位，包含大写字母、小写字母、数字、特殊字符四类中的至少三类，不得使用姓名、生日、工号、连续字符。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "1f5daac9f5382b5246e38029a777254809c42966568f6e7a35ddee0175f1f311",
+    "parent_id": "50bf6d02dd65ff760433e49053f9f1f286ab5998c048aa2b92fcb8feb77a197d",
+    "content_hash": "f51e2174c8c25fc34856e114681a73e0a1032c955deb284cd19fcf59d874d9af",
+    "content": "、特殊字符四类中的至少三类，不得使用姓名、生日、工号、连续字符。密码每 90 天强制更换，新密码不得与前 5 次重复。\n\n第九条 涉及绝密与机密资产的系统必须启用双因素认证。远程访问公司内网必须通过 VPN，且 VPN 强制双因素认证。\n\n第十条 权限变更：员工转岗后 3 个工作日内由原部门提交权限回收申请；离职当日冻结全部账号，30 日后删除。信息技术部每季度做一次权限复核，清理僵尸账号与超范围权限。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "a859f154d87e799c14a79e5717bcd7e3d001b40580fc57a1ca771c416151be5a",
+    "parent_id": "16f73b1d2f8682ec88a87d43d6a58fd79a910270c33e1c6dab7247c2b938a599",
+    "content_hash": "0aaad7ff181e3774428b783325d31b25150aa07074c319531cf0f3d3b65eff4f",
+    "content": "第四章 终端与网络安全\n\n第十一条 办公终端必须安装公司统一的终端管理软件与杀毒软件，禁止卸载或停用。系统补丁在发布后 30 日内完成安装，高危漏洞补丁在 7 日内完成。\n\n第十二条 终端必须启用磁盘加密与屏幕锁，锁屏时间不超过 10 分钟。笔记本电脑离开办公区时须随身携带，不得放置在车内或无人看管处。\n\n第十三条 未经批准，禁止在办公终端安装破解软件、来源不明的工具、远程控制软件。研发调试确需使用的，向信息技术部申请白名单。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "d44331e5d4e787e7ab95e21a7422187908569857735d57821158453258898889",
+    "parent_id": "16f73b1d2f8682ec88a87d43d6a58fd79a910270c33e1c6dab7247c2b938a599",
+    "content_hash": "96375ed80ff40b5e8c7d74c162015721a2c5311361a619b04f2f5986b3bed0ee",
+    "content": "、远程控制软件。研发调试确需使用的，向信息技术部申请白名单。\n\n第十四条 USB 存储设备默认禁用。确需使用的，申请开通并使用公司统一发放的加密 U 盘，加密 U 盘丢失须在 24 小时内报告。\n\n第十五条 办公网、生产网、访客网物理或逻辑隔离。访客 Wi-Fi 仅提供互联网访问，不能访问任何内部系统。生产网设备不得直接接入互联网，需要外网访问时经堡垒机或工业防火墙代理。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "abd0cb755b0b6c6f1081408f4d5f51998a2c90769427cbee90617494b380d834",
+    "parent_id": "bf7fff958b75f12fff6690b7c1bb73b637c2df037641ce58bda272810dd60913",
+    "content_hash": "7a266f25af6194a03bf9163837f2abd880de5887794b5cdffca8f510839e2df8",
+    "content": "第五章 数据保护\n\n第十六条 客户数据的收集遵循最小必要原则，只收集业务必需的字段，收集前告知用途并取得授权。\n\n第十七条 客户现场的点位配置文件、运行日志属于机密资产，导出后须存放在公司指定的加密存储空间，禁止存放在个人网盘、个人邮箱、微信文件传输助手。\n\n第十八条 数据传输：机密及以上级别的数据对外传输必须加密。邮件发送时使用加密压缩包，密码通过另一渠道告知接收方。禁止使用未经审批的第三方文件传输工具。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "104d0cb0dcf4634c12b6a9286d03ba2b695796f836cc7059253df6ac87069411",
+    "parent_id": "bf7fff958b75f12fff6690b7c1bb73b637c2df037641ce58bda272810dd60913",
+    "content_hash": "134c22645b39ea79579c2c768fb54a8a6e8e2e75327df6b4946f0b2cb6092af7",
+    "content": "过另一渠道告知接收方。禁止使用未经审批的第三方文件传输工具。\n\n第十九条 数据备份：核心业务系统每日增量备份、每周全量备份，备份数据异地保存，保留期不少于 6 个月。信息技术部每半年做一次恢复演练，验证备份可用性。\n\n第二十条 数据销毁：存储介质报废前须做物理销毁或不可恢复的擦除，由信息技术部统一执行并登记。纸质机密文件使用碎纸机销毁，不得直接投入垃圾桶。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "dd3e24f5ddcc3dc63c12e6b62074de0be27caf9c34039f074154a2620654790e",
+    "parent_id": "bf7fff958b75f12fff6690b7c1bb73b637c2df037641ce58bda272810dd60913",
+    "content_hash": "029c724383ac1d8f257a44475bc05fa02e055037cb7a6a8178ee882504008841",
+    "content": "执行并登记。纸质机密文件使用碎纸机销毁，不得直接投入垃圾桶。\n\n第二十一条 个人信息处理遵循《个人信息保护法》，涉及员工与客户个人信息的系统，须记录处理日志并保存不少于 3 年。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "d93c03376bf8751903a039e4948b15a2c5f3952e8eaf421c1807f9b2ae39cb3f",
+    "parent_id": "2b0acf99b8d3550636aa1c0b9e478d22e85d071887d93f055e8ca3a5aba85f79",
+    "content_hash": "40ece05bb72f767ce487a25f277812ec9fbb5b2375da7d86004bec5720b7d3e9",
+    "content": "第六章 开发安全\n\n第二十二条 源代码统一存放在公司代码仓库，禁止上传到 GitHub、Gitee 等公共平台。开源组件引入前须做许可证合规审查，禁止在闭源产品中使用 GPL 类传染性协议的组件。\n\n第二十三条 代码中禁止硬编码密码、密钥、令牌。敏感配置通过配置中心或环境变量注入，配置中心的访问受权限控制并全程审计。\n\n第二十四条 固件签名私钥保存在硬件加密机中，签名操作需两名授权人共同发起。私钥不得导出、不得复制到任何终端。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "30c59548e8446440c14059454d2229004f1d8873c4f084430ba1c42a67d3d58c",
+    "parent_id": "2b0acf99b8d3550636aa1c0b9e478d22e85d071887d93f055e8ca3a5aba85f79",
+    "content_hash": "b031f1bfa205276845905060c54b179968af8345faad6c0a2a35fe8567dfd5e3",
+    "content": "操作需两名授权人共同发起。私钥不得导出、不得复制到任何终端。\n\n第二十五条 版本发布前须完成安全测试，包括依赖组件漏洞扫描、静态代码扫描、接口越权测试。高危问题未修复的不得发布。\n\n第二十六条 生产环境数据禁止直接用于开发与测试。确需使用的，先做脱敏处理，脱敏方案由信息技术部审核。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "3f2bd2e85902bca84e62894859aca967b42d18143465d92de0e077aeae66a2ae",
+    "parent_id": "49dace84b6eb017ba9e70ccdaa3ec260397bf81bfef2065420b6622f04be7e72",
+    "content_hash": "3a3addf0e7f441c5ddea9b01c6243c0d371901ddb55a7e216620ece0e54560b4",
+    "content": "第七章 第三方管理\n\n第二十七条 与第三方合作前签署保密协议，明确数据使用范围、保存期限、销毁要求与违约责任。\n\n第二十八条 外包人员账号单独标识，权限仅限项目范围，合同结束后立即回收。外包人员不得接触绝密级资产。\n\n第二十九条 第三方接入公司网络的设备须先经信息技术部安全检查，检查项包括补丁状态、杀毒软件、是否存在恶意程序。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "7778edd8eb9a6a99883297e108bb57ae15fff6e28b2d5b189cc4780d38bb287e",
+    "parent_id": "936c7da43423479e88b3747123798860d76241aaec89d4335f9da2a11392430d",
+    "content_hash": "6c757db139c55b12924c93d80458e203fb28d8850663f917c53a5c11e6c0a387",
+    "content": "第八章 安全事件处置\n\n第三十条 发现以下情形应在 1 小时内报告信息技术部：账号异常登录、终端感染病毒或勒索软件、机密文件外泄、设备或存储介质丢失、收到可疑钓鱼邮件并已点击。\n\n第三十一条 安全事件处置流程：报告 → 隔离受影响系统 → 评估影响范围 → 处置与恢复 → 复盘并输出改进措施。重大事件由信息技术部报总经理，并按法规要求在规定时限内向监管部门报告。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "3905ca08dec2093bacd4f44fbc1dec06a96d3cf7cb2a1ffac5f812848c33580c",
+    "parent_id": "936c7da43423479e88b3747123798860d76241aaec89d4335f9da2a11392430d",
+    "content_hash": "218b4f40915eb916880586b71d256ac3a31d76d97af9afa1e852aa154ab4d458",
+    "content": "信息技术部报总经理，并按法规要求在规定时限内向监管部门报告。\n\n第三十二条 隐瞒不报或延迟报告导致损失扩大的，按员工手册第三十条从严处理。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "341c4cbbede343c74fa96922bcb9f4496ee680c766232daefe0743bb89722cbb",
+    "parent_id": "2e0922c49dee1c0f8bd6c4d413d77c620946aa45e60c8a7c1373d813764c8179",
+    "content_hash": "853a8787ae2a9c4a605a5c90187781c4a1a458ae04b74143eca32c28194338a0",
+    "content": "第九章 培训与考核\n\n第三十三条 新员工入职培训包含信息安全模块，考核不通过的不予转正。全体员工每年参加一次信息安全复训，复训包含钓鱼邮件演练。\n\n第三十四条 信息技术部每半年组织一次全员钓鱼邮件演练，点击率纳入部门管理考核。同一员工连续两次中招的，安排专项辅导。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "2a6220fc74e44629b2570338908a5171",
+    "generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+    "chunk_id": "b1019b93a8ac508722f2540c535e1091e2094879a6861b0ed9caac3c52032829",
+    "parent_id": "9ea29c56f4e945843e2ecfc26b08c5df218ad7d36e71977d3489c3e87af71507",
+    "content_hash": "e0a6a9b73c1aeabd46ca969781085875deeab33be3cb5e9d7e8a0cba9ea269d2",
+    "content": "第十章 附则\n\n第三十五条 本规范由信息技术部负责解释，与国家法律法规冲突的，以法律法规为准。\n\n第三十六条 本规范自生效之日起施行，原《信息安全管理办法》（GL-SEC-2022-003）同时废止。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "f8e2803416bccc82b9508ccacda2d5aace01b048b95c588bcc566e13d1058cbb",
+    "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+    "content_hash": "62847cc8512b0c81e25aedcbf00efd7cb039e57213e32786aabd4fba9868e0e4",
+    "content": "广联智造股份有限公司\n\n售后服务政策与质量保证条款\n\n文档编号：GL-SVC-2024-002\n\n版本：V4.2\n\n生效日期：2024 年 8 月 1 日\n\n归口部门：客户服务中心\n\n第一条 适用范围\n\n本条款适用于客户向广联智造股份有限公司采购的 GTE 系列工业智能\n\n网关及其配件。销售合同中另有约定的，以合同约定为准；合同未约\n\n定的事项，按本条款执行。\n\n第二条 质量保证期\n\n一、GTE-3000、GTE-3000S、GTE-3000Pro 整机质量保证期为自出厂\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa",
+    "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+    "content_hash": "663fc99969648169592dccbb47aa165786f1e3fa345ef829e42aec103d6cd0f4",
+    "content": "量保证期\n\n一、GTE-3000、GTE-3000S、GTE-3000Pro 整机质量保证期为自出厂\n\n之日起 24 个月。质保期以设备铭牌标注的出厂日期为准。\n\n二、客户能提供有效购买凭证的，可按购买日期起算，最长顺延 3 个\n\n月。\n\n三、电源适配器、天线、端子、导轨卡扣等配件的保修期为 12 个月。\n\n四、单独采购的备件自签收之日起保修 6 个月；随整机维修更换的备\n\n件跟随整机剩余质保期，剩余不足 3 个月的按 3 个月计。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "116c930e7d689060f79e761d33ec9e823c544e839429f0d22179b92aed4cb9ec",
+    "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+    "content_hash": "ef090dea5a5dfe577b54b328fc0a834654bf30593c00659325361f98ed6a801c",
+    "content": "\n件跟随整机剩余质保期，剩余不足 3 个月的按 3 个月计。\n\n五、质保期内经两次维修仍未解决同一故障的，客户可申请换货，换\n\n新设备的质保期按原设备剩余质保期计算，剩余不足 3 个月的按 3 个\n\n月计。\n\n第三条 免费保修范围\n\n质保期内，因设计、材料、制造工艺缺陷导致的功能性故障，公司提\n\n供免费维修或更换，包括但不限于：主板元器件失效、接口虚焊、电\n\n源模块异常、无线模组不识别、存储芯片写入失败。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "32cf498a51f4b2c433d477da64ba9bf9625f5fca2edd68db8a9efbfa925d0a59",
+    "parent_id": "bdd126aa2c93b0b35836478b984d943277729c3fc2aa8091a61add476ebc56ee",
+    "content_hash": "7540e33f774d84d73ac63313d08c94ae7f053bd26b70a42f6076e687a5aa9d99",
+    "content": "口虚焊、电\n\n源模块异常、无线模组不识别、存储芯片写入失败。\n\n第四条 不属于免费保修的情形\n\n一、超出质量保证期。\n\n二、未按产品手册要求使用，例如输入电压超出 DC 9V 至 36V 范围、"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "854759b89bf5f698a93f2bd657298779d3ee4b3cbc2ca31228f7b17747e89b56",
+    "parent_id": "8f5c0d0078c6c6f3f5a25c6ae082e5a9e74bd5f7a3ef238e08b15790f3fa6bbf",
+    "content_hash": "b3bfc5e41b79308c87cc4a9a9d9d2898cfba0e30406bbbba527c76c600bf8faf",
+    "content": "环境温度长期超过 70℃、未做接地导致的通信板损坏。\n\n三、客户自行拆机、改装，或设备封条破损。\n\n四、水浸、火灾、雷击、地震、电涌等不可抗力造成的损坏。\n\n五、外壳明显机械性损伤，例如摔落导致的结构变形。\n\n六、使用非广联智造发布的固件，或安装未经授权的第三方软件导致\n\n的故障。\n\n七、正常使用产生的外观磨损、丝印褪色，不影响功能的，不在保修\n\n范围也不影响其他部件的保修。\n\n第五条 服务响应时效\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "e1f2709ba3a5fb11e89839b1b2b8a4c410d192e24ae37a750ad4929373593285",
+    "parent_id": "8f5c0d0078c6c6f3f5a25c6ae082e5a9e74bd5f7a3ef238e08b15790f3fa6bbf",
+    "content_hash": "b65845b0a35349dd4bb43bcc02ae82294010ce8fd1c3e3e25a17764993dce697",
+    "content": "保修\n\n范围也不影响其他部件的保修。\n\n第五条 服务响应时效\n\n一、服务热线 400-820-9600，工作日 8:30 至 20:30，节假日 9:00\n\n至 18:00。\n\n二、远程支持：接到报修后 2 小时内响应，通过电话、远程桌面或日\n\n志分析协助排查。\n\n三、寄修服务：我方收到设备起 5 个工作日内完成检测与维修并寄\n\n回。质保期内往返运费由公司承担；质保期外，客户承担寄出运费，\n\n公司承担寄回运费。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "dbe3b99d08baa081eeaa97989e3f132d39a9b3bff1b25a7cb34e643d6313162e",
+    "parent_id": "8f5c0d0078c6c6f3f5a25c6ae082e5a9e74bd5f7a3ef238e08b15790f3fa6bbf",
+    "content_hash": "dd3a43c8cdfb082c07aac5b6a27ff12c4685f04af2f4cb45cf2e98c959686c1a",
+    "content": "公司承担；质保期外，客户承担寄出运费，\n\n公司承担寄回运费。\n\n四、上门服务：适用于购买上门服务包的客户，或单笔采购 50 台以\n\n上的项目客户。省会城市 24 小时内到达现场，其他地级市 48 小时内\n\n到达，偏远地区双方另行约定。\n\n第六条 备机借用\n\n签订年度服务协议的客户，在设备返修期间可申请备机借用，借用期\n\n最长 15 天。备机为同型号或更高型号，配置由我方工程师协助导入。\n\n逾期未归还的，按设备原价的 1% 每日收取占用费。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "68a8a68794fab459986ea321eacf1747fd8b8606e94e85d9b7f6cb10b29dd70d",
+    "parent_id": "8f5c0d0078c6c6f3f5a25c6ae082e5a9e74bd5f7a3ef238e08b15790f3fa6bbf",
+    "content_hash": "bf31694e5115ef3fe054c09fcef2c3741533c3e303da453b9d887c2a5b9ef4f2",
+    "content": "助导入。\n\n逾期未归还的，按设备原价的 1% 每日收取占用费。\n\n第七条 有偿维修\n\n一、不属于免费保修范围的故障，按实际更换的物料成本加人工费计\n\n收，维修前提供报价单，客户确认后实施。\n\n二、有偿维修的部件自维修完成之日起保修 3 个月。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "2a8802583ee9a479876f3bf461ceb611d6a144a4a57d4f69437ee94036a82b85",
+    "parent_id": "67957ddbb7288223e7105b64b9d2ab98f6c311c63fcc5fc8a25a6329e9459985",
+    "content_hash": "dcb889aa10f20e63e8d2426a0bcdaf73594e22eb3688f8e8c461d9f828dfbc8f",
+    "content": "三、检测后确认无故障的，收取检测费 200 元；客户放弃维修的，设\n\n备原样寄回，运费由客户承担。\n\n第八条 技术支持内容\n\n一、产品选型建议、点位规划建议。\n\n二、首次部署的远程指导，含管理口配置、南向设备接入、北向平台\n\n对接。\n\n三、固件升级方案制定与升级过程陪同。\n\n四、二次开发接口文档与示例代码，接口包括 RESTful API 与 OPC UA\n\nServer。\n\n第九条 停产型号的支持\n\n产品停产后，公司继续提供不少于 3 年的备件与维修支持。GTE-2000\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "d54ef2b7b33761880400548296130d7e0f1a9cfe41d3e1baa9fdd5e6ce78b4f9",
+    "parent_id": "67957ddbb7288223e7105b64b9d2ab98f6c311c63fcc5fc8a25a6329e9459985",
+    "content_hash": "05ff6d89e107978c503112abbde52bfca6ccc40a9e15dc1ccaff2877a2fe0e4c",
+    "content": "产品停产后，公司继续提供不少于 3 年的备件与维修支持。GTE-2000\n\n系列已于 2023 年 12 月停产，支持期至 2026 年 12 月 31 日。支持期\n\n内按库存供应备件，库存售罄后提供以旧换新或迁移方案。\n\n第十条 责任限制\n\n一、公司对设备故障承担的赔偿责任以该设备的采购金额为上限。\n\n二、公司不对因设备故障导致的间接损失承担责任，包括产线停机损\n\n失、数据丢失导致的经营损失、第三方索赔。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+    "generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+    "chunk_id": "6d6db07f499313f26568b22daad668b22bd7a98827caa2835c09c8b69ee121f0",
+    "parent_id": "67957ddbb7288223e7105b64b9d2ab98f6c311c63fcc5fc8a25a6329e9459985",
+    "content_hash": "a383b374195b3b6dbe53d24d7b800772c3931bca208e7b0b610cedac4ebf765a",
+    "content": "，包括产线停机损\n\n失、数据丢失导致的经营损失、第三方索赔。\n\n三、客户应自行做好数据的中心侧备份，设备本地缓存不作为长期存\n\n储手段。\n\n第十一条 争议解决\n\n因本条款产生的争议，双方应协商解决；协商不成的，提交公司所在\n\n地有管辖权的人民法院诉讼解决。\n\n第十二条 附则\n\n本条款由客户服务中心负责解释，自生效之日起施行，原《售后服务\n\n条款》（GL-SVC-2022-002）同时废止。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "ed8ad8ca8f0753657cb9758e978493714e6deae42011802ca5f0da76f97163ad",
+    "parent_id": "079ec9c3d6766c034a161dc53933955fe82ad383a0d88d475eee77c653b11c95",
+    "content_hash": "c90a1d2826b8f6f92d115120d9f812b452a44f56ffdcba49b16f9fba3befc542",
+    "content": "广联智造 GTE 系列固件升级与版本发布说明\n\n文档编号：GL-PRD-2024-023\n版本：V1.8\n适用型号：GTE-3000、GTE-3000S、GTE-3000Pro\n维护部门：产品部 固件组\n\n一、固件版本命名规则\n\n固件版本号形如 3.2.14-r5，四段含义如下：\n\n3   主版本号，硬件平台大改或协议栈重构时递增\n2   次版本号，新增功能时递增\n14  修订号，缺陷修复时递增\nr5  发布批次，同一修订号的重新打包，功能不变\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "050d29b32199b0d344e1196ac62a5e41bd7c2decef86208ce89d3c1164779ab3",
+    "parent_id": "079ec9c3d6766c034a161dc53933955fe82ad383a0d88d475eee77c653b11c95",
+    "content_hash": "a2e0728ef6e355f52cb0e9078ae9505fcdb440288a23630183c2f61965bce346",
+    "content": "陷修复时递增\nr5  发布批次，同一修订号的重新打包，功能不变\n\n主版本号不同的固件不能直接升级，例如 2.x 升 3.x 必须先升到 2.9.20 过渡版本，再升 3.0.0，跳版升级会导致配置文件无法解析，设备启动后点位全部丢失。\n\n二、当前在维版本\n\n3.2.14-r5   稳定版，2024 年 9 月发布，推荐生产环境使用\n3.3.6-r2    功能版，2024 年 12 月发布，新增 5G 双卡双待和 MQTT 5.0 支持\n2.9.20-r8   维护版，仅修复严重缺陷，2025 年 12 月 31 日停止维护\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "9bd255f359ef6e4dac48c483627b2385eff65817e9c01a524f2b6fbcb8bbcf2b",
+    "parent_id": "079ec9c3d6766c034a161dc53933955fe82ad383a0d88d475eee77c653b11c95",
+    "content_hash": "161cf8449785e9d9fb02d27cee5dd33a01673d029a43ccd5785bb79debb0e310",
+    "content": "   维护版，仅修复严重缺陷，2025 年 12 月 31 日停止维护\n\n三、3.3.6 主要变更\n\n新增功能：\n1. MQTT 5.0 支持，可使用共享订阅和主题别名，长连接场景下报文开销降低约 15%\n2. GTE-3000S 与 GTE-3000Pro 支持 5G 双卡双待，主卡故障时 30 秒内自动切换到备卡\n3. 采集组支持导入导出为 Excel，字段包括点位名称、寄存器地址、数据类型、缩放系数\n4. Web 界面新增\"通信质量\"面板，展示各南向设备的响应耗时与超时率\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "6cc5c35c250475a3825f90eb984f1f56d6107a34707f2d7f6045458d702b394f",
+    "parent_id": "079ec9c3d6766c034a161dc53933955fe82ad383a0d88d475eee77c653b11c95",
+    "content_hash": "e8c7060e899818d3aeda4aa87fd94cabcd3b4af947b669565370e903d607601f",
+    "content": "Web 界面新增\"通信质量\"面板，展示各南向设备的响应耗时与超时率\n5. 边缘规则支持窗口函数，可计算 5 分钟滑动平均值\n\n缺陷修复：\n1. 修复 RS485 在 115200bps 下长时间运行偶发丢帧的问题，原因是串口驱动缓冲区在高负载下未及时清空\n2. 修复断网补传时数据顺序错乱的问题，补传队列改为严格按时间戳排序\n3. 修复配置文件导入后 DO 输出状态未复位的问题\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "05581212c76ecd0ea5625d8057512edb4157862c5d11ee3360b52f5738566795",
+    "parent_id": "079ec9c3d6766c034a161dc53933955fe82ad383a0d88d475eee77c653b11c95",
+    "content_hash": "379c7281cfadb449d30fe1cc6124ba77726834d302180c8b264e0287ed8550c3",
+    "content": "时间戳排序\n3. 修复配置文件导入后 DO 输出状态未复位的问题\n4. 修复 OPC UA Server 在客户端异常断开后会话未释放，累计超过 64 个后拒绝新连接的问题\n5. 修复设备时间未同步时日志时间戳为 1970 年的问题\n\n已知问题：\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "50e3f487dc3e1dda83635ee11fbb1eb014032fcf27a8975d5f9dee29a0ee4047",
+    "parent_id": "8e2bb91e22d98062855214e5c3d58916c101738b521c3154529fedecdd6c9647",
+    "content_hash": "48ef1af126bd8e5329059b79175be018407a5f53a6c1413d0ac139bc86e6a944",
+    "content": "1. GTE-3000Pro 在同时运行 4 个以上 ONNX 模型时内存占用偏高，建议单设备模型数不超过 3 个\n2. FOCAS 协议连接部分老款 FANUC 系统时首次握手较慢，约需 20 秒\n\n四、升级前准备\n\n1. 在 Web 界面【系统维护】→【配置管理】导出当前配置，文件名建议带日期，例如 line3-gw01-20241220.glcfg\n2. 在【系统维护】→【日志下载】导出最近 7 天日志，便于升级后对比\n3. 确认设备电源稳定，升级过程中断电会导致固件损坏，需要返厂刷机\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "3270cc9082b28e12d08ecb5f875c96075a195dea9c75f24703dd78c432b8ed30",
+    "parent_id": "8e2bb91e22d98062855214e5c3d58916c101738b521c3154529fedecdd6c9647",
+    "content_hash": "fbbecf4c36726f0e811db9402354fa2b691273982f88dbf49e0d9675da6b8076",
+    "content": " 确认设备电源稳定，升级过程中断电会导致固件损坏，需要返厂刷机\n4. 确认当前固件版本与目标固件版本主版本号一致\n5. 通知产线相关人员，升级期间数据采集中断 3 到 5 分钟\n\n五、升级操作步骤\n\n方式一：Web 界面升级（推荐）\n\n1. 浏览器访问设备管理口 https://192.168.1.10，用管理员账号登录\n2. 进入【系统维护】→【固件升级】\n3. 点击\"选择文件\"，上传 .glfw 固件包\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "d32c97b317117670de0555e207882aa734a3ad325a0d01c27fe8690698457aee",
+    "parent_id": "8e2bb91e22d98062855214e5c3d58916c101738b521c3154529fedecdd6c9647",
+    "content_hash": "1691b4cdbffaea65c1493171060299ca9260def8604b35ccd5a7c68b29f6e80b",
+    "content": "护】→【固件升级】\n3. 点击\"选择文件\"，上传 .glfw 固件包\n4. 系统自动校验签名和型号匹配，校验通过后\"开始升级\"按钮变为可点击\n5. 点击\"开始升级\"，页面显示进度条，此时不要关闭页面、不要断电\n6. 进度到 100% 后设备自动重启，约 60 秒后 Web 界面恢复访问\n7. 登录后在【运行监控】确认版本号已更新，各采集组状态为\"运行中\"\n\n方式二：批量升级\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "34420d728fc3133fe337664ccef1826adaf6184b46c3a87df59e470dd6ee5dc5",
+    "parent_id": "8e2bb91e22d98062855214e5c3d58916c101738b521c3154529fedecdd6c9647",
+    "content_hash": "f78923efce285bdb5a092700c4a73984e51b2f8055543923a14994a611080e56",
+    "content": "认版本号已更新，各采集组状态为\"运行中\"\n\n方式二：批量升级\n\n超过 20 台设备时使用广联智造设备管理平台批量下发。平台按分组推送固件，支持分批灰度：先升级 10% 的设备，观察 24 小时无异常后再推送剩余设备。\n\n六、升级失败的处理\n\n现象一：上传固件包后提示\"签名校验失败\"\n原因是固件包不完整或来源不可信。重新从官方渠道下载，核对 SHA256 校验值。\n\n现象二：提示\"型号不匹配\"\nGTE-3000 与 GTE-3000S 的固件包不通用，检查包名中的型号标识。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "393b5650c1db28ad714032838951e1cd00c01efea1e6e3c9bf8d518743b16bcd",
+    "parent_id": "8e2bb91e22d98062855214e5c3d58916c101738b521c3154529fedecdd6c9647",
+    "content_hash": "a4eb4948fd05983d624bfe2e9eb67d972c6372b834f195924dc1d2b827ebef10",
+    "content": "\"\nGTE-3000 与 GTE-3000S 的固件包不通用，检查包名中的型号标识。\n\n现象三：升级后设备无法访问\n先确认管理口 IP 是否变化，用直连方式访问 192.168.1.10。仍无法访问时长按 RESET 10 秒恢复出厂设置，再导入升级前导出的配置文件。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "9e1bd1331be720016effa09046d3de0007b6bbc2ac74d804042dcbaad27fe877",
+    "parent_id": "f6d6995c4bba02641dfe27a10749deb686a1205be299c4e2ed1f15cbcf9060b6",
+    "content_hash": "faacfe4231d439fd87035f82a5097d1219e0ab55ebd7c3515daf7d023c60dfdf",
+    "content": "现象四：升级后采集组不运行，日志报 ERR-5021\n这是点位配置与新版本协议栈不兼容，多见于 2.x 跨版本升到 3.x。回退到升级前版本，走 2.9.20 过渡版本重新升级。\n\n七、固件回退\n\n设备保留上一个版本的固件镜像，在【系统维护】→【固件升级】页面点击\"回退到上一版本\"即可，回退耗时约 2 分钟。回退只保留一个历史版本，连续升级两次后无法回退到更早的版本。\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "7afd7a8d66164c929008838721153cfc",
+    "generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+    "chunk_id": "9e7b2ad1f8b50dd03dfee90f966207abbb4fb394c4b20e168b99ab92921c6483",
+    "parent_id": "f6d6995c4bba02641dfe27a10749deb686a1205be299c4e2ed1f15cbcf9060b6",
+    "content_hash": "5d0130298d24602ddf664a0bcd56ec8a98ce51d65a949aaa32a88858f2cb1b7f",
+    "content": "回退只保留一个历史版本，连续升级两次后无法回退到更早的版本。\n\n回退后配置文件会自动降级适配，但新版本中新增的配置项会丢失，例如从 3.3.6 回退到 3.2.14 时，5G 双卡配置和窗口函数规则都会被清除。\n\n八、版本支持周期\n\n稳定版自发布之日起提供 24 个月的缺陷修复支持，功能版为 12 个月。停止维护的版本不再发布安全补丁，建议在停止维护前 3 个月完成升级规划。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "807b45911bb4a11cd70eca89c0053d3ced8b6ee9e703e3bac71ff37ddc9148bb",
+    "parent_id": "90b4c290229f3aab6da12476c011b03aa591a808e9da800f592d76de70bf2e07",
+    "content_hash": "949f4c201ad9b74f049ec672b21ec1c4ad95c2e91f02688ccea444cff53a6876",
+    "content": "广联智造股份有限公司 备件供应与退换货说明\n\n文档编号：GL-SVC-2024-018\n版本：V3.1\n归口部门：客户服务中心 / 供应链部\n生效日期：2024 年 10 月 1 日\n\n一、适用范围\n\n本说明适用于广联智造 GTE 系列工业智能网关及其配件的备件采购、退货、换货业务。项目合同中另有约定的，以合同条款为准。\n\n二、备件目录与价格\n\n常备备件及参考价格（含税，单位：元）：\n\nGTE-3000 主板                    1280\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "5fe4b81abdf999a753866a53f2049bf32b723bd7fd4634f1a754cfd6f6d8e17b",
+    "parent_id": "90b4c290229f3aab6da12476c011b03aa591a808e9da800f592d76de70bf2e07",
+    "content_hash": "8041103d0d7c8b686000508a02181e6ef01f6f92afbf36a0f2be8c89ac8eea4e",
+    "content": "元）：\n\nGTE-3000 主板                    1280\nGTE-3000S 主板                   1860\nGTE-3000Pro 主板                 3450\n24V/2A 工业电源适配器              120\n3 针电源凤凰端子                    15\n串口端子（5 针）                    18\nDIN 导轨卡扣                       25\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "8a1a778ab65d570edf1dfa24adebf23db2ed910e14dd54dd487e39104868c8a7",
+    "parent_id": "90b4c290229f3aab6da12476c011b03aa591a808e9da800f592d76de70bf2e07",
+    "content_hash": "3b4d0e8ff31f0a3a433a793dd4f0277141ce426f0b967e31fbbfd97416eed831",
+    "content": "\nDIN 导轨卡扣                       25\n4G 吸盘天线（SMA 接口）             65\n5G 棒状天线（SMA 接口）             150\n防尘套件（IP54 升级）              280\n备用外壳（含铭牌重打）              420\n\n备件价格每半年调整一次，以下单当日官网公布价格为准。批量采购 20 件以上可申请折扣，由销售经理提交审批。\n\n三、备件供应周期\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "cddbf6337fa1b669ba2d6d42a9766fad3b2aab7ed3221d612ff8d6b6bd5f7c9b",
+    "parent_id": "90b4c290229f3aab6da12476c011b03aa591a808e9da800f592d76de70bf2e07",
+    "content_hash": "419c64d7e00ad77620bc048d0038876f75b0d387e09fca0b1812e2e95e1a9b7b",
+    "content": " 件以上可申请折扣，由销售经理提交审批。\n\n三、备件供应周期\n\n常备备件：付款后 2 个工作日内发货。\n非常备备件（如停产型号主板）：需评估库存与生产计划，一般 20 个工作日内交付，无法供应的在 3 个工作日内书面答复。\n紧急备件：签订年度服务协议的客户可申请紧急发货，当日 15:00 前下单的当日发出，加收 15% 加急费。\n\n四、停产型号的备件支持\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "fd1c28d7eb7f745bb0471794351d05f1c7b9fe647d4d87d709dd10de0d959a54",
+    "parent_id": "90b4c290229f3aab6da12476c011b03aa591a808e9da800f592d76de70bf2e07",
+    "content_hash": "2a7282b5fbbbab876030dd18106c2f60cdce6450bcd0cf698a293c59adc4eafa",
+    "content": "下单的当日发出，加收 15% 加急费。\n\n四、停产型号的备件支持\n\nGTE-2000 系列已于 2023 年 12 月停产，备件支持期至 2026 年 12 月 31 日。支持期内按现有库存供应，库存售罄后提供替代方案，包括以旧换新折价或迁移到 GTE-3000 系列。\n\n停产型号的备件不接受退货。\n\n五、退货政策\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "15864be99e3e64553278bbdd229c44f78523b639e95d741edda1d4f431a353bf",
+    "parent_id": "61d0ba0203d62f370d4a82d98023d6439e03941931952b9493cdc14f2eb9297c",
+    "content_hash": "2a8c4bfd8108736a5d190de039b8eabdabd0d1ec8367423eb5f4fd1e704d1e53",
+    "content": "（一）可退货情形\n\n1. 到货 7 日内，设备未拆封、包装完好、配件齐全，因客户方原因需要退货的，可申请无理由退货，客户承担往返运费，公司不收取折旧费。\n2. 到货 15 日内，经检测确认为设备本身质量问题且无法通过维修解决的，可退货，往返运费由公司承担，货款全额退回。\n3. 交付的型号、配置与合同不符，且客户不接受更换的，可退货，全部费用由公司承担。\n\n（二）不可退货情形\n\n1. 超过到货 15 日\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "dd1f3d71dc31ed9d83bceeaaae4f2eb1e8358500ea9b78c3da9241a908bddab1",
+    "parent_id": "61d0ba0203d62f370d4a82d98023d6439e03941931952b9493cdc14f2eb9297c",
+    "content_hash": "d41c663d8ffa06a58cc667355de4516a6ff0695ff76b5d0e35fe9cbf5506f0a8",
+    "content": "用由公司承担。\n\n（二）不可退货情形\n\n1. 超过到货 15 日\n2. 设备已投入使用并产生磨损、划痕、端子变形\n3. 封条破损、自行拆机\n4. 定制固件或定制硬件配置的设备\n5. 试用转采购的设备（试用期即为验收期）\n6. 促销、清仓、样机特价销售的设备\n\n（三）退货流程\n\n1. 客户提交退货申请，注明设备序列号、采购单号、退货原因，附现场照片\n2. 客户服务中心 2 个工作日内审核并答复\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "533311415a2e9aa178b05e6be873badb0144876aace02cc51be3152871597ce5",
+    "parent_id": "61d0ba0203d62f370d4a82d98023d6439e03941931952b9493cdc14f2eb9297c",
+    "content_hash": "e0ab7e41a444d1a1e2979da75df26507b84c83671530c46376be56469f8ed5a3",
+    "content": "原因，附现场照片\n2. 客户服务中心 2 个工作日内审核并答复\n3. 审核通过后由客户寄回，包装内附退货申请单复印件\n4. 我方收货后 3 个工作日内完成外观与功能检测\n5. 检测通过后 5 个工作日内办理退款，退款原路返回\n\n检测发现设备存在人为损坏的，退货申请作废，设备寄回客户，运费由客户承担。\n\n六、换货政策\n\n（一）质保期内的换货\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "fa1137b713dcfd7375559bdad928c70cecd19af42142b2f28ca2f6c7a325c8a5",
+    "parent_id": "61d0ba0203d62f370d4a82d98023d6439e03941931952b9493cdc14f2eb9297c",
+    "content_hash": "0169b3a000a989a671455100fe2e99720522cee0040e10764adafebcb5dc4afa",
+    "content": "户，运费由客户承担。\n\n六、换货政策\n\n（一）质保期内的换货\n\n设备在质保期内出现同一故障且经过两次维修仍未解决的，可申请换货。换新设备的质保期按原设备剩余质保期计算，剩余不足 3 个月的按 3 个月计。\n\n到货 30 日内出现非人为的功能性故障的，可直接申请换新，不必先走维修。\n\n（二）型号升级换货\n\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "1ccba71884e27f035c944ba7a9a4911d7d821dd20e0a5d32ffe4e320e6cae6dd",
+    "parent_id": "61d0ba0203d62f370d4a82d98023d6439e03941931952b9493cdc14f2eb9297c",
+    "content_hash": "7d58a96f9808d80665dfc94905e291c6929ec70b86d109db7399d1a90d6cb5bd",
+    "content": "故障的，可直接申请换新，不必先走维修。\n\n（二）型号升级换货\n\n采购后 90 日内，因项目需求变更需要升级到更高型号的（如 GTE-3000 换 GTE-3000S），可申请补差价换货。补差金额 = 新型号价格 - 原型号价格 × 0.9，其中 0.9 为使用折旧系数。设备须外观完好、功能正常。\n\n（三）换货流程\n\n1. 提交换货申请，注明原设备序列号与目标型号\n2. 审核通过后，公司先发新设备（需客户提供设备押金或签署《设备返还承诺函》）\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "fa52e5a6091181ea4973e206b8b8bb9cb590e58abc6e81871b430938a2234c34",
+    "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+    "content_hash": "17ead23271207b25d38b77b6a8ed12e6c579c25bb72ffd4988972dda6c8caa88",
+    "content": "3. 客户收到新设备后 10 个工作日内寄回原设备\n4. 我方检测原设备无人为损坏后，退还押金或解除承诺函\n5. 逾期未寄回的，按新设备原价开票收费\n\n七、返修与退换的包装要求\n\n1. 使用原厂包装箱，无原箱时使用不小于 5 层瓦楞纸的硬质纸箱\n2. 设备四周填充不少于 3 厘米厚的防震材料\n3. 端子、天线等小件单独装袋，避免在运输中划伤主板\n4. 箱内必须附《返修/退换申请单》，写明序列号、故障现象、联系人、联系电话\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "846ca8bbd6573aa5359ed07668325d92f92c679640799b79ca31d5c678e11d5a",
+    "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+    "content_hash": "97dc0e7ad3bee574fc88d9e197cc4a2332929f9d70cc5a76dc3151eda0ce159e",
+    "content": "附《返修/退换申请单》，写明序列号、故障现象、联系人、联系电话\n5. 寄件时选择可追踪的物流方式，不接受到付件\n\n包装不当导致运输途中新增损坏的，责任由寄件方承担。\n\n八、常见问题\n\n问：不知道设备序列号在哪看？\n答：序列号印在设备侧面铭牌上，格式 GL3000-YYWW-XXXXX，YY 为出厂年份后两位，WW 为出厂周数。也可在 Web 界面【运行监控】页面顶部查看。\n\n问：退货时发票怎么处理？\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "35bf79274acd3fe255634e9a5b57d2e7957771cc69282f5a2ab6143e4849dea7",
+    "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+    "content_hash": "02fa488c04c7f69860896fcd9722d1929811f12d6ec39b5d2db800e5fe1bf348",
+    "content": "Web 界面【运行监控】页面顶部查看。\n\n问：退货时发票怎么处理？\n答：已开具的增值税专用发票需退回原件，我方收到发票原件后再办理退款。发票已认证抵扣的，由客户开具红字信息表。\n\n问：能不能只换主板自己动手修？\n答：质保期内自行拆机会导致失去保修资格。质保期外可以购买主板自行更换，但更换后设备不再享有整机质保，仅备件本身享有 6 个月保修。\n\n问：备件也有质保吗？\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+    "generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+    "chunk_id": "079cf9b8d43a68be537c340fb6e78f8698f48c30f629c07efbf8f657e1c9a846",
+    "parent_id": "39b0948e2ff25897ac4544a30815ca6da212d1b33f14be4e6192d6a30e497213",
+    "content_hash": "58959f797a95c51915e2e095eb7605b4fe899e97facd7d009fbdfc4c898ab6ee",
+    "content": "机质保，仅备件本身享有 6 个月保修。\n\n问：备件也有质保吗？\n答：有。单独购买的备件自签收之日起保修 6 个月，随整机维修更换的备件跟随整机剩余质保期，剩余不足 3 个月的按 3 个月计。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "1bd666a943a4ddd7a9fe89a7e4d57e6eb772f82930366bee95ddb081e772dc03",
+    "parent_id": "666153bb6346d5dc290cad28625977b9ba70a3b91615f841363f0bcd5c4c14a4",
+    "content_hash": "cfa61a7b863d8880ed560c818f9d84d30e7fc154809001717c50cac2cb0baa46",
+    "content": "广联智造 客户常见问题解答（FAQ）\n\n文档编号：GL-SVC-2024-011\n版本：V5.0\n维护部门：客户服务中心\n更新日期：2025 年 1 月 10 日"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "48f12529de061fd6ce65ff9660fe9b60e1dc7bc86e4930496479ac6de7eb4280",
+    "parent_id": "1889d50b68ff3f9cbba9bfbbd7d49281a8fc6b4ea00e397df4232a4332d846e0",
+    "content_hash": "84a164a68d8cff5c05b769e3cd732029bf4c64fce8e3ccccdf7faf898c5969dc",
+    "content": "Q1：GTE-3000 的标准交货周期是多久？\n\n常规型号现货库存充足时，付款后 3 个工作日内发货。GTE-3000Pro 及定制配置为订单式生产，交货周期为 15 个工作日。批量订单超过 100 台的，交货周期另行确认。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "7b691ecec6be1f3ef8d38b33edc17a90e33f8e0a041b82f469d7e531b5757907",
+    "parent_id": "3de98a892253ef508c401c11d4745029c1e77e7f161adc7989b8276fcc0b2e4b",
+    "content_hash": "a9ef7e76127ade614b287b849548159ecf53a8c904d440a551edd2003f358026",
+    "content": "Q2：设备发货包含哪些配件？\n\n标准包装内含：网关主机 1 台、24V/2A 电源适配器 1 个、DIN 导轨卡扣 1 套、3 针电源端子 1 个、串口端子 2 个（GTE-3000S 与 GTE-3000Pro 为 4 个）、快速入门指南 1 份、合格证 1 张。天线为选配件，4G/5G 型号默认随机附送吸盘天线 1 根。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "c6d69b23e39bd4666a2a4434b23f35085f769508bf6efa5d43b7981d6e89a392",
+    "parent_id": "b8a983d281a478b4cb455aa759fab54b6e6a74ee1b3f5dd4870af15d054220ec",
+    "content_hash": "d70d5c2923a5f927815524c53d6ba9db6d55ceb8f5307dca13923615a087520a",
+    "content": "Q3：可以先试用再采购吗？\n\n支持。意向客户可申请 30 天试用，需提交试用申请单并由销售经理审批。试用期内设备所有权归公司，试用结束后 7 日内返还或转为采购。试用设备的运费由客户承担，采购转化后运费可在货款中抵扣。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "c8a12aa634af6de8f1a02e07f70f2acb07ad9321d97ff1d2f92646a3a31c06e4",
+    "parent_id": "d545414ed08e0229cae51d6d090b14831030560617620720d616d9978901bbb2",
+    "content_hash": "70a39875e97c4760ba926a96843a069a7d718dcd92267af686f7b7c7b4219b14",
+    "content": "Q4：能否开具增值税专用发票？\n\n可以。客户提供开票信息（单位名称、纳税人识别号、地址电话、开户行及账号）后，随货或在收到货款后 5 个工作日内开具 13% 增值税专用发票。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "9ed565801f5781659b725b655d63ebd56e166b0bb2029a2925d7cf0cf8c7b747",
+    "parent_id": "89734a0372762a7a7f233c18b3f70ffe750bc7ff1e3683473c9445b7c2cde5c9",
+    "content_hash": "b44cdb040e334155523909aeda0e683e518ba8589f91e20874bbc992ad634a5e",
+    "content": "Q5：设备的质保期是多久？\n\nGTE 系列整机质量保证期为自出厂之日起 24 个月。电源适配器、天线等配件的保修期为 12 个月。质保期以设备铭牌上的出厂日期为准，客户能提供有效购买凭证的，可按购买日期顺延，最长顺延 3 个月。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "72e3d313b56e4877e0611f72f686fc83415498874a5080556cfc14fcf9af92ee",
+    "parent_id": "28e761844214d61dadfbf6abe4711204e0a4ee9689ca7da4ed62a62eda6f7717",
+    "content_hash": "33b8ad50ddcfc2761f81f677fcbc339cfff797fb47ea2f300ecb3fc04daef332",
+    "content": "Q6：哪些情况不在保修范围内？\n\n以下情形属于非保修范围，维修按有偿处理：\n\n- 超出质保期\n- 未按手册要求使用，例如输入电压超出 DC 9V~36V 范围导致烧毁\n- 自行拆机、改装，或封条破损\n- 因水浸、火灾、雷击、地震等不可抗力造成的损坏\n- 外壳明显机械性损伤，例如摔落导致的结构变形\n- 使用非广联智造提供的固件或第三方非授权软件导致的故障"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "992704a29e56c47d9c6b98e2e113b38f0c5911b13b599d9eecd11a992ca51c23",
+    "parent_id": "2a2372b8a92df87069a1b54bee144adac20cab7d1ceab285db39516aba8a4247",
+    "content_hash": "726f685480be96bb0b473195ee1f44a4bbe80df1310989194624ea3f6945a151",
+    "content": "Q7：设备坏了怎么报修？\n\n三种方式任选其一：\n\n1. 拨打服务热线 400-820-9600，工作日 8:30 至 20:30，节假日 9:00 至 18:00\n2. 在广联智造官网【服务支持】提交在线工单\n3. 联系对接的销售经理或售后工程师\n\n报修时请提供设备序列号（SN）、故障现象描述、故障发生时间、现场照片或日志文件。序列号在设备侧面铭牌上，格式为 GL3000-YYWW-XXXXX。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "51972c0fe35f2e457b7e9a98b7c0544596e72008f144937e323cec5b03e2f201",
+    "parent_id": "2dfa7438ec73363974d78c9cb4078b2fbbab27040956c9ea4721739bc6152c11",
+    "content_hash": "4b79fbc86336a63f777c08b53f7e1376074a2815a8879fa15623e74b78abba4e",
+    "content": "Q8：维修一般要多久？\n\n寄修方式：客户寄出后，我方收到设备起 5 个工作日内完成检测与维修并寄回。质保期内往返运费由公司承担，质保期外客户承担寄出运费。\n\n上门方式：仅适用于购买了上门服务包的客户，或单笔采购超过 50 台的项目客户。省会城市 24 小时内到达现场，其他地级市 48 小时内到达。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "ed101160c25936376110b28018a99996e3cfa1eba20f032885457490bcead100",
+    "parent_id": "7a0d9041512c64c156001a28842e1ad3add848c8f77fe8f3bdc85d07205a2e95",
+    "content_hash": "9e805de31fe9f1b5e88d55f64bd164ea6ef9d0f14cb531720eed16f70267703f",
+    "content": "Q9：有备机可以借用吗？\n\n签订年度服务协议的客户可申请备机借用，借用期最长 15 天。备机为同型号或更高型号，借用期间的配置由我方工程师协助导入。逾期未归还的按设备原价的 1% 每日收取占用费。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "fe52f51c04302b573f4f3110674e308c7521c295ee1852b1f2bc5d26bc062ada",
+    "parent_id": "cb4a7f99ee66a061026a3a71bf9558f989fc212be289f8b1688c88678ced15fd",
+    "content_hash": "dd4b7ea505d7441b79f4d966edc1d7f4e2e5e4682ad76372e341902c15732b90",
+    "content": "Q10：设备管理口 IP 忘了怎么办？\n\n长按设备面板 RESET 按钮 10 秒以上，设备恢复出厂设置，管理口 IP 恢复为 192.168.1.10，默认账号 admin，默认密码 Gl@2024。恢复出厂会清空全部点位配置，请务必先尝试其他方式找回，例如用网络扫描工具在网段内查找设备 MAC 前缀 8C:1F:64 的主机。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "01fdf1edab10a1efe31df5fccd6e0fc51a676e8dc2e3ba3742347c76007e727b",
+    "parent_id": "6baf1e0ea6b8951c5bb279b42f3112c3f12daee4ea246c0f4dd82b71ce1b5531",
+    "content_hash": "ef9a61c3598d851c6a14c5a3d116fc7e32af2114061cf31b9dee173692cec358",
+    "content": "Q11：RS485 通信一直超时，怎么排查？\n\n按以下顺序排查：\n\n1. 确认 A、B 两线未接反，接反时通信完全无响应\n2. 确认串口参数与从站一致，重点核对波特率、数据位、停止位、校验方式\n3. 确认从站地址正确，Modbus 从站地址范围 1 至 247\n4. 确认总线两端接了 120Ω 终端电阻，距离超过 300 米时必须接\n5. 确认设备 PE 端子已接地，车间变频器多的场合干扰强，不接地极易丢帧\n"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "c97691c7cc448d0a466b70caebbe1a9c87cdd6be46158d6b71280b74619d379f",
+    "parent_id": "6baf1e0ea6b8951c5bb279b42f3112c3f12daee4ea246c0f4dd82b71ce1b5531",
+    "content_hash": "0e0aa2f0f4b12fc1164ce751af45d660fc898a78f3790154950f8601faf939ef",
+    "content": "设备 PE 端子已接地，车间变频器多的场合干扰强，不接地极易丢帧\n6. 用【运行监控】→【通信质量】面板看响应耗时与超时率，定位是全部从站异常还是个别从站异常"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "6782a5a9b43603ec41d2212d654df49612b55db6ec8de588c7a9bea02cc6a510",
+    "parent_id": "56768fc272f90170e3acec80473c8e86c00b373a553297213b06355cd78f7f6f",
+    "content_hash": "9573a1bcce737d285a64832f3261c7d946a56e2eee0d232b33b3be8e6ca627ca",
+    "content": "Q12：数据上云后平台收不到，从哪查起？\n\n先在【数据转发】页面看连接状态。状态为\"已连接\"说明网络与鉴权正常，问题多在主题映射或平台侧订阅；状态为\"重连中\"说明网络或证书有问题，检查设备是否能 ping 通平台域名、证书是否过期、系统时间是否准确。系统时间偏差超过 5 分钟会导致 TLS 握手失败。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "5e2675aa8e1f5332c7c42e5751dce38849791c9a6a8d712b7146e87e78a0218f",
+    "parent_id": "ad028f5976c2fdd69b83e7ef8dde6ed9bb1ce2d24425746efbb813fa0ba3ca77",
+    "content_hash": "4569352b60b1b554139a6d0f0a82b520361c669fe2c0f8465607fe4c1670eb3e",
+    "content": "Q13：点位配置能批量导入吗？\n\n可以。在【设备管理】→【点位管理】下载 Excel 模板，按模板填写点位名称、寄存器地址、数据类型、缩放系数、单位等字段后导入。单次导入不超过 5000 行，超出时分批导入。导入前系统会做格式校验，校验不通过的行会标红并给出原因，修正后重新导入。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "49b245dd010675b28d5aef45f7c84c1aecb281c32c20cb5ec81cb3b0135fd5d0",
+    "parent_id": "3e4c3c3ace978d3b4896d8032ca34eacd795547ace40576d5d6c3b9dddc82250",
+    "content_hash": "675770f2ca33f9bd4c82f12bc05a966b768e3377f6e789ed0a7afe7db601fffe",
+    "content": "Q14：设备报 ERR-5021 是什么意思？\n\nERR-5021 是点位配置与协议栈不兼容，常见于跨大版本升级固件之后。处理方式是回退到升级前的固件版本，按《固件升级与版本发布说明》先升到过渡版本再升级目标版本。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "be74a5f57f5bf4302733ff0aa059a0bbd911036eea2c341d3bc18d1e677eea11",
+    "parent_id": "4704a0031e75e2733baec91de20b88a7e0845491bda88a0ffeb3b36856d5eb91",
+    "content_hash": "05afea28d424cb1184dd19a7d6a2024de3e5077115bf4c87530da8f461e134ae",
+    "content": "Q15：设备频繁重启是什么原因？\n\n最常见的三个原因：\n\n1. 供电不稳。用万用表测量输入电压，低于 9V 时设备会掉电重启，优先排查电源适配器和线路压降。\n2. 环境温度过高。长期高于 60℃ 会触发保护重启，检查安装位置是否靠近热源、机柜是否有散热。\n3. 边缘规则或模型占用内存过高。GTE-3000Pro 同时运行超过 3 个模型时可能触发内存保护，减少模型数量。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "a46fdf0837427a3f7f3aca49d56eaabe33ea2226f0e85365332a645e699f0027",
+    "parent_id": "9d45a14d6a76180da35913af49e2914f247aa720c37f55501243424bbb0fe8a8",
+    "content_hash": "71c43f70cfa56ba6917dcf79ac3bc16e45d9839646e0513e2f881493be1f85dc",
+    "content": "Q16：断网期间的数据会丢吗？\n\n不会立即丢失。断网时数据进入本地缓存，GTE-3000 可缓存 10 万条，GTE-3000S 为 50 万条，GTE-3000Pro 为 500 万条。网络恢复后自动补传。只有当缓存写满仍未恢复网络时，才会按先进先出丢弃最旧的数据。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "1896dc141c4e4b00f94eef6dff2699421ce9c8532d4b27ab961065aacfc5fcb5",
+    "parent_id": "4b0f8b82d7bd495f0d988aff973d48b505209a3186ca826a86c79f0e8bfd98b6",
+    "content_hash": "f47d07a6ea3856e126ead5f86e850d85c0904d7359abdedb3294b6f11b840fe5",
+    "content": "Q17：忘记 Web 管理密码怎么办？\n\n管理员密码无法找回，只能通过恢复出厂设置重置。运维员和访客账号的密码可由管理员在【系统维护】→【用户管理】重置。建议在部署时保留至少两个管理员账号。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "5584e36a6a77dc2ebbeb128c77eda4173024480112a2d5fb52a0cead7a5c8052",
+    "parent_id": "5faec3d389f9881f9a7f3e6c9f1010cc5e3f750e269d61df6e79f54908df7083",
+    "content_hash": "dcb1de1ee44396c0d500fb01b43d12f15403eaf833e77d439401cf25a03c3215",
+    "content": "Q18：设备支持哪些安全加固措施？\n\n出厂默认关闭 Telnet 与 FTP，只开放 HTTPS 与 SSH。可进一步做的加固包括：修改 SSH 默认端口、禁用 SSH 密码登录改用密钥、为北向 MQTT 启用双向证书认证、按角色分配账号避免共用管理员、定期在【系统维护】下载并归档日志。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "f4c800cebf5961230d9cfde6192096a02bc7183eb576aeb2b9e93d6e9791cbf0",
+    "parent_id": "33fe3b1b22c3223d8b83452ad9645a9fecfed1175d9909eb23e6378d528a8f33",
+    "content_hash": "d8fbae24a425e8f207a8d5605dd78d49c751115afefeadc7dc004328a2156ee8",
+    "content": "Q19：固件会自动升级吗？\n\n不会。设备不做自动升级，所有升级均需人工在 Web 界面或设备管理平台上触发，避免生产时段意外中断采集。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "03a81f9efbe301e2ef1ceff41577c33156c34190e15b12e432bacc518ee18571",
+    "parent_id": "3334ebd6cc667e0ffd7bb4c7aad79c71b4a7f8dd74a5256d4451eb011c3fcc90",
+    "content_hash": "b4875bbf6b8e3e90cbb2955f5f5830733f24fc03f1445314af119c756c96be3d",
+    "content": "Q20：产品有哪些认证？\n\nGTE 系列已取得 CE、FCC、CCC、RoHS 认证，4G/5G 型号另有工信部进网许可证。认证证书可向销售经理索取电子版。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "d7545c3046766c64fec106522d4174c163d5ceefad8cbe88cb621f6334cf683a",
+    "parent_id": "e226d0b7978273be9c7ed813d6ac76397284bef8b34d046294b75578823aabe5",
+    "content_hash": "91fa01bffe13458de74d1b6c3a9338d17f23360f2f5b1b7465bda501a8306faf",
+    "content": "Q21：老型号 GTE-2000 还能买到吗？\n\nGTE-2000 已于 2023 年 12 月停产，目前仅提供备件与维修支持，支持期至 2026 年 12 月。新项目建议直接选用 GTE-3000 系列，点位配置文件可通过转换工具从 GTE-2000 迁移。"
+  },
+  {
+    "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+    "doc_id": "839fc633cae6466887fd7978e244204f",
+    "generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+    "chunk_id": "02ff61d617a8083f6097dc52a41d22a595e8cf81df220b238408f0adeee92dbd",
+    "parent_id": "2a483bd130a0e2027d4c22a67b0216a881f9d3263bf491aa3405d01da1628cf3",
+    "content_hash": "f5ea74e324b1d9560990cd4ab1f6fdbb097dde0fd93c41ef92e791074dad6a49",
+    "content": "Q22：能提供二次开发接口吗？\n\n可以。设备提供 RESTful API 与 OPC UA Server 两种对接方式，API 文档可在官网【开发者】板块下载。GTE-3000Pro 另支持部署自定义容器，需签订技术合作协议后由我方开放权限。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "1cfbce0cdd0cc4b6fd1259271eb1d569903a8f60f7dfe8c28be06807c8edafd3",
+    "parent_id": "ad48cd1d43c94902bf1b3a1211713392b58a344d1fd380975a599e2a5db7d081",
+    "content_hash": "017cea86f868d6e13860a4a421fa6635b755c087317aef4ccba1c0d2924489ac",
+    "content": "广联智造股份有限公司 员工手册\n\n文档编号：GL-HR-2024-001\n版本：V4.1\n生效日期：2024 年 7 月 1 日\n解释部门：人力资源部"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "ee380f2a89cb49994d9b851366457224960ff854837901c01cc1ca1614dfe63e",
+    "parent_id": "89b9a355fd2557a1fa012afddf637b3ff7570819e967894aa8c957cc2249f41b",
+    "content_hash": "60c256bebf154864d42affd7aec69cf6635e4c21d195e5eac3a174bca77acaed",
+    "content": "第一章 总则\n\n第一条 为规范公司管理，明确员工的权利与义务，依据《中华人民共和国劳动法》《中华人民共和国劳动合同法》及相关法律法规，结合公司实际情况，制定本手册。\n\n第二条 本手册适用于与公司签订劳动合同的全体员工，包括正式员工、试用期员工。实习生、劳务派遣人员参照执行，另有约定的从其约定。\n\n第三条 员工入职时应认真阅读本手册并签署确认。本手册自生效之日起执行，此前发布的规定与本手册不一致的，以本手册为准。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "775e9a4178b3cce282483b33b8cc4df08b7bbf8d326024512c21a899df42e9de",
+    "parent_id": "10005d637516d899e7fdea68880e51c4c8a8058bbeb79af6001345b4c64b9a22",
+    "content_hash": "eb48c67740c1b21d60a9f0d0467214fd60d1f5408322f5bb7a13c11eba724381",
+    "content": "第二章 入职与试用期\n\n第四条 新员工报到时须提交以下材料：身份证原件及复印件、最高学历与学位证书、离职证明、体检报告、银行卡复印件、一寸照片两张。学历信息由人力资源部通过学信网核验。\n\n第五条 提供虚假材料的，公司有权解除劳动合同且不支付经济补偿。已入职后发现的，按严重违纪处理。\n\n第六条 试用期依据劳动合同期限确定：\n\n- 劳动合同期限 1 年以上不满 3 年的，试用期 2 个月\n- 劳动合同期限 3 年以上的，试用期 6 个月\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "a77c103caf59007c28b12d012378e06652af8dfef91b93f649d810c5a02f8ef7",
+    "parent_id": "10005d637516d899e7fdea68880e51c4c8a8058bbeb79af6001345b4c64b9a22",
+    "content_hash": "6b2baf8ca29a172795748b0c53c46a97e905eb3179af367f88f6ff7eb1f3f0ee",
+    "content": "期 2 个月\n- 劳动合同期限 3 年以上的，试用期 6 个月\n- 劳动合同期限 3 个月以上不满 1 年的，试用期 1 个月\n\n第七条 试用期工资为转正工资的 80%，且不低于公司所在地最低工资标准。研发岗位试用期工资为转正工资的 90%。\n\n第八条 试用期届满前 15 个工作日，员工提交转正申请，直属主管填写评估意见，部门负责人审批。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "efbc537cbba833c811b0695b2585ecd31f9a406826485cde91ed602540d132c9",
+    "parent_id": "10005d637516d899e7fdea68880e51c4c8a8058bbeb79af6001345b4c64b9a22",
+    "content_hash": "bdf4e25df7e8797c6d995012f7be6d482d838dbcec4ff1b634b79e97d7564007",
+    "content": "工作日，员工提交转正申请，直属主管填写评估意见，部门负责人审批。评估维度包括工作产出、专业能力、协作意识、文化认同四项，任一项不合格的可延长试用期一次，延长期限不超过 1 个月，且总试用期不超过法定上限。\n\n第九条 试用期内员工离职提前 3 日以书面形式通知；正式员工离职提前 30 日以书面形式通知。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "33fa85f146ff926f0aa7b59b53989acff1157ee25e1555d9263ba4f813f34d24",
+    "parent_id": "561174385c004deb3464300ff8e63e7a2dfabf2b7d0425804f1ecc2520907c8b",
+    "content_hash": "c160a644808ce7308bbd859ff06d848a159d50e9481a008c3221571c21acff30",
+    "content": "第三章 工作时间\n\n第十条 公司实行标准工时制，每日工作 8 小时，每周工作 5 天。上班时间为 9:00 至 18:00，其中 12:00 至 13:00 为午休时间。\n\n第十一条 生产部门实行综合计算工时制，以月为周期，月度总工时不超过法定标准。具体排班由生产部制定并报人力资源部备案。\n\n第十二条 弹性工作：研发、设计、产品岗位可申请弹性上下班，上班时间在 8:30 至 10:00 之间自行选择，当日工作满 8 小时即可。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "adc2561ebcea459d7bb2c17daeff4c45cba5d4278d9fd2f4e93b6ee98ab46a1d",
+    "parent_id": "561174385c004deb3464300ff8e63e7a2dfabf2b7d0425804f1ecc2520907c8b",
+    "content_hash": "348b92073d35d30d05d913321ea8f9a9da6b3f910a786de5f666700498bf5fa5",
+    "content": "在 8:30 至 10:00 之间自行选择，当日工作满 8 小时即可。核心工作时间为 10:00 至 16:00，此时段内不得擅自离岗。\n\n第十三条 加班须提前在 OA 系统提交加班申请，经直属主管审批后有效。未经审批的自愿延时工作不视为加班。加班可选择调休或按规定支付加班费，调休有效期为加班之日起 3 个月内。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "613b4b48707a5a12451fb45dd29388da182e2e612d29f00ede4b716e296e2709",
+    "parent_id": "ecb0e91d97b8ce3717a01f7a58d3b9faa962bb636713d7e0d86d2055d170a601",
+    "content_hash": "465c5631c266e4473eae22af2b65a8c52de8a7997ffcdc23a53691572090b21b",
+    "content": "第四章 薪酬与福利\n\n第十四条 薪酬结构为：月度总收入 = 基本工资 + 岗位工资 + 绩效工资 + 补贴。基本工资与岗位工资固定发放，绩效工资按季度考核结果浮动。\n\n第十五条 工资发放日为每月 15 日，遇节假日提前至最近一个工作日。工资通过银行转账发放，个人所得税由公司代扣代缴。\n\n第十六条 公司按国家规定为员工缴纳养老、医疗、失业、工伤、生育五项社会保险及住房公积金，缴纳基数按上年度月平均工资核定，公积金缴存比例为 12%。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "6d0af1b7fb5cc2f5257b92c56af7b573d0a657c537bd1445892ac31f3ce8bfb8",
+    "parent_id": "ecb0e91d97b8ce3717a01f7a58d3b9faa962bb636713d7e0d86d2055d170a601",
+    "content_hash": "8aa35707cad461fef4baf8f09b917843f446b898304111be3b4d7f20c7a16d4b",
+    "content": "积金，缴纳基数按上年度月平均工资核定，公积金缴存比例为 12%。\n\n第十七条 补贴项目：\n\n- 餐补：每工作日 30 元，随工资发放\n- 交通补贴：每月 200 元，外勤岗位每月 500 元\n- 通讯补贴：每月 100 元，销售与售后岗位每月 300 元\n- 高温补贴：6 月至 9 月，每月 300 元\n- 现场驻场补贴：客户现场连续驻场满 5 个工作日的，每日 150 元\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "6762ac5f535c2e861f43f4ed58e6d8b35ee4bb1f76395a317c13fe840e25c048",
+    "parent_id": "ecb0e91d97b8ce3717a01f7a58d3b9faa962bb636713d7e0d86d2055d170a601",
+    "content_hash": "c685d0bd838f8702af1ebd87647f0c86a47bd0dc25f47515b8e3ec4ca8586dfd",
+    "content": "场驻场补贴：客户现场连续驻场满 5 个工作日的，每日 150 元\n\n第十八条 年度福利包括：年度体检一次、生日礼金 500 元、结婚贺金 1000 元、生育贺金 1000 元、春节与中秋节日礼品。工龄满 3 年的员工，年度体检升级为深度套餐。\n\n第十九条 年终奖与公司年度经营情况和个人绩效挂钩，一般在次年 2 月发放。发放时已离职的员工不参与分配。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "ff2201b8aee539141d75ce1eeeb556be65adfb1c62ac69e9785cd79b71d51459",
+    "parent_id": "f5a21dbc62443f89118832ecc4d21e147ebbb510e0e5290db9be317b4ed9d902",
+    "content_hash": "6193a5136a7cc3dd9127e11ab8b8fc3346310578a16fdcf1c970d24bf051392d",
+    "content": "第五章 绩效管理\n\n第二十条 公司实行季度绩效考核，考核周期为每年 1-3 月、4-6 月、7-9 月、10-12 月。\n\n第二十一条 考核等级分为 S、A、B、C、D 五级，对应的绩效系数为 1.5、1.2、1.0、0.8、0。部门内 S 级比例不超过 10%，A 级不超过 30%。\n\n第二十二条 连续两个季度考核为 C 的员工，进入为期 3 个月的绩效改进计划。改进期结束仍未达标的，公司可调岗或依法解除劳动合同。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "583f6016fcac10fdc303e838b7eecf768e699a2dd6d2bdb68d46c030edce45a8",
+    "parent_id": "f5a21dbc62443f89118832ecc4d21e147ebbb510e0e5290db9be317b4ed9d902",
+    "content_hash": "1693c3aba71ae3babb6e1dbfe046f2b42890e3454acb50b224e442ade92454ae",
+    "content": "进计划。改进期结束仍未达标的，公司可调岗或依法解除劳动合同。\n\n第二十三条 单季度考核为 D 的，当季绩效工资为零，并由部门负责人与人力资源部共同面谈。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "bc409acabddc5ecc13973acdb2fab40f21835db5ce8c1c96c1d4d92d6aa2d5c3",
+    "parent_id": "9421848823626f11aa50b1c05f4359d8c69f54434684bcf90c60616953ebcc1a",
+    "content_hash": "75de7d0866f91405b9492853dd1db925311101b074639c172f4934bb86767fdf",
+    "content": "第六章 培训与发展\n\n第二十四条 新员工入职后参加为期 3 天的入职培训，内容包括公司概况、产品知识、规章制度、信息安全。培训考核不合格的补考一次。\n\n第二十五条 技术岗位每年安排不少于 40 学时的专业培训。公司承担费用的外部培训，单次费用超过 5000 元的，员工须签订培训服务期协议，服务期为 2 年。服务期内主动离职的，按未履行月份比例返还培训费用。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "6b2156861b5a9f7909e21260740f319c6e6a4c67036c32c0cdb61b0a6328b295",
+    "parent_id": "9421848823626f11aa50b1c05f4359d8c69f54434684bcf90c60616953ebcc1a",
+    "content_hash": "cb7f2d010c230aeedf6a0bb14b3e588eb24125e96a38448b16d500ef128760ce",
+    "content": " 2 年。服务期内主动离职的，按未履行月份比例返还培训费用。\n\n第二十六条 员工可申请内部转岗，入职满 1 年且当前岗位绩效为 B 及以上的具备申请资格。转岗须经原部门与接收部门共同同意，转岗后重新计算 1 个月的岗位适应期。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "37789c24ee5f2d822aa7ba027187444e760eb358317467aaf156771c1c303941",
+    "parent_id": "6f5e707a4768bfe178bcd237480ce5b14506319f3a6301a088b385b35a30c0ef",
+    "content_hash": "85b5a4965ae47d472bce884e10742f7da503b23cb22f2cf452a313bebdc59620",
+    "content": "第七章 行为规范\n\n第二十七条 员工应遵守职业道德，不得从事与公司业务存在竞争关系的兼职，不得利用职务便利谋取私利。\n\n第二十八条 员工不得收受供应商、客户的现金、有价证券或贵重物品。因业务往来收到的礼品价值超过 500 元的，应上交行政部登记处理。\n\n第二十九条 涉密岗位员工离职时须完成保密事项交接，并遵守竞业限制协议约定。竞业限制期限最长不超过 2 年，公司按月支付补偿金。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "d450f676c45a2bfb243e7915d5b7378b5ac8ee295e6feaee4f1e421140f8ad98",
+    "parent_id": "6f5e707a4768bfe178bcd237480ce5b14506319f3a6301a088b385b35a30c0ef",
+    "content_hash": "ccb44a4cd2ee93a50ef63b50514ebc1fc5142f4b9b790eb11db495b397a1e96f",
+    "content": "议约定。竞业限制期限最长不超过 2 年，公司按月支付补偿金。\n\n第三十条 严重违纪情形包括但不限于：泄露公司商业秘密、伪造报销单据、连续旷工 3 天或年累计旷工 5 天、在工作场所打架斗殴、严重失职造成重大经济损失。发生上述情形的，公司可即时解除劳动合同。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "52568d5eb28811a9f777c9e86e2725b9735026afebe711b91ec724766aba0331",
+    "parent_id": "d68158cdfef0e5fdad565a205d156006dcabf936555c30ba4283f3ee384d1dcc",
+    "content_hash": "0974ebea172ea6e7935d676b66f244e1a9ca633fdcf12589f7e6a3aa6390cdbc",
+    "content": "第八章 离职管理\n\n第三十一条 员工离职须完成工作交接，交接内容包括在办事项、文档资料、办公设备、门禁卡、账号权限。交接完成并经双方签字确认后，人力资源部办理离职手续。\n\n第三十二条 公司在解除或终止劳动合同时出具离职证明，并在 15 日内为员工办理档案和社会保险关系转移手续。\n\n第三十三条 离职当月工资在下一个正常发薪日随薪资一并发放。未休完的法定年休假按日工资的 300% 折算支付。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+    "generation": "7b1c72f76e82434482f53498c0e83f81",
+    "chunk_id": "c30716f627b3be02dfaacab59d06599a01303995a74998c934787ac797bed67c",
+    "parent_id": "a5d4e48f4ce9e508c717a03e60d707295f0031c3ee57a6c3f71c0b3f1579bd08",
+    "content_hash": "10443ea6f8480dfe80bfb757c8bf3c669a50d16cb94b21056985de886af22169",
+    "content": "第九章 附则\n\n第三十四条 本手册由人力资源部负责解释和修订。修订后的版本经总经理办公会审议通过后发布，发布之日起生效。\n\n第三十五条 本手册未尽事宜，按国家法律法规及公司其他制度执行。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "dc1ee22f238382a6ad188466c7ba872686bd525eb01dcd8c215da1ece384c884",
+    "parent_id": "5edb70ae9ea6849a6b6fba7fab16336acf622acdda14fab7e9b88888a96922ce",
+    "content_hash": "3e35e8d543fb0c5d23f9169c4ec3cea4e3fcd8812cef56db26914afa6ae833ba",
+    "content": "广联智造股份有限公司 考勤与请假管理办法\n\n文档编号：GL-HR-2024-006\n版本：V2.3\n生效日期：2024 年 7 月 1 日\n归口部门：人力资源部\n\n第一章 考勤规定\n\n第一条 全体员工均须参加考勤。考勤方式为企业微信定位打卡与门禁刷卡双记录，以企业微信记录为准，门禁记录用于异常核查。\n\n第二条 每日打卡两次：上班一次，下班一次。漏打卡当月不超过 3 次的，由本人在 OA 提交补卡申请，主管审批后不计异常；超过 3 次的，从第 4 次起每次按迟到处理。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "2b97d55c3dd6f44416198f26d46bc972f4ea74e358fc0ce76f3c0a19b770b7cd",
+    "parent_id": "5edb70ae9ea6849a6b6fba7fab16336acf622acdda14fab7e9b88888a96922ce",
+    "content_hash": "f321a65dc95b8fb1cd83f1ce097650570d2cab0e6ab4f323d27214bae6610a48",
+    "content": "批后不计异常；超过 3 次的，从第 4 次起每次按迟到处理。\n\n第三条 迟到与早退：\n上班时间后 30 分钟以内到岗记迟到，下班时间前 30 分钟以内离岗记早退。\n当月迟到或早退累计不超过 2 次的不扣款。\n第 3 次起每次扣款 50 元，当月累计超过 5 次的，绩效考核降一档。\n\n第四条 上班时间后超过 30 分钟到岗且未提前请假的，按旷工半天处理。全天未到岗且未办理请假手续的，按旷工一天处理。\n\n第五条 旷工处理：\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "551df710f6f7cf8de3ed13cc8502f8906a9c5f52ca4bb1749b74ee937971f7fd",
+    "parent_id": "5edb70ae9ea6849a6b6fba7fab16336acf622acdda14fab7e9b88888a96922ce",
+    "content_hash": "50454678d47151949b0016a8119ac3ed6d4bba1bf9b6104f615daa95fd949d3f",
+    "content": "到岗且未办理请假手续的，按旷工一天处理。\n\n第五条 旷工处理：\n旷工一天扣发当日工资的 2 倍。\n连续旷工 3 天或年度累计旷工 5 天的，公司可依据员工手册第三十条解除劳动合同。\n\n第六条 外出与出差期间无法打卡的，在 OA 提交外勤或出差申请，审批通过后系统自动免打卡。客户现场驻场的，由项目经理在周报中统一确认出勤。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "b3fc3474f31533afd92e353888bd13e40596151c7b1caafd19d33ecf576ff526",
+    "parent_id": "5edb70ae9ea6849a6b6fba7fab16336acf622acdda14fab7e9b88888a96922ce",
+    "content_hash": "9ee48564b12b4881cd5a399339b1d9819c342db4533b9dec327fecf64d94c47a",
+    "content": "自动免打卡。客户现场驻场的，由项目经理在周报中统一确认出勤。\n\n第七条 弹性工作岗位按员工手册第十二条执行，打卡记录仅统计当日工时是否满 8 小时，不单独计迟到。核心时段 10:00 至 16:00 无故缺勤的，按早退或旷工处理。\n\n第二章 假期种类与标准\n\n第八条 法定年休假\n\n员工累计工作满 1 年不满 10 年的，年休假 5 天；满 10 年不满 20 年的，年休假 10 天；满 20 年的，年休假 15 天。"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "0976772dcc65b64eb6b91c0e94da9ffb9f989c00acb19cf1900db698eaebf913",
+    "parent_id": "5edb70ae9ea6849a6b6fba7fab16336acf622acdda14fab7e9b88888a96922ce",
+    "content_hash": "2151aacaba62436ec6afac7c3de351ea246834ff8bb736ff8ebf9c567f4b744d",
+    "content": "年不满 20 年的，年休假 10 天；满 20 年的，年休假 15 天。累计工作年限包含在其他单位的工作年限，以社保缴纳记录或离职证明为准。\n\n第九条 公司福利年假\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "e4f7c847175ff4753f5fc0e71a638c01204fd5050d23ee91d81a742aac196a29",
+    "parent_id": "ab5c4c3a6fa444cc79950480087f0d15692a831065973741bb29efb28bffdbac",
+    "content_hash": "abcf74f6781b52c0419de269a6e07e01c1bcb5da061a634d638b948b0571efa9",
+    "content": "在本公司司龄满 1 年的，额外增加福利年假 2 天；司龄满 3 年增加 4 天；司龄满 5 年增加 6 天。福利年假与法定年休假合并使用，当年有效，不跨年结转，也不折算工资。\n\n第十条 病假\n\n病假须提供二级及以上医院的病假条与挂号记录。当年病假累计不超过 10 天的，按基本工资的 80% 计发；超过 10 天的部分按当地最低工资标准的 80% 计发。\n连续病假超过 15 天的，须提交复工证明后方可返岗。\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "1372d70545505a7be7b333d331fff446f7504f1963240390e1d3e369a992a2e1",
+    "parent_id": "ab5c4c3a6fa444cc79950480087f0d15692a831065973741bb29efb28bffdbac",
+    "content_hash": "d829d5c8de5b0d4d312add7177ad4e17b1494ba7b158474eef185bed6ce30410",
+    "content": "80% 计发。\n连续病假超过 15 天的，须提交复工证明后方可返岗。\n医疗期按国家规定根据工龄核定，医疗期内公司不解除劳动合同。\n\n第十一条 事假\n\n事假为无薪假，按日工资标准扣除。日工资 = 月工资 ÷ 21.75。\n单次事假不超过 3 天的由部门负责人审批；超过 3 天的报分管副总审批；超过 10 天的报总经理审批。\n当年事假累计超过 20 天的，取消当年年终奖资格。\n\n第十二条 婚假\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "7aa13a63290a7dd302e4f25d170ea027aae3db058fbe899a28165ad3276ba8d1",
+    "parent_id": "ab5c4c3a6fa444cc79950480087f0d15692a831065973741bb29efb28bffdbac",
+    "content_hash": "34ef9ce72b568f7cc9a67bc47aee6f779f5c76f0dfe4576d99729037fb56682a",
+    "content": "假累计超过 20 天的，取消当年年终奖资格。\n\n第十二条 婚假\n\n依法登记结婚的享受婚假 13 天（含国家规定 3 天与地方奖励 10 天），含双休日与法定节假日。婚假须在领证之日起 12 个月内一次性休完，逾期作废。\n\n第十三条 产假与陪产假\n\n女员工生育享受产假 158 天，其中产前可休 15 天。难产增加 15 天，多胞胎每多生育一个婴儿增加 15 天。\n男员工享受陪产假 15 天，须在配偶生育之日起 3 个月内休完。\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "c6b1952b7b2e4311c1686136cea46418d9f2de7a5d656a97707738e3904226be",
+    "parent_id": "ab5c4c3a6fa444cc79950480087f0d15692a831065973741bb29efb28bffdbac",
+    "content_hash": "abf8326e4268f112b22360b1f4b4bdc34df549518b3eea7202a6e380f92e65b9",
+    "content": "男员工享受陪产假 15 天，须在配偶生育之日起 3 个月内休完。\n女员工在婴儿满 1 周岁前，每日享有 1 小时哺乳时间，可合并使用为每日提前 1 小时下班。\n\n第十四条 育儿假\n\n夫妻双方在子女满 3 周岁前，每人每年享受育儿假 10 天。育儿假按出勤发放工资，当年不休不结转。\n\n第十五条 丧假\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "049f660563ff36ba83d6a46e2c9ea0109cadec7c30424e1c97d6ab2d40ea704b",
+    "parent_id": "ab5c4c3a6fa444cc79950480087f0d15692a831065973741bb29efb28bffdbac",
+    "content_hash": "1260537281c68ed7d7cdd2aed845a1a0c9cc507341e4dc8452d750e34a29e115",
+    "content": "天。育儿假按出勤发放工资，当年不休不结转。\n\n第十五条 丧假\n\n直系亲属（父母、配偶、子女）去世的，丧假 3 天；祖父母、外祖父母、配偶父母去世的，丧假 1 天。需异地奔丧的，凭票据另给路程假，最多 2 天。\n\n第十六条 工伤假\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "e0161e5be5aa79315961f5c3c56762dede3e3e496b7c98192d84c91ab26c4bb5",
+    "parent_id": "e34889914179df0e540817778ad540b7d5c56f1e434b653526580d8dd538cf74",
+    "content_hash": "018b3979b2bff076623e5a584f463b5952d68de84d467ac2111f8af47cd51bc4",
+    "content": "因工负伤经认定为工伤的，停工留薪期内工资福利待遇不变，由公司按月支付。停工留薪期一般不超过 12 个月，伤情严重的经劳动能力鉴定委员会确认可适当延长。\n\n第三章 请假流程\n\n第十七条 所有假期均须在 OA 系统提交申请，紧急情况可先电话通知直属主管，但须在返岗后 1 个工作日内补交申请，逾期未补的按旷工处理。\n\n第十八条 审批权限：\n\n请假 0.5 天至 1 天         直属主管审批\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "e214c0a9b6b21e83e644506527f237d6e64f416df3dd574706463212ef1aec7c",
+    "parent_id": "e34889914179df0e540817778ad540b7d5c56f1e434b653526580d8dd538cf74",
+    "content_hash": "c4ebd4b26f97c42ac634f432e32d1fcae2a748d4007ffad9d1399fc93f0847cf",
+    "content": "权限：\n\n请假 0.5 天至 1 天         直属主管审批\n请假 1 天以上至 3 天        部门负责人审批\n请假 3 天以上至 10 天       分管副总审批\n请假 10 天以上             总经理审批\n产假、工伤假               部门负责人审批后报人力资源部备案\n\n第十九条 年休假原则上须提前 5 个工作日申请，避开生产高峰期与项目关键节点。同一部门同期休假人数不超过部门人数的 30%。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "d40d86e3600b752d6fe3b71449cadc4ba57625350ea4dc43d0a86ec0cdb90055",
+    "parent_id": "e34889914179df0e540817778ad540b7d5c56f1e434b653526580d8dd538cf74",
+    "content_hash": "2a9c95dc4ec036cbe93eae645979033da5702ee3c3faa8c8d825a3d2f01e636b",
+    "content": "期与项目关键节点。同一部门同期休假人数不超过部门人数的 30%。\n\n第二十条 请假期间的工作须指定代理人并完成交接，未交接导致工作延误的，追究请假人责任。\n\n第四章 加班与调休\n\n第二十一条 加班分为工作日加班、休息日加班、法定节假日加班三类，须提前在 OA 提交加班申请。\n\n第二十二条 加班补偿方式：\n\n工作日延时加班       按 1.5 倍折算调休时长，或按 1.5 倍支付加班费\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "19765a28fa9b2b744cb3ed837a8fee7324f7a2cf9cd62f15a62ff036769e49e3",
+    "parent_id": "e34889914179df0e540817778ad540b7d5c56f1e434b653526580d8dd538cf74",
+    "content_hash": "6608252df4a4947ab6af18ddae99fe8200b6fce226d9878ae5a1a0685c6a96f5",
+    "content": "班       按 1.5 倍折算调休时长，或按 1.5 倍支付加班费\n休息日加班           优先安排同等时长调休，无法调休的按 2 倍支付加班费\n法定节假日加班       按 3 倍支付加班费，不以调休替代\n\n第二十三条 调休须在加班之日起 3 个月内使用，逾期作废。调休以 0.5 天为最小单位。\n\n第二十四条 综合计算工时制岗位的加班，以月度周期总工时超出法定标准的部分计算，不按日计算。\n\n第五章 考勤统计与申诉\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "6cb798b887719c841fab1d24b541197e20e75f49f2075474d4800dcb79279f2d",
+    "parent_id": "e34889914179df0e540817778ad540b7d5c56f1e434b653526580d8dd538cf74",
+    "content_hash": "472283a3059d03612370adcc114154bb8debd39639d813aa7e4853e4911b6855",
+    "content": "出法定标准的部分计算，不按日计算。\n\n第五章 考勤统计与申诉\n\n第二十五条 人力资源部每月 3 日前生成上月考勤报表，发送至各部门负责人确认。\n\n"
+  },
+  {
+    "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+    "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+    "generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+    "chunk_id": "00c727cd210da54fea89fcc44d7b9c142e9508b79c1b400a44d382a6aa8aaa60",
+    "parent_id": "fa1c7ec1a245f47ef97e619fab6f806b83ea12348bfe5c4a882bba0f92d915b5",
+    "content_hash": "1d006315a8042a581aa1ec381b5dbfeb3acfe8c3ce5630547958ce1324678b72",
+    "content": "第二十六条 员工对考勤记录有异议的，在收到报表后 2 个工作日内向人力资源部提出申诉，并提供门禁记录、工作邮件、系统操作日志等佐证材料。逾期未申诉的视为认可。\n\n第二十七条 考勤结果作为绩效考核、年终奖发放、评优评先的依据之一。\n\n第六章 附则\n\n第二十八条 本办法由人力资源部负责解释，与员工手册不一致的以本办法为准。\n\n第二十九条 本办法自发布之日起施行，原《考勤管理规定》（GL-HR-2022-006）同时废止。"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "027d2d1eea1e70bca6305298557214146059f2201dd0545563eabdd37201a011",
+    "parent_id": "3a59ad0596932ed63cd5816246fa46988f9b8e72736e7a178e34e11884367c75",
+    "content_hash": "2fcc8ac5ceb710ed706dc1ca13892fa8e1a6e44058819ccf36e56a8bb8c101f9",
+    "content": "广联智造股份有限公司 差旅与费用报销管理制度\n\n文档编号：GL-FIN-2024-004\n\n版本：V3.5\n\n生效日期：2024 年 9 月 1 日\n\n归口部门：财务部"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "acd1d17609e2e86fadbdb5eecdeb25db1eb98fac5323c9b831770e479f3a95c9",
+    "parent_id": "c663085c034bc529ae7a9c9030ec2ecbc99ca0779c6006059997f9665baed3d1",
+    "content_hash": "973336fde13c9959925494e916337020686a6c54db7a5f17104cc1e4dc49ba56",
+    "content": "第一章 总则\n\n第一条 为规范公司差旅与费用报销管理，控制成本、提高效率，制定本制度。本制度适用于公司全体员工因公出差、日常费用垫付及各类费用报销业务。\n\n第二条 报销遵循先审批后支出、实事求是、单据合规三项原则。未经审批发生的费用，公司有权拒绝报销。"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "d1dc5ac6831ca962f0c240afb8418cd14c432fb0293af54b1cce503dd65dd530",
+    "parent_id": "e1b682947484c2b5bc8b90e1439b2179a5bcca9073ead2e92aad455c517ae77f",
+    "content_hash": "bc4e3307788251fc1600008d0d8082d1e362b3c7a05e5c8c9898511129465324",
+    "content": "第二章 出差管理\n\n第三条 出差前须在 OA 系统提交出差申请，注明出差事由、目的地、起止日期、同行人员、预计费用。审批通过后方可订票。紧急出差可先行前往，但须在出发后 1 个工作日内补交申请。\n\n第四条 出差审批权限：3 天以内由部门负责人审批；3 天以上至 7 天由分管副总审批；7 天以上或出境由总经理审批。\n\n第五条 交通工具标准：\n\n职级 | 飞机 | 火车 | 市内交通\n\n总经理及以上 | 公务舱 | 商务座 | 实报实销\n\n"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "f4007c32f3b989c5ae8d7852c2a8266178ee6641c19638269cb41c816bedeeb7",
+    "parent_id": "e1b682947484c2b5bc8b90e1439b2179a5bcca9073ead2e92aad455c517ae77f",
+    "content_hash": "fb9d3a3c71ba0d3e462a4bb6c4b74ddc7bffd149a73f60ded914b6253534c475",
+    "content": "内交通\n\n总经理及以上 | 公务舱 | 商务座 | 实报实销\n\n总监 / 分管副总 | 经济舱 | 一等座 | 实报实销\n\n经理 / 主管 | 经济舱 | 二等座 | 每日限额 100 元\n\n普通员工 | 经济舱 | 二等座 | 每日限额 80 元\n\n单程飞行时间超过 3 小时或火车运行时间超过 6 小时的，普通员工可申请升舱，需分管副总批准。\n\n第六条 住宿标准（每人每晚，含税）：\n\n城市类别 | 普通员工 | 经理/主管 | 总监及以上\n"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "fadcc5bcb890d60200b6e4e14767e6cd3b533ec21c52c9f94bbe2ad835a0433e",
+    "parent_id": "e1b682947484c2b5bc8b90e1439b2179a5bcca9073ead2e92aad455c517ae77f",
+    "content_hash": "d26aaceb35fe2ecffeabcf1e04a91462ca35f66c6040dc815a8200fa89193fbb",
+    "content": "）：\n\n城市类别 | 普通员工 | 经理/主管 | 总监及以上\n\n一类城市（北上广深） | 500 元 | 700 元 | 1000 元\n\n二类城市（省会及计划单列市） | 400 元 | 550 元 | 800 元\n\n三类城市（其他地级市） | 300 元 | 400 元 | 600 元\n\n县城及乡镇 | 220 元 | 300 元 | 450 元\n\n"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "daf3601328d9f0884c7118b650b3eea8fb2ba3852b7827055f62171cbba09d3c",
+    "parent_id": "e1b682947484c2b5bc8b90e1439b2179a5bcca9073ead2e92aad455c517ae77f",
+    "content_hash": "27ef60094651a81c9782a4fafd6095a7463324ff864aea2e433ca28948997ef8",
+    "content": "| 600 元\n\n县城及乡镇 | 220 元 | 300 元 | 450 元\n\n超标准住宿需事前申请并说明原因，事后补报的一律按标准上限报销，差额自理。两名同性别员工同行的，鼓励合住标准间，节省部分按每人每晚 50 元给予补贴。\n\n第七条 出差补贴（每人每天）：\n\n城市类别 | 伙食补贴 | 杂费补贴\n\n一类城市 | 120 元 | 30 元\n\n二类城市 | 100 元 | 30 元\n\n三类城市及以下 | 80 元 | 20 元\n\n"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "e968c085bbe7a2e1f177eeebdfce478310a7f2d441438f82d0d16ab150cf5ba4",
+    "parent_id": "e1b682947484c2b5bc8b90e1439b2179a5bcca9073ead2e92aad455c517ae77f",
+    "content_hash": "98719906ec4ede31fa2f949507fac7d546a84afea6abc687ee60f03b02dbe0cb",
+    "content": "100 元 | 30 元\n\n三类城市及以下 | 80 元 | 20 元\n\n出差当日往返不足 8 小时的不发放补贴；客户或合作方已安排餐食的，当餐补贴不予发放。客户现场连续驻场满 5 个工作日的，另按员工手册第十七条发放驻场补贴。"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "6d5492245e4eeb0ab8154da3eb316b63809e83af2624b3410b97eaa65f328caa",
+    "parent_id": "b7e776a21c4d4eb79b128d09ac543114f8738bef3d21e7b8fe72c78f7c267a16",
+    "content_hash": "b732b8c05e584660150484cb8b7149ad09cddc88c07572f81368a143c9a4cc14",
+    "content": "第三章 费用报销\n\n第八条 报销时限：费用发生后 30 日内提交报销单，跨年度费用最迟在次年 1 月 15 日前提交，逾期不予受理。\n\n第九条 单据要求：发票抬头须为公司全称，纳税人识别号准确；增值税专用发票需在开票之日起 360 日内认证；餐费、住宿费须附消费明细；打车费须提供行程单而非仅支付截图。\n\n第十条 报销审批权限：\n\n单笔金额 | 审批人\n\n1000 元以下 | 部门负责人\n\n1000 元至 5000 元 | 分管副总\n\n"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "7d7a11cfd6c6040ddae9052daa84047275158e4fbb4298cc16edbf3678fae341",
+    "parent_id": "b7e776a21c4d4eb79b128d09ac543114f8738bef3d21e7b8fe72c78f7c267a16",
+    "content_hash": "64eff8d041c05c4d09abd66a35a4f59d055f525896b42e5e33b28ce2328a04d1",
+    "content": "1000 元以下 | 部门负责人\n\n1000 元至 5000 元 | 分管副总\n\n5000 元至 30000 元 | 总经理\n\n30000 元以上 | 总经理办公会\n\n第十一条 付款周期：每月 10 日、25 日为固定付款日。报销单在付款日前 3 个工作日完成财务审核的，纳入本期付款，否则顺延至下一期。\n\n第十二条 借款管理：单笔预借款不超过预计费用的 80%，出差结束后 10 个工作日内核销。前次借款未核销的，不得再次借款。"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "f808f7687e85b894c2b08f52d2655caa8634dedd5b078acbfb71c51825e65d8b",
+    "parent_id": "b1efceef03a36bd298050e7df13cc2c121641811bb4e4f9dae92490c65ced65c",
+    "content_hash": "e2f860b713ebf591cda9c6dd2d75088220a8beb3f7dfe9ee625cec7166b2f511",
+    "content": "第四章 违规处理\n\n第十三条 虚开发票、虚报费用、拆分单据规避审批的，全额追回并按员工手册第三十条按严重违纪处理。\n\n第十四条 财务部每季度抽查报销单据，抽查比例不低于 10%，抽查结果报总经理。"
+  },
+  {
+    "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+    "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+    "generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+    "chunk_id": "6d37802f131dd44367836f068ea8a4125a8fd1222397f0442af76164eb0a7e36",
+    "parent_id": "41139498aae0c378e7b9b134f912b634abf9e48d59422f467204227b67a6bb32",
+    "content_hash": "5c778602a367afa642c7bc619d9b3e0fc7f429621ff77914a4169209aed12651",
+    "content": "第五章 附则\n\n第十五条 本制度由财务部负责解释，自生效之日起施行。"
+  }
+]

@@ -1,4 +1,4 @@
-"""R1 storage. Published datasets and completed attempts are append-only."""
+"""Evaluation storage. Published datasets and completed attempts are append-only."""
 
 from uuid import uuid4
 
@@ -80,6 +80,30 @@ class Attempt(Model):
         unique_together = (("item", "group_no", "sequence"),)
 
 
+class ReceiptResolution(Model):
+    attempt = fields.OneToOneField("models.Attempt", related_name="resolution", primary_key=True)
+    decision = fields.CharField(24)
+    evidence_ref = fields.CharField(128)
+    response = fields.JSONField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "receipt_resolution"
+
+
+class BusinessReview(Model):
+    """An independent, append-only US26 assessment of one successful answer."""
+
+    attempt = fields.ForeignKeyField("models.Attempt", related_name="business_reviews")
+    revision = fields.IntField()
+    data = fields.JSONField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "business_review"
+        unique_together = (("attempt", "revision"),)
+
+
 class Score(Model):
     attempt = fields.ForeignKeyField("models.Attempt", related_name="scores")
     metric = fields.CharField(24)
@@ -91,3 +115,41 @@ class Score(Model):
     class Meta:
         table = "metric_score"
         unique_together = (("attempt", "metric", "revision"),)
+
+
+class JudgeRecord(Model):
+    attempt = fields.OneToOneField("models.Attempt", related_name="judgment", primary_key=True)
+    data = fields.JSONField()
+
+    class Meta:
+        table = "judge_record"
+
+
+class JudgeBudget(Model):
+    id = fields.IntField(primary_key=True)
+    used_micro = fields.BigIntField(default=0)
+
+    class Meta:
+        table = "judge_budget"
+
+
+class Retry(Model):
+    run = fields.ForeignKeyField("models.Run", related_name="retries")
+    operation_id = fields.CharField(128)
+    selected = fields.JSONField()
+    groups = fields.JSONField(source_field="groups_json")
+
+    class Meta:
+        table = "run_retry"
+        unique_together = (("run", "operation_id"),)
+
+
+class Review(Model):
+    score = fields.ForeignKeyField("models.Score", related_name="reviews")
+    revision = fields.IntField()
+    conclusion = fields.CharField(128)
+    note = fields.TextField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "score_review"

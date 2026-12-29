@@ -15,6 +15,7 @@ from pydantic import (
 from tortoise.timezone import now
 from tortoise.transactions import in_transaction
 
+from backend.adapters.knowledge import Export
 from backend.adapters.mock import CaseID, ChunkID, Identifier, example_inputs
 from backend.storage.models import Case, DatasetVersion, EvidenceMap
 
@@ -48,13 +49,13 @@ class Manifest(Input):
 
 class ImportBody(Input):
     cases: list = Field(min_length=1)
-    chunks: Manifest
+    chunks: Manifest | Export
 
 
 class Row(Input):
     case_id: CaseID
     index_version: Identifier
-    scenario: Literal["single_hop", "multi_hop", "refusal", "coreference"]
+    scenario: Literal["direct", "single_hop", "multi_hop", "refusal", "coreference"]
     question: Text
     ground_truth: Text
     reference_chunk_ids: list[ChunkID]
@@ -64,7 +65,8 @@ class Row(Input):
 
 
 def validate_rows(body: ImportBody) -> tuple[list, dict]:
-    chunks = {c.id for c in body.chunks.children}
+    export = body.chunks.locations() if isinstance(body.chunks, Export) else None
+    chunks = set(export) if export else {c.id for c in body.chunks.children}
     counts = Counter(
         r["case_id"] for r in body.cases if isinstance(r, dict) and isinstance(r.get("case_id"), str)
     )
@@ -92,6 +94,10 @@ def validate_rows(body: ImportBody) -> tuple[list, dict]:
                 problems.append("refusal_with_references")
             if set(refs) - chunks:
                 problems.append("unknown_child_chunk")
+            elif export and (
+                row.kb not in ("it", "people", "travel") or any(export[c]["kb"] != row.kb for c in refs)
+            ):
+                problems.append("wrong_kb")
             if row.scenario == "coreference" and not row.history:
                 problems.append("missing_history")
             if row.scenario == "multi_hop":
@@ -131,22 +137,26 @@ async def import_cases(body: Annotated[ImportBody | list, Body()]) -> dict:
     valid, report = validate_rows(body)
     async with in_transaction():
         # Snapshot the source alongside the version. Never open a user-supplied path.
-        manifest = body.chunks.model_dump(exclude={"children"})
+        if isinstance(body.chunks, Export):
+            manifest = {"snapshot": body.chunks.baseline, "source": "T7-1"}
+            locations = body.chunks.locations()
+        else:
+            manifest = body.chunks.model_dump(exclude={"children"})
+            locations = {
+                c.id: {**body.chunks.model_dump(exclude={"children", "source_text"}), **c.model_dump()}
+                for c in body.chunks.children
+            }
         draft = await DatasetVersion.create(
             index_version=body.chunks.index_version, report={**report, "manifest": manifest}
         )
         for n, row in valid:
             await Case.create(dataset=draft, case_id=row.case_id, row_number=n, data=row.model_dump())
-        for chunk in body.chunks.children:
-            await EvidenceMap.create(
-                dataset=draft,
-                chunk_id=chunk.id,
-                location={
-                    "source": body.chunks.source,
-                    "parent_id": body.chunks.parent_id,
-                    "index_version": draft.index_version,
-                    **chunk.model_dump(),
-                },
+        if locations:
+            await EvidenceMap.bulk_create(
+                [
+                    EvidenceMap(dataset_id=draft.id, chunk_id=key, location=location)
+                    for key, location in locations.items()
+                ]
             )
     return {"draft_id": draft.id, **report}
 

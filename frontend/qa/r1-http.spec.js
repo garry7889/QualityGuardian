@@ -7,6 +7,7 @@ import { summarizeCases } from '@/domain/summarize'
 import { qualityApi, dataSourceMode } from '@/api'
 import Summary from '@/views/dashboard/SummaryView.vue'
 import Detail from '@/views/detail/DetailView.vue'
+import RetryRun from '@/components/RetryRun.vue'
 
 vi.mock('@/charts/RetrievalBarChart.vue', () => ({ default: { template: '<div />' } }))
 
@@ -164,3 +165,41 @@ live('H09 E01 两道题的请求与证据独立保存', async () => {
     expect(detail.response).toMatchObject(fixture)
   }
 })
+
+for (const lost of ['请求未送达', '202 回执丢失']) {
+  live('R2 重跑恢复 · ' + lost + ' 后只创建第 2 组', async () => {
+    const { id, batch } = await run([q1], [{ ...reply, index_version: 'mock-v2' }])
+    expect(batch.cases[0].finalFailed).toBe(true)
+    const path = '/runs/' + id
+    const groups = async () => (await request(path + '/cases/Q1')).attempts.map(a => a.group_no)
+    const original = globalThis.fetch
+    const bodies = []
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (input !== url + path + '/retry') return original(input, init)
+      bodies.push(JSON.parse(init.body))
+      if (bodies.length === 1 && lost === '请求未送达') throw new TypeError(lost)
+      const response = await original(input, init)
+      expect(response.status).toBe(202)
+      if (bodies.length === 1) throw new TypeError(lost)
+      return response
+    })
+    const refresh = vi.fn(() => qualityApi.getBatch(id))
+    const wrapper = mount(RetryRun, { props: { id, failures: 1, refresh } })
+    try {
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(wrapper.get('button').attributes('disabled')).toBeUndefined())
+      await vi.waitFor(async () => {
+        expect((await request(path)).status).toBe('completed')
+        expect(await groups()).toEqual(lost === '请求未送达' ? [1] : [1, 2])
+      })
+      await wrapper.get('button').trigger('click')
+      await vi.waitFor(() => expect(wrapper.text()).toContain('重跑完成'), { timeout: 4000 })
+      expect(refresh).toHaveBeenCalledTimes(1)
+      expect.soft(bodies).toEqual([{ operation_id: expect.any(String) }, bodies[0]])
+      expect(await groups()).toEqual([1, 2])
+    } finally {
+      spy.mockRestore()
+      wrapper.unmount()
+    }
+  }, 10000)
+}

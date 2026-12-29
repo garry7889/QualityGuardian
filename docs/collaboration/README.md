@@ -43,12 +43,13 @@
 ### 归档对照文件
 - 详细设计评审稿：[T7-3-质量卫士详细设计说明书.docx](../development/T7-3-质量卫士详细设计说明书.docx)
 - 详细设计与评测集复查清单：[T7-3-详细设计与评测集复查清单.md](../development/T7-3-详细设计与评测集复查清单.md)
-- 50 题评测集标注草稿（已补齐 `kb` 分库、`QG-029` 单库化处理及 11 份文档 T7-1 生效 `doc_id` / `generation`）：[T7-3-评测集-50题标注草稿.json](../product/T7-3-评测集-50题标注草稿.json)
+- 50 题评测集正式版（`qg-v1.0-20261228`，`publishable: true`；50/50 已 PO 初审、10/10 拒答查证闭环、40/40 已绑定真实 64 位 `reference_chunk_ids`）：[T7-3-评测集-50题标注草稿.json](../product/T7-3-评测集-50题标注草稿.json)
 - T7-1 11 份业务文档生效版本与索引健康快照（三库均 `healthy: true`，共 88 父块 / 170 子块 / 170 向量，`offline:1:1024`）：[t7-1-11docs-version-health-2026-12-28.json](snapshots/t7-1-11docs-version-health-2026-12-28.json)
+- T7-1 11 份文档全量 170 条子块正文清单（2026-12-28 20:55:09 同代次，含 `kb_id`、`doc_id`、`generation`、`chunk_id`、`parent_id`、`content_hash`、`content`）：[t7-1-11docs-170-child-chunks-2026-12-28.json](snapshots/t7-1-11docs-170-child-chunks-2026-12-28.json)
 - T7-1 首题 Q5 重建后参考分块与三模式检索记录（`bm25` 直接命中 2/2：`Recall@3=1.0`、`Precision@3=2/3`；`hybrid` 与 `vector` 子块直接命中 1/2：`Recall@3=0.5`、`Precision@3=1/3`，第 3 名为 D06 `parent_only`）：[t7-1-q5-three-mode-retrieve-2026-12-28.json](snapshots/t7-1-q5-three-mode-retrieve-2026-12-28.json)
 
 ### 待闭环项与当前降级口径
-1. **待 T7-2 完成切接并回传首题材料**：T7-2 正在完成向 T7-1 `/retrieve` 的代码切换与 RRF 阈值调整；切换完成后统一接收首题两份脱敏回执及私信补齐的 SSH 连接密码、ED25519 指纹（T7-2 API Key 与 T7-1 三库直连检索凭证均已私下交接，切勿入仓），不阻塞本组 R1 离线开发。
-2. **待 T7-1 导出 170 条子块逐块正文清单**：11 份文档的 `kb_id`、`doc_id` 与生效 `generation` 已归档并回填至 50 题草稿 `sources`；待拿到同一代次的 170 条子块正文与编号清单后，即可将 40 道可答题的 `reference_chunk_ids` 从 `null` 映射为真实子块 ID。
+1. **待 T7-2 完成切接并回传首题材料**：T7-2 正在完成向 T7-1 `/retrieve` 的代码切换与 RRF 阈值调整；切换完成后统一接收首题两份脱敏回执及私信补齐的 SSH 连接密码、ED25519 指纹（T7-2 API Key 与 T7-1 三库直连检索凭证均已私下交接，切勿入仓），不阻塞本组 R1/R2 离线开发。
+2. **已完成（2026-12-29）· 170 条子块清单归档与 40 题 `reference_chunk_ids` 映射**：T7-1 已交付同代次 170 条子块正文清单，40 道可答题均已完成真实 64 位 SHA-256 子块 ID、代次与 `content_hash` 绑定，并与 Q5 参考块交叉验证一致（详见 [r2-po-review.md](../product/r2-po-review.md)）。
 3. **实际入模上下文暂缺（影响忠实度与 RAGAS）**：公开单轮接口响应暂未包含实际入模正文；首题及后续按同 `trace_id` 配套记录或接口升版补齐前，忠实度与 RAGAS 统一标为「待补充上下文，暂不可评测」，严禁拿 `retrieved_chunk_ids` 自行拼接或用引用替代，其余有效指标照常计算。
 4. **暂不支持多轮历史（影响 8 道指代题）**：当前公开接口仅支持单次问答；支持多轮前，先推进 42 道单轮题评测，8 道指代消解题（草稿中已标 `requires_multi_turn: true`）单列「当前接口暂不支持多轮」，不混入单轮总分。

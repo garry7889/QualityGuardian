@@ -3,6 +3,7 @@
 from collections import Counter
 from statistics import fmean
 
+from backend.evaluation.business import aggregate
 from backend.evaluation.retrieval import evaluate_retrieval
 
 METRICS = ("recall", "precision", "faithfulness", "relevancy")
@@ -11,7 +12,14 @@ STATES = ("valid", "not_applicable", "missing", "failed", "not_run")
 
 def faithfulness_reason(response: dict | None, error: str | None) -> str:
     # Only a usable answer can be waiting for its generation context.
-    if not error and response is not None and not response.get("generation_context"):
+    if (
+        not error
+        and response is not None
+        and (
+            not response.get("generation_context")
+            or not all(s.strip() for s in response["generation_context"])
+        )
+    ):
         return "context_missing"
     return "judge_disabled"
 
@@ -52,3 +60,39 @@ def summarize(items: list[dict]) -> dict:
             **{state: counts[state] for state in STATES},
         }
     return result
+
+
+def dashboard(rows: list[dict]) -> dict:
+    metrics = summarize(rows)
+    scenarios = {}
+    for name in ("direct", "multi_hop", "refusal", "coreference"):
+        subset = [
+            r
+            for r in rows
+            if r["scenario"] == name or (name == "direct" and r["scenario"] == "single_hop")
+        ]
+        scenarios[name] = {
+            "total": len(subset),
+            "metrics": summarize(subset),
+            "refused": sum(r.get("answer_status") == "refused" for r in subset),
+            "failed": sum(r["status"] == "failed" for r in subset),
+            "skipped": sum(r["status"] == "skipped" for r in subset),
+        }
+    tools = [r["ragas"] for r in rows]
+    values = [t["value"] for t in tools if t["status"] == "valid"]
+    deltas = [t["delta"] for t in tools if t["delta"] is not None]
+    return {
+        "metrics": metrics,
+        "business_metrics": aggregate(rows),
+        "scenarios": scenarios,
+        "radar": [
+            {"metric": m, "mean": metrics[m]["mean"], "valid": metrics[m]["valid"]} for m in METRICS
+        ],
+        "ragas": {
+            "mean": fmean(values) if values else None,
+            "valid": len(values),
+            "paired": len(deltas),
+            "mean_delta": fmean(deltas) if deltas else None,
+            "exclusions": dict(Counter(t["exclusion"] for t in tools if t["exclusion"])),
+        },
+    }

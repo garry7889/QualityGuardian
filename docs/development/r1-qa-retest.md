@@ -2,7 +2,13 @@
 
 [Issue #13](https://github.com/garry7889/QualityGuardian/issues/13) · [PR #16 评审](https://github.com/garry7889/QualityGuardian/pull/16#pullrequestreview-6531749041) · [验收用例](test-cases.md)
 
-**结论**　离线评分与汇总回归通过。批次列表和详情接口可用，Q1 可以从汇总追到原文。跨端 10 项验收通过 5 项，另 5 项需要前端处理。真实 Q5 通道未验证，保留 Refs #13。
+## R1 终验交接 · 2026-12-29
+
+`develop@2bacb8a` 已含 #24、#31 和 #30。使用 Python 3.12.16、本机 FastAPI、独立 SQLite（001–003 迁移）和 Node 26.13.0，按本文 H01–H10 命令复跑，前端改动前后均为 **10/10 通过**。H02–H05 与 H10 原有差异已消除。合成问答仅验证本组接口，未完成真实 Q5 联调。R2 接手人可沿用 [HTTP 脚本](../../frontend/qa/r1-http.spec.js)与[前端操作说明](../../frontend/README.md)。
+
+## R1 首次复测归档
+
+**当时结论**　离线评分与汇总回归通过。批次列表和详情接口可用，Q1 可以从汇总追到原文。跨端 10 项验收通过 5 项，另 5 项需要前端处理。真实 Q5 通道未验证，保留 Refs #13。
 
 ## 版本与复测范围
 

@@ -4,7 +4,14 @@ import json
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 from pydantic_core import PydanticCustomError
 
 from backend.adapters.qa import Question
@@ -23,7 +30,18 @@ def reject_dot_segment(value: str) -> str:
 CaseID = Annotated[Identifier, AfterValidator(reject_dot_segment)]
 
 
-class Fixture(BaseModel):
+class StreamEvent(BaseModel):
+    """Synthetic client observation relative to sending this request."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    kind: Literal["handshake", "heartbeat", "body", "end"]
+    elapsed_ms: int | None = Field(default=None, ge=0)
+    text: str = ""
+
+
+class ExampleResponse(BaseModel):
+    """The checked-in Q1 contract requires an explicit citation list."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
     request_id: Identifier
     case_id: CaseID
@@ -50,11 +68,36 @@ def example_inputs() -> tuple[dict, dict]:
     return case, chunks
 
 
-def default_response() -> Fixture:
-    return Fixture.model_validate_json((EXAMPLES / "qa/response.json").read_bytes())
+class Fixture(ExampleResponse):
+    """Custom replays may simulate missing records or timed stream events."""
+
+    # exclude_unset keeps an absent citation record distinct from [].
+    citations: list[ChunkID] = Field(default_factory=list)
+    stream_events: list[StreamEvent] | None = None
+    latency_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def chronological(self):
+        last = 0
+        ended = False
+        for event in self.stream_events or []:
+            if ended and event.kind != "end":
+                raise ValueError("event_after_end")
+            ended = event.kind == "end"
+            if event.elapsed_ms is not None:
+                if event.elapsed_ms < last:
+                    raise ValueError("invalid_event_order")
+                if self.latency_ms is not None and event.elapsed_ms > self.latency_ms:
+                    raise ValueError("event_after_total_latency")
+                last = event.elapsed_ms
+        return self
 
 
-def reply(query: Question, fixture: Fixture) -> dict:
+def default_response() -> ExampleResponse:
+    return ExampleResponse.model_validate_json((EXAMPLES / "qa/response.json").read_bytes())
+
+
+def reply(query: Question, fixture: ExampleResponse) -> dict:
     """The mock sees only the three outbound fields and its own reply fixture."""
     if not isinstance(query, Question):
         raise TypeError("expected a Question")

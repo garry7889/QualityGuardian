@@ -1,6 +1,13 @@
-import type { BatchMeta, EvaluationBatch } from '@/domain/types'
+import type { Attempt, Opinion, Review, RunProgress } from '@/domain/judgment'
+import type { RawJudgment } from './judgment'
+import type { BatchMeta, BusinessObservation, EvaluationBatch } from '@/domain/types'
 
 export interface QualityApi {
+  history(batchId: string, caseId: string): Promise<Attempt[]>
+  reviews(scoreId: number): Promise<Review[]>
+  review(opinion: Opinion): Promise<Review>
+  retry(batchId: string, operationId: string): Promise<Record<string, number>>
+  progress(batchId: string): Promise<RunProgress>
   listBatches(): Promise<BatchMeta[]>
   getBatch(batchId: string): Promise<EvaluationBatch>
 }
@@ -56,12 +63,13 @@ export interface RawChunkSet {
   index_version: string
   source: string
   parent_id?: string
-  children: Array<{ id: string; text: string }>
+  children: Array<{ id: string; text: string; source?: string; parent_id?: string }>
 }
 
-export interface RawCaseBundle {
+export interface RawCaseBundle extends RawJudgment {
   case: RawCase
   response: RawResponse
+  business?: BusinessObservation | null
   expected?: RawExpected | null
   scores?: RawScores | null
   status?: string | null

@@ -12,7 +12,7 @@
 
 ## Q1 数据流
 
-1. [后端](../../backend/README.md)用题集和分块核对参考块 A、B。向问答服务只发送问题、必要历史和运行参数。
+1. [后端](../../backend/README.md)用题集和分块核对参考块 A、B。T7-2 方案 A 只发送 question、kb、top_k，暂时跳过依赖历史的题。
 2. 问答适配器交给评分模块排名 B、C、B。截取前三位后去重，只有 B 命中。评分模块将分数、状态与证据交给存储。
 3. [前端](../../frontend/README.md)从后端读取结果。看板显示召回率 1/2、精确率 1/3，未运行的裁判显示“未评分”。
 
@@ -26,7 +26,7 @@ pwsh -NoProfile -File ./scripts/check-examples.ps1
 
 已验证输出为 `PASS Q1 Recall@3=0.5 Precision@3=0.333333333333333`。脚本仅检查固定样例。空排名、缺排名、预期拒答等由后端测试独立验证。
 
-从仓库根目录按[后端 README](../../backend/README.md)安装锁定依赖，使用 Python 3.12.15 运行以下命令。SQLite 与 MySQL 8.0.31 分别通过 42 项后端测试。启动后执行 README 中的 Q1 请求，预期命中 B、遗漏 A，生成指标为 `not_run`。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
+从仓库根目录按[后端 README](../../backend/README.md)安装锁定依赖，使用 Python 3.12.15 运行以下命令。SQLite 和 MySQL 8.0.31 使用同一套用例。启动后执行 README 中的 Q1 请求，预期命中 B、遗漏 A，生成指标为 `not_run`。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
 
 每批运行固定索引版本、排名阶段与 k。看板通过[只读批次接口](contract.md#看板数据约定)获取同一批次的题目、分块和评分。原始响应及执行错误保留在单题明细中。已使用前端 PR #17 的 `d621830` 在 Edge 的 HTTP 模式下验证 Q1 汇总、明细、A/B 原文高亮与返回原批次。
 
@@ -36,3 +36,11 @@ $py = '.\backend\.venv\Scripts\python.exe'
 & $py -m pytest backend/tests -q
 & $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18011
 ```
+
+## R2 后端边界与复查入口（#25）
+
+- `datasets` 与 `adapters/knowledge` 将分库、文档代次和 170 条子块冻结到本地版本。直查 T7-1 的原始排名独立展示。T7-2 同步回执中的候选、引用和实际上下文分别保存。
+- `runner/execution` 按题限流，按组重试。网络调用在事务外执行。每次结束用同一事务落库尝试、分数、裁判依据和题目状态。重跑在运行锁内校验操作号、最终状态及原配置，另建尝试组。回执不明时进入 pending_check，其他已失败题可以单独重跑。核验与重跑共用运行锁。补录先校验请求号和冻结清单，再标为处理中，在事务外按原配置评分，最后在同一事务追加核验记录和评分修订并更新题目状态。后台任务仅在本进程执行，进程意外中断不自动重放。
+- `evaluation/judge` 按同一份问题、回答和实际上下文分别评估自研与 RAGAS 忠实度。工具自带的两步提示通过同一个计费客户端执行。相关性可单独运行。配置快照随运行保存，调用与证据随尝试保存，人工复核关联不可变评分修订。查询与复算按同次尝试的最新忠实度修订重新计算工具差值及排除原因。
+- 迁移 `002_r2.sql` 新建 judge_record、judge_budget、run_retry 和 score_review。`003_receipt_resolution.sql` 新建 receipt_resolution，以 attempt_id 为主键，每次尝试至多一条核验结论。原始请求、异常、时间和评分均保留。单库共享额度由条件更新预留，多个独立数据库不能合并计费。
+- [看板增量协议](contract.md#r2-看板接口增量25)供前端核对字段。[后端操作说明](../../backend/README.md)给出本地复现与真实联调条件。

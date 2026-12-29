@@ -5,13 +5,18 @@ from fastapi import HTTPException
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
 from . import service
-from .scoring import summarize
+from .scoring import dashboard
 
 
 def metadata(run: Run, count: int) -> dict:
+    timed_replay = any(
+        f.get("stream_events") is not None or f.get("latency_ms") is not None
+        for f in run.config.get("fixtures") or []
+    )
+    is_r2 = timed_replay or "judge_config" in run.config or run.config["adapter"] == "qa"
     return {
         "batch_id": run.id,
-        "title": f"R1 · {run.id[:8]}",
+        "title": f"{'R2' if is_r2 else 'R1'} · {run.id[:8]}",
         "dataset_version": run.dataset_id,
         "index_version": run.config["index_version"],
         "ranking_stage": service.ranking_stage(run),
@@ -28,19 +33,19 @@ async def list_batches() -> dict:
 
 def bundle(item: RunCase, run: Run) -> dict:
     attempt = service.selected_attempt(item)
-    if not attempt or item.status == "pending":
+    if not attempt or item.status in ("pending", "pending_check"):
         raise HTTPException(409, "run_in_progress")
     row = service.snapshot(item, run, attempt)
     data, scores = item.case.data, row["scores"]
-    raw = attempt.response or {}
+    raw = service.outcome(attempt)[0] or {}
     # Keep the original failed attempt in /runs/.../cases/..., never present
     # a mismatched ranking as valid evidence or an empty (zero-score) list.
     if row["error"]:
         response = {
             "case_id": item.case.case_id,
             "request_id": attempt.request_id,
-            "index_version": raw.get("index_version", data["index_version"]),
-            "ranking_stage": raw.get("ranking_stage", service.ranking_stage(run)),
+            "index_version": raw.get("index_version") or data["index_version"],
+            "ranking_stage": raw.get("ranking_stage") or service.ranking_stage(run),
             "status": "unsupported_multi_turn" if row["status"] == "skipped" else "error",
             "ranked_chunk_ids": None,
             "generation_context": None,
@@ -48,19 +53,28 @@ def bundle(item: RunCase, run: Run) -> dict:
             "citations": [],
         }
     else:
-        response = {"ranked_chunk_ids": None, "generation_context": None, **raw}
+        response = {"ranked_chunk_ids": None, "generation_context": None, "citations": [], **raw}
+    if run.config["adapter"] == "qa" and not row["error"]:
+        response = {
+            **response,
+            "request_id": attempt.request_id,
+            "index_version": data["index_version"],
+            "ranking_stage": service.ranking_stage(run),
+        }
+    judge_status = "not_run"
+    if row["judge"]:
+        failed = any(scores[metric]["status"] == "failed" for metric in ("faithfulness", "relevancy"))
+        judge_status = "failed" if failed else "completed"
     return {
+        **row,
         "case": data,
         "response": response,
         "expected": {
             "case_id": item.case.case_id,
             "k": run.config["k"],
-            "judge_status": run.config["judge_status"],
+            "judge_status": judge_status,
             **{key: score["value"] for key, score in scores.items()},
         },
-        "status": row["status"],
-        "error": row["error"],
-        "scores": scores,
     }
 
 
@@ -74,12 +88,12 @@ async def get_batch(batch_id: str) -> dict:
     return {
         **metadata(run, len(cases)),
         "cases": cases,
-        "metrics": summarize(cases),
+        **dashboard(cases),
         "chunks": {
             "index_version": dataset.index_version,
             "source": manifest.get("source", ""),
-            "parent_id": manifest.get("parent_id"),
-            "children": [{"id": c.chunk_id, "text": c.location["text"]} for c in chunks],
+            **({"parent_id": manifest["parent_id"]} if manifest.get("parent_id") else {}),
+            "children": [c.location for c in chunks],
         },
         "source_file": manifest.get("source"),
         "source_text": manifest.get("source_text"),

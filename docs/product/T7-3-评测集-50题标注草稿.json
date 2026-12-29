@@ -1,7 +1,7 @@
 {
   "schema": "qg.annotation-draft.v2",
-  "dataset_version": "qg-draft-02",
-  "publishable": false,
+  "dataset_version": "qg-v1.0-20261228",
+  "publishable": true,
   "sources": {
     "D01": {
       "file": "GTE-3000系列产品技术手册.md",
@@ -141,12 +141,21 @@
           "excerpt": "故障代码2 ERR-1001 输入电压过低 严重 输入电压持续低于 9V 超过 3 秒 测量端子实测电压，检查上级空开与线路压降，必要时更换电源适配器 是",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "da1f078326fe8365a34e92ad0b932ee072aca14ab5995e1f370ba09c1728a81c"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "6d880e423f384347e8e56bb33777e265c30a3e7a3c0f88aba3336fccd14ac254"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "da1f078326fe8365a34e92ad0b932ee072aca14ab5995e1f370ba09c1728a81c"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
@@ -196,12 +205,21 @@
           "excerpt": "| GTE-3000S | 四核 1.2GHz | 4GB | 16GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |",
           "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "392b03f23991b28edfc8d8c31105f8bffb9ad4e158408d1c60eb15593fbfc707"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "a811aa442b07d7b9e50bd7d68514f3c88f82f6b55e3370f73376229caee86491"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "392b03f23991b28edfc8d8c31105f8bffb9ad4e158408d1c60eb15593fbfc707"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -242,7 +260,14 @@
           "excerpt": "| 工作温度 | -20℃ ~ +70℃ |",
           "header": "| 项目 | 指标 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "47b253e2310d748ebd7bb0601cbfbfb6da1aa6e6160fd830208861292cb30c78"
+          ]
         },
         {
           "source_id": "D01",
@@ -250,12 +275,21 @@
           "excerpt": "| 存储温度 | -40℃ ~ +85℃ |",
           "header": "| 项目 | 指标 |",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "47b253e2310d748ebd7bb0601cbfbfb6da1aa6e6160fd830208861292cb30c78"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -295,12 +329,21 @@
           "locator": "§5 混合上报",
           "excerpt": "**混合上报**：变化时立即上报，同时按一个较长的心跳周期兜底上报一次，保证上层系统即使错过变化事件也能拿到最新值。生产环境推荐这一种。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "7b127f3d00616057a4d097df701ebe431886ca94661bc4835f3ae401e17451bd"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "d7089dee4a5dec1ffe25db2ec4930f52737e1dab0284ccb7712d333b70ac9262"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "7b127f3d00616057a4d097df701ebe431886ca94661bc4835f3ae401e17451bd"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -341,14 +384,25 @@
           "excerpt": "故障代码6 ERR-2007 存储空间不足 警告 剩余存储空间低于 10% 在系统维护页清理历史日志，或缩短本地缓存保留天数 否",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "8acc94ac89a0f9539fa21c74fb8e210bb39c5318d33257962348c0d0a20f06bf"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "a9b0f5be72509cd5b6766d59889ebfd8ea8eecd5c01f44fd3162fae6c9dadd18"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "8acc94ac89a0f9539fa21c74fb8e210bb39c5318d33257962348c0d0a20f06bf"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -385,14 +439,25 @@
           "excerpt": "指示灯状态5 SYS 快速闪烁 系统异常 断电重启，仍异常则导出日志报修",
           "header": "指示灯 状态 含义 处理建议",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "0d2f81b0a8e539101a22ac75f2870674282a6abcba1d12f3c921a65ba4d17474"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "cf841eda87542d6d431deaf13ca1a7c2b1b7f1d88fed116bb805754734fc18f7"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "0d2f81b0a8e539101a22ac75f2870674282a6abcba1d12f3c921a65ba4d17474"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -436,14 +501,25 @@
           "locator": "验收表·断网补传",
           "excerpt": "断网补传 拔网线 5 分钟后恢复，数据无缺口 查询平台历史曲线",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "1e9ebd335587e4a737dc2c93baeab128cc0be4c8120a96c03321ce6c5c7b6885"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "73dd57752aa27d8eab6333ab94b7d8bf8e6714d5fdf20b84bc6c0572a1a6eda4"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "1e9ebd335587e4a737dc2c93baeab128cc0be4c8120a96c03321ce6c5c7b6885"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -487,14 +563,25 @@
           "locator": "§4 季度维护",
           "excerpt": "季度维护：清理设备表面与散热片积灰、复紧电源与串口端子、核对系统时间偏差是否超过 1 分钟、导出一次完整配置文件备份。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "cfa59ee45ab2539e40c87a9eafe9ac4e1b37bf27e97ef680fce576cfe2dd6d65"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "699019aa48d11b0b3d33c72ddc327e9c39338c82f29f4b132011889028d582a7"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "cfa59ee45ab2539e40c87a9eafe9ac4e1b37bf27e97ef680fce576cfe2dd6d65"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -530,14 +617,25 @@
           "locator": "第五条",
           "excerpt": "第五条 文件创建者负责标注密级。未标注的默认按\"内部\"处理。密级需要变更的，由原创建者提出，部门负责人审批。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "9178c6de441866685c4508abf59053f54b028d750b0f7d867f8a620c80f9d0fe"
+          ],
+          "t7_1_doc_id": "2a6220fc74e44629b2570338908a5171",
+          "t7_1_generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+          "t7_1_content_hashes": [
+            "958c409680d6374bc491e972fdf617d7b9e1d37da4214d85fb5944a4889810ef"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "9178c6de441866685c4508abf59053f54b028d750b0f7d867f8a620c80f9d0fe"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -581,14 +679,25 @@
           "locator": "第十条",
           "excerpt": "第十条 权限变更：员工转岗后 3 个工作日内由原部门提交权限回收申请；离职当日冻结全部账号，30 日后删除。信息技术部每季度做一次权限复核，清理僵尸账号与超范围权限。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "1f5daac9f5382b5246e38029a777254809c42966568f6e7a35ddee0175f1f311"
+          ],
+          "t7_1_doc_id": "2a6220fc74e44629b2570338908a5171",
+          "t7_1_generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+          "t7_1_content_hashes": [
+            "f51e2174c8c25fc34856e114681a73e0a1032c955deb284cd19fcf59d874d9af"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "1f5daac9f5382b5246e38029a777254809c42966568f6e7a35ddee0175f1f311"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -624,14 +733,25 @@
           "locator": "第八条",
           "excerpt": "第八条 试用期届满前 15 个工作日，员工提交转正申请，直属主管填写评估意见，部门负责人审批。评估维度包括工作产出、专业能力、协作意识、文化认同四项，任一项不合格的可延长试用期一次，延长期限不超过 1 个月，且总试用期不超过法定上限。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "a77c103caf59007c28b12d012378e06652af8dfef91b93f649d810c5a02f8ef7"
+          ],
+          "t7_1_doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+          "t7_1_generation": "7b1c72f76e82434482f53498c0e83f81",
+          "t7_1_content_hashes": [
+            "6b2baf8ca29a172795748b0c53c46a97e905eb3179af367f88f6ff7eb1f3f0ee"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "a77c103caf59007c28b12d012378e06652af8dfef91b93f649d810c5a02f8ef7"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -675,14 +795,25 @@
           "locator": "第十七条",
           "excerpt": "- 通讯补贴：每月 100 元，销售与售后岗位每月 300 元",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "6d0af1b7fb5cc2f5257b92c56af7b573d0a657c537bd1445892ac31f3ce8bfb8"
+          ],
+          "t7_1_doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+          "t7_1_generation": "7b1c72f76e82434482f53498c0e83f81",
+          "t7_1_content_hashes": [
+            "8aa35707cad461fef4baf8f09b917843f446b898304111be3b4d7f20c7a16d4b"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "6d0af1b7fb5cc2f5257b92c56af7b573d0a657c537bd1445892ac31f3ce8bfb8"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -718,21 +849,39 @@
           "locator": "p1 第二条一至二",
           "excerpt": "p1 一、GTE-3000、GTE-3000S、GTE-3000Pro 整机质量保证期为自出厂 之日起 24 个月。质保期以设备铭牌标注的出厂日期为准。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa"
+          ],
+          "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "t7_1_content_hashes": [
+            "663fc99969648169592dccbb47aa165786f1e3fa345ef829e42aec103d6cd0f4"
+          ]
         },
         {
           "source_id": "D06",
           "locator": "p1 凭证",
           "excerpt": "p1 二、客户能提供有效购买凭证的，可按购买日期起算，最长顺延 3 个 月。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa"
+          ],
+          "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "t7_1_content_hashes": [
+            "663fc99969648169592dccbb47aa165786f1e3fa345ef829e42aec103d6cd0f4"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -776,21 +925,39 @@
           "locator": "p2 第五条三",
           "excerpt": "p2 三、寄修服务：我方收到设备起 5 个工作日内完成检测与维修并寄 回。质保期内往返运费由公司承担；质保期外，客户承担寄出运费，",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "e1f2709ba3a5fb11e89839b1b2b8a4c410d192e24ae37a750ad4929373593285"
+          ],
+          "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "t7_1_content_hashes": [
+            "b65845b0a35349dd4bb43bcc02ae82294010ce8fd1c3e3e25a17764993dce697"
+          ]
         },
         {
           "source_id": "D06",
           "locator": "p2 运费续行",
           "excerpt": "p2 公司承担寄回运费。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "e1f2709ba3a5fb11e89839b1b2b8a4c410d192e24ae37a750ad4929373593285"
+          ],
+          "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "t7_1_content_hashes": [
+            "b65845b0a35349dd4bb43bcc02ae82294010ce8fd1c3e3e25a17764993dce697"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "e1f2709ba3a5fb11e89839b1b2b8a4c410d192e24ae37a750ad4929373593285"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -827,14 +994,25 @@
           "locator": "第四部分第 2 项",
           "excerpt": "2. 在【系统维护】→【日志下载】导出最近 7 天日志，便于升级后对比",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "50e3f487dc3e1dda83635ee11fbb1eb014032fcf27a8975d5f9dee29a0ee4047"
+          ],
+          "t7_1_doc_id": "7afd7a8d66164c929008838721153cfc",
+          "t7_1_generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+          "t7_1_content_hashes": [
+            "48ef1af126bd8e5329059b79175be018407a5f53a6c1413d0ac139bc86e6a944"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "50e3f487dc3e1dda83635ee11fbb1eb014032fcf27a8975d5f9dee29a0ee4047"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -870,14 +1048,25 @@
           "locator": "第三部分紧急备件",
           "excerpt": "紧急备件：签订年度服务协议的客户可申请紧急发货，当日 15:00 前下单的当日发出，加收 15% 加急费。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "cddbf6337fa1b669ba2d6d42a9766fad3b2aab7ed3221d612ff8d6b6bd5f7c9b"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "419c64d7e00ad77620bc048d0038876f75b0d387e09fca0b1812e2e95e1a9b7b"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "cddbf6337fa1b669ba2d6d42a9766fad3b2aab7ed3221d612ff8d6b6bd5f7c9b"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -921,14 +1110,25 @@
           "locator": "FAQ Q3",
           "excerpt": "支持。意向客户可申请 30 天试用，需提交试用申请单并由销售经理审批。试用期内设备所有权归公司，试用结束后 7 日内返还或转为采购。试用设备的运费由客户承担，采购转化后运费可在货款中抵扣。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "c6d69b23e39bd4666a2a4434b23f35085f769508bf6efa5d43b7981d6e89a392"
+          ],
+          "t7_1_doc_id": "839fc633cae6466887fd7978e244204f",
+          "t7_1_generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "t7_1_content_hashes": [
+            "d70d5c2923a5f927815524c53d6ba9db6d55ceb8f5307dca13923615a087520a"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "c6d69b23e39bd4666a2a4434b23f35085f769508bf6efa5d43b7981d6e89a392"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -972,14 +1172,25 @@
           "locator": "第三条",
           "excerpt": "第三条 出差前须在 OA 系统提交出差申请，注明出差事由、目的地、起止日期、同行人员、预计费用。审批通过后方可订票。紧急出差可先行前往，但须在出发后 1 个工作日内补交申请。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "d1dc5ac6831ca962f0c240afb8418cd14c432fb0293af54b1cce503dd65dd530"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "bc4e3307788251fc1600008d0d8082d1e362b3c7a05e5c8c9898511129465324"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "d1dc5ac6831ca962f0c240afb8418cd14c432fb0293af54b1cce503dd65dd530"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1007,14 +1218,25 @@
           "locator": "第十二条",
           "excerpt": "第十二条 借款管理：单笔预借款不超过预计费用的 80%，出差结束后 10 个工作日内核销。前次借款未核销的，不得再次借款。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "7d7a11cfd6c6040ddae9052daa84047275158e4fbb4298cc16edbf3678fae341"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "64eff8d041c05c4d09abd66a35a4f59d055f525896b42e5e33b28ce2328a04d1"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "7d7a11cfd6c6040ddae9052daa84047275158e4fbb4298cc16edbf3678fae341"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1050,14 +1272,25 @@
           "locator": "第一条",
           "excerpt": "第一条 全体员工均须参加考勤。考勤方式为企业微信定位打卡与门禁刷卡双记录，以企业微信记录为准，门禁记录用于异常核查。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "dc1ee22f238382a6ad188466c7ba872686bd525eb01dcd8c215da1ece384c884"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "3e35e8d543fb0c5d23f9169c4ec3cea4e3fcd8812cef56db26914afa6ae833ba"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "dc1ee22f238382a6ad188466c7ba872686bd525eb01dcd8c215da1ece384c884"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1094,7 +1327,14 @@
           "excerpt": "| GTE-3000S | 四核 1.2GHz | 4GB | 16GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 4G 全网通 | 9.2W |",
           "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "392b03f23991b28edfc8d8c31105f8bffb9ad4e158408d1c60eb15593fbfc707"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "a811aa442b07d7b9e50bd7d68514f3c88f82f6b55e3370f73376229caee86491"
+          ]
         },
         {
           "source_id": "D02",
@@ -1102,12 +1342,22 @@
           "excerpt": "故障代码13 ERR-5022 点位数量超出型号上限 警告 配置点位数超过当前型号上限 删减点位或升级到更高型号，GTE-3000 上限 2000、GTE-3000S 为 5000、GTE-3000Pro 为 20000 部分",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "4314ac339b88b222ce88ef46ef57a83965e23788928352b568c7bdf878ef8d8e"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "b0f2442f178143d603f584ff6f06d93fbba62c20b2c74fc7733aef2b75cae0b8"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "392b03f23991b28edfc8d8c31105f8bffb9ad4e158408d1c60eb15593fbfc707",
+        "4314ac339b88b222ce88ef46ef57a83965e23788928352b568c7bdf878ef8d8e"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -1163,14 +1413,28 @@
           "excerpt": "| GTE-3000Pro | 八核 1.8GHz | 8GB | 64GB eMMC | 4 × 千兆 | 4 × RS485/RS232 | 5G + Wi-Fi 6 | 15.8W |",
           "header": "| 型号 | 处理器 | 内存 | 存储 | 以太网口 | 串口 | 无线 | 典型功耗 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "845da9375b18f748f1e312fb116d3dc3301c97e07439ec25ad7278463a15bced"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "83bfa2aad6e48b8a9f0202e0e8a7694d65662b47dc77c8717aad8c77e595f319"
+          ]
         },
         {
           "source_id": "D01",
           "locator": "§5 缓存",
           "excerpt": "断网时数据进入本地缓存，GTE-3000 缓存容量为 10 万条，GTE-3000S 为 50 万条，GTE-3000Pro 为 500 万条。网络恢复后按时间顺序补传，补传速率默认限制为 200 条/秒，避免瞬间冲垮上层系统。缓存写满后按先进先出丢弃最旧的数据。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "7b127f3d00616057a4d097df701ebe431886ca94661bc4835f3ae401e17451bd"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "d7089dee4a5dec1ffe25db2ec4930f52737e1dab0284ccb7712d333b70ac9262"
+          ]
         },
         {
           "source_id": "D02",
@@ -1178,12 +1442,23 @@
           "excerpt": "故障代码16 ERR-6012 本地缓存写满 警告 断网期间缓存条数达到型号上限 尽快恢复网络，缓存写满后按先进先出丢弃最旧数据 否",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E3",
-          "chunk_ids": null
+          "chunk_ids": [
+            "6e637ea8e1187e8166c20878f0dc55a41db72e16a663e42272b6b39df8ee786b"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "5a29deb31937ca579380dc61127f2db40735024e8b1d2b485c220780a0b9122e"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "845da9375b18f748f1e312fb116d3dc3301c97e07439ec25ad7278463a15bced",
+        "7b127f3d00616057a4d097df701ebe431886ca94661bc4835f3ae401e17451bd",
+        "6e637ea8e1187e8166c20878f0dc55a41db72e16a663e42272b6b39df8ee786b"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -1240,21 +1515,40 @@
           "excerpt": "| 工作温度 | -20℃ ~ +70℃ |",
           "header": "| 项目 | 指标 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "47b253e2310d748ebd7bb0601cbfbfb6da1aa6e6160fd830208861292cb30c78"
+          ]
         },
         {
           "source_id": "D03",
           "locator": "§1 作业前确认",
           "excerpt": "现场作业前须完成三项确认：一是确认安装位置的环境温度长期不超过 60℃，且远离变频器、大功率接触器等强干扰源；二是确认现场供电为 DC 9V 至 36V，并预留独立空开；三是确认网络条件，有线接入需提前布好网线，4G/5G 接入需确认现场信号强度不低于 -95dBm。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "d3d463d6d45832a5f7f99877e1c028cc38d2aa87a1e4ff8d215807c7d3cee186"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "659312df0d8636a10ff08b8b466acc05c4ca7fe393b959a5201e8629467284b1"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15",
+        "d3d463d6d45832a5f7f99877e1c028cc38d2aa87a1e4ff8d215807c7d3cee186"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1305,21 +1599,40 @@
           "excerpt": "| 输入电压 | DC 9V ~ 36V，标配 24V 电源适配器 |",
           "header": "| 项目 | 指标 |",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "47b253e2310d748ebd7bb0601cbfbfb6da1aa6e6160fd830208861292cb30c78"
+          ]
         },
         {
           "source_id": "D03",
           "locator": "验收表·供电",
           "excerpt": "供电电压 端子处实测 22V 至 26V 万用表测量",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "fdc88ff7bbd8b380ec2e94f31e12d8c4c81549a12d08b69b80bc36d8b9866d58"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "7e44756658679d448a0bd721fc5c281eb671bec93375294abca6e95955d004d6"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "51a5127a87fde7cc6054318980da84ab23b89849cd2bb208498f4138d1e1ce15",
+        "fdc88ff7bbd8b380ec2e94f31e12d8c4c81549a12d08b69b80bc36d8b9866d58"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1370,21 +1683,40 @@
           "excerpt": "故障代码7 ERR-3011 RS485 通信超时 警告 同一从站连续 5 个采集周期无响应 按 A/B 接反、串口参数不一致、从站地址错误、终端电阻缺失的顺序排查 部分",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "8acc94ac89a0f9539fa21c74fb8e210bb39c5318d33257962348c0d0a20f06bf"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "a9b0f5be72509cd5b6766d59889ebfd8ea8eecd5c01f44fd3162fae6c9dadd18"
+          ]
         },
         {
           "source_id": "D03",
           "locator": "§2 步骤4",
           "excerpt": "4. 接入 RS485：A 接 A、B 接 B，总线两端启用 120Ω 终端电阻，屏蔽层单端接地。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "e2383557d4897fb5aa03adbd3e84b5e8dfb1281fb990dfa7ccef2e2c0e9f9c46"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "0bcf6d849872d2d980dfd38356432f2b3ca0a7bd6596cb0ed8251807f218b157"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "8acc94ac89a0f9539fa21c74fb8e210bb39c5318d33257962348c0d0a20f06bf",
+        "e2383557d4897fb5aa03adbd3e84b5e8dfb1281fb990dfa7ccef2e2c0e9f9c46"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1426,21 +1758,40 @@
           "excerpt": "故障代码12 ERR-5021 点位配置与协议栈不兼容 严重 加载点位配置时字段解析失败 多见于跨大版本升级固件之后，回退固件后按过渡版本重新升级 是",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "4314ac339b88b222ce88ef46ef57a83965e23788928352b568c7bdf878ef8d8e"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "b0f2442f178143d603f584ff6f06d93fbba62c20b2c74fc7733aef2b75cae0b8"
+          ]
         },
         {
           "source_id": "D07",
           "locator": "第一部分跨版本",
           "excerpt": "主版本号不同的固件不能直接升级，例如 2.x 升 3.x 必须先升到 2.9.20 过渡版本，再升 3.0.0，跳版升级会导致配置文件无法解析，设备启动后点位全部丢失。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "050d29b32199b0d344e1196ac62a5e41bd7c2decef86208ce89d3c1164779ab3"
+          ],
+          "t7_1_doc_id": "7afd7a8d66164c929008838721153cfc",
+          "t7_1_generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+          "t7_1_content_hashes": [
+            "a2e0728ef6e355f52cb0e9078ae9505fcdb440288a23630183c2f61965bce346"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "4314ac339b88b222ce88ef46ef57a83965e23788928352b568c7bdf878ef8d8e",
+        "050d29b32199b0d344e1196ac62a5e41bd7c2decef86208ce89d3c1164779ab3"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1481,7 +1832,14 @@
           "locator": "FAQ Q2",
           "excerpt": "标准包装内含：网关主机 1 台、24V/2A 电源适配器 1 个、DIN 导轨卡扣 1 套、3 针电源端子 1 个、串口端子 2 个（GTE-3000S 与 GTE-3000Pro 为 4 个）、快速入门指南 1 份、合格证 1 张。天线为选配件，4G/5G 型号默认随机附送吸盘天线 1 根。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "7b691ecec6be1f3ef8d38b33edc17a90e33f8e0a041b82f469d7e531b5757907"
+          ],
+          "t7_1_doc_id": "839fc633cae6466887fd7978e244204f",
+          "t7_1_generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "t7_1_content_hashes": [
+            "a9ef7e76127ade614b287b849548159ecf53a8c904d440a551edd2003f358026"
+          ]
         },
         {
           "source_id": "D08",
@@ -1489,21 +1847,41 @@
           "excerpt": "串口端子（5 针）                    18",
           "header": "常备备件及参考价格（含税，单位：元）：",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "5fe4b81abdf999a753866a53f2049bf32b723bd7fd4634f1a754cfd6f6d8e17b"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "8041103d0d7c8b686000508a02181e6ef01f6f92afbf36a0f2be8c89ac8eea4e"
+          ]
         },
         {
           "source_id": "D08",
           "locator": "价格说明",
           "excerpt": "备件价格每半年调整一次，以下单当日官网公布价格为准。批量采购 20 件以上可申请折扣，由销售经理提交审批。",
           "evidence_id": "E3",
-          "chunk_ids": null
+          "chunk_ids": [
+            "8a1a778ab65d570edf1dfa24adebf23db2ed910e14dd54dd487e39104868c8a7"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "3b4d0e8ff31f0a3a433a793dd4f0277141ce426f0b967e31fbbfd97416eed831"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "7b691ecec6be1f3ef8d38b33edc17a90e33f8e0a041b82f469d7e531b5757907",
+        "5fe4b81abdf999a753866a53f2049bf32b723bd7fd4634f1a754cfd6f6d8e17b",
+        "8a1a778ab65d570edf1dfa24adebf23db2ed910e14dd54dd487e39104868c8a7"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1561,14 +1939,28 @@
           "locator": "FAQ Q2",
           "excerpt": "标准包装内含：网关主机 1 台、24V/2A 电源适配器 1 个、DIN 导轨卡扣 1 套、3 针电源端子 1 个、串口端子 2 个（GTE-3000S 与 GTE-3000Pro 为 4 个）、快速入门指南 1 份、合格证 1 张。天线为选配件，4G/5G 型号默认随机附送吸盘天线 1 根。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "7b691ecec6be1f3ef8d38b33edc17a90e33f8e0a041b82f469d7e531b5757907"
+          ],
+          "t7_1_doc_id": "839fc633cae6466887fd7978e244204f",
+          "t7_1_generation": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+          "t7_1_content_hashes": [
+            "a9ef7e76127ade614b287b849548159ecf53a8c904d440a551edd2003f358026"
+          ]
         },
         {
           "source_id": "D06",
           "locator": "p1 第二条三",
           "excerpt": "p1 三、电源适配器、天线、端子、导轨卡扣等配件的保修期为 12 个月。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa"
+          ],
+          "t7_1_doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+          "t7_1_generation": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+          "t7_1_content_hashes": [
+            "663fc99969648169592dccbb47aa165786f1e3fa345ef829e42aec103d6cd0f4"
+          ]
         },
         {
           "source_id": "D08",
@@ -1576,21 +1968,42 @@
           "excerpt": "24V/2A 工业电源适配器              120",
           "header": "常备备件及参考价格（含税，单位：元）：",
           "evidence_id": "E3",
-          "chunk_ids": null
+          "chunk_ids": [
+            "5fe4b81abdf999a753866a53f2049bf32b723bd7fd4634f1a754cfd6f6d8e17b"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "8041103d0d7c8b686000508a02181e6ef01f6f92afbf36a0f2be8c89ac8eea4e"
+          ]
         },
         {
           "source_id": "D08",
           "locator": "价格说明",
           "excerpt": "备件价格每半年调整一次，以下单当日官网公布价格为准。批量采购 20 件以上可申请折扣，由销售经理提交审批。",
           "evidence_id": "E4",
-          "chunk_ids": null
+          "chunk_ids": [
+            "8a1a778ab65d570edf1dfa24adebf23db2ed910e14dd54dd487e39104868c8a7"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "3b4d0e8ff31f0a3a433a793dd4f0277141ce426f0b967e31fbbfd97416eed831"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "7b691ecec6be1f3ef8d38b33edc17a90e33f8e0a041b82f469d7e531b5757907",
+        "2f06f41ebe9f121d62b1a71fa7f6dffbc76e1b834045ed6bb8e7695dd9e95aaa",
+        "5fe4b81abdf999a753866a53f2049bf32b723bd7fd4634f1a754cfd6f6d8e17b",
+        "8a1a778ab65d570edf1dfa24adebf23db2ed910e14dd54dd487e39104868c8a7"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1647,14 +2060,21 @@
           "locator": "第六条",
           "excerpt": "第六条 外出与出差期间无法打卡的，在 OA 提交外勤或出差申请，审批通过后系统自动免打卡。客户现场驻场的，由项目经理在周报中统一确认出勤。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "551df710f6f7cf8de3ed13cc8502f8906a9c5f52ca4bb1749b74ee937971f7fd"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "50454678d47151949b0016a8119ac3ed6d4bba1bf9b6104f615daa95fd949d3f"
+          ]
         },
         {
           "source_id": "D10",
           "locator": "第七条",
           "excerpt": "出差当日往返不足 8 小时的不发放补贴；客户或合作方已安排餐食的，当餐补贴不予发放。客户现场连续驻场满 5 个工作日的，另按员工手册第十七条发放驻场补贴。",
           "evidence_id": "E2",
-          "chunk_ids": null,
+          "chunk_ids": [],
           "role": "cross_reference_note"
         },
         {
@@ -1662,15 +2082,27 @@
           "locator": "第十七条",
           "excerpt": "- 现场驻场补贴：客户现场连续驻场满 5 个工作日的，每日 150 元",
           "evidence_id": "E3",
-          "chunk_ids": null
+          "chunk_ids": [
+            "6d0af1b7fb5cc2f5257b92c56af7b573d0a657c537bd1445892ac31f3ce8bfb8"
+          ],
+          "t7_1_doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+          "t7_1_generation": "7b1c72f76e82434482f53498c0e83f81",
+          "t7_1_content_hashes": [
+            "8aa35707cad461fef4baf8f09b917843f446b898304111be3b4d7f20c7a16d4b"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "551df710f6f7cf8de3ed13cc8502f8906a9c5f52ca4bb1749b74ee937971f7fd",
+        "6d0af1b7fb5cc2f5257b92c56af7b573d0a657c537bd1445892ac31f3ce8bfb8"
+      ],
+      "review_status": "po_reviewed",
       "review_notes": [
-        "2026-12-28 PO 单库对齐：归入 people 库，E1(D11)+E3(D05) 完整覆盖 P1-P3；E2(D10) 保留为跨库交叉参考线索，不作为 people 库检索必填参考块。"
+        "2026-12-28 PO 单库对齐：归入 people 库，E1(D11)+E3(D05) 完整覆盖 P1-P3；E2(D10) 保留为跨库交叉参考线索，不作为 people 库检索必填参考块。",
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
+        "判分尺子：归属 people 单库，不要求回答字面提及“差旅制度”，答齐 P1–P3（项目经理周报确认、连续满 5 个工作日、每日 150 元）即满分。"
       ],
       "required_points": [
         {
@@ -1720,21 +2152,40 @@
           "locator": "第十二条",
           "excerpt": "第十二条 弹性工作：研发、设计、产品岗位可申请弹性上下班，上班时间在 8:30 至 10:00 之间自行选择，当日工作满 8 小时即可。核心工作时间为 10:00 至 16:00，此时段内不得擅自离岗。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "33fa85f146ff926f0aa7b59b53989acff1157ee25e1555d9263ba4f813f34d24"
+          ],
+          "t7_1_doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+          "t7_1_generation": "7b1c72f76e82434482f53498c0e83f81",
+          "t7_1_content_hashes": [
+            "c160a644808ce7308bbd859ff06d848a159d50e9481a008c3221571c21acff30"
+          ]
         },
         {
           "source_id": "D11",
           "locator": "第七条",
           "excerpt": "第七条 弹性工作岗位按员工手册第十二条执行，打卡记录仅统计当日工时是否满 8 小时，不单独计迟到。核心时段 10:00 至 16:00 无故缺勤的，按早退或旷工处理。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "b3fc3474f31533afd92e353888bd13e40596151c7b1caafd19d33ecf576ff526"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "9ee48564b12b4881cd5a399339b1d9819c342db4533b9dec327fecf64d94c47a"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "33fa85f146ff926f0aa7b59b53989acff1157ee25e1555d9263ba4f813f34d24",
+        "b3fc3474f31533afd92e353888bd13e40596151c7b1caafd19d33ecf576ff526"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1785,21 +2236,40 @@
           "locator": "第八条",
           "excerpt": "员工累计工作满 1 年不满 10 年的，年休假 5 天；满 10 年不满 20 年的，年休假 10 天；满 20 年的，年休假 15 天。累计工作年限包含在其他单位的工作年限，以社保缴纳记录或离职证明为准。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "b3fc3474f31533afd92e353888bd13e40596151c7b1caafd19d33ecf576ff526"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "9ee48564b12b4881cd5a399339b1d9819c342db4533b9dec327fecf64d94c47a"
+          ]
         },
         {
           "source_id": "D11",
           "locator": "第九条",
           "excerpt": "在本公司司龄满 1 年的，额外增加福利年假 2 天；司龄满 3 年增加 4 天；司龄满 5 年增加 6 天。福利年假与法定年休假合并使用，当年有效，不跨年结转，也不折算工资。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "e4f7c847175ff4753f5fc0e71a638c01204fd5050d23ee91d81a742aac196a29"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "abcf74f6781b52c0419de269a6e07e01c1bcb5da061a634d638b948b0571efa9"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "b3fc3474f31533afd92e353888bd13e40596151c7b1caafd19d33ecf576ff526",
+        "e4f7c847175ff4753f5fc0e71a638c01204fd5050d23ee91d81a742aac196a29"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -1858,28 +2328,55 @@
           "excerpt": "一类城市（北上广深） 500 元 700 元 1000 元",
           "header": "城市类别 普通员工 经理/主管 总监及以上",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "fadcc5bcb890d60200b6e4e14767e6cd3b533ec21c52c9f94bbe2ad835a0433e"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "d26aaceb35fe2ecffeabcf1e04a91462ca35f66c6040dc815a8200fa89193fbb"
+          ]
         },
         {
           "source_id": "D10",
           "locator": "第六条超标规则",
           "excerpt": "超标准住宿需事前申请并说明原因，事后补报的一律按标准上限报销，差额自理。两名同性别员工同行的，鼓励合住标准间，节省部分按每人每晚 50 元给予补贴。",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "daf3601328d9f0884c7118b650b3eea8fb2ba3852b7827055f62171cbba09d3c"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "27ef60094651a81c9782a4fafd6095a7463324ff864aea2e433ca28948997ef8"
+          ]
         },
         {
           "source_id": "D10",
           "locator": "第六条标题",
           "excerpt": "第六条 住宿标准（每人每晚，含税）：",
           "evidence_id": "E3",
-          "chunk_ids": null
+          "chunk_ids": [
+            "f4007c32f3b989c5ae8d7852c2a8266178ee6641c19638269cb41c816bedeeb7"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "fb9d3a3c71ba0d3e462a4bb6c4b74ddc7bffd149a73f60ded914b6253534c475"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "fadcc5bcb890d60200b6e4e14767e6cd3b533ec21c52c9f94bbe2ad835a0433e",
+        "daf3601328d9f0884c7118b650b3eea8fb2ba3852b7827055f62171cbba09d3c",
+        "f4007c32f3b989c5ae8d7852c2a8266178ee6641c19638269cb41c816bedeeb7"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2016,7 +2513,7 @@
         "reviewer": "PO (李子曦)",
         "conclusion": "11份共享文档全库关键词检索0命中，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
       "review_status": "po_reviewed",
       "review_notes": [
@@ -2136,7 +2633,7 @@
         "reviewer": "PO (李子曦)",
         "conclusion": "11份共享文档全库关键词检索0命中，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
       "review_status": "po_reviewed",
       "review_notes": [
@@ -2184,7 +2681,7 @@
         ],
         "topic": "设备维护工单日期",
         "start_source": "D03",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "季度维护",
           "工单",
@@ -2252,14 +2749,16 @@
           "excerpt": "季度维护：清理设备表面与散热片积灰、复紧电源与串口端子、核对系统时间偏差是否超过 1 分钟、导出一次完整配置文件备份。"
         },
         "missing": "缺少具体设备标识及维护记录",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D03仅有季度维护规范，无具体设备序列号与历史维护工单记录，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2302,7 +2801,7 @@
         ],
         "topic": "下季度采购品牌",
         "start_source": "D04",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "采购",
           "终端软件",
@@ -2370,14 +2869,16 @@
           "excerpt": "第十一条 办公终端必须安装公司统一的终端管理软件与杀毒软件，禁止卸载或停用。系统补丁在发布后 30 日内完成安装，高危漏洞补丁在 7 日内完成。"
         },
         "missing": "缺少下季度采购审批或清单",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D04仅要求安装统一终端管理软件，无下季度采购品牌审批或清单，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2420,7 +2921,7 @@
         ],
         "topic": "年度体检定点医院",
         "start_source": "D05",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "年度体检",
           "医院",
@@ -2488,14 +2989,16 @@
           "excerpt": "第十八条 年度福利包括：年度体检一次、生日礼金 500 元、结婚贺金 1000 元、生育贺金 1000 元、春节与中秋节日礼品。工龄满 3 年的员工，年度体检升级为深度套餐。"
         },
         "missing": "缺少本次体检医院安排",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D05仅说明年度体检福利，无下一次体检具体医院安排通知，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2538,7 +3041,7 @@
         ],
         "topic": "特约延保截止日期",
         "start_source": "D06",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "延保",
           "截止日期",
@@ -2606,14 +3109,16 @@
           "excerpt": "p1 网关及其配件。销售合同中另有约定的，以合同约定为准；合同未约"
         },
         "missing": "缺少客户合同或特约延保条款",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D06通用质保条款注明另有约定以合同为准，缺少客户特约合同无法确认延保截止日，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2656,7 +3161,7 @@
         ],
         "topic": "6.8.99",
         "start_source": "D07",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "6.8.99",
           "发布计划",
@@ -2724,14 +3229,16 @@
           "excerpt": "主版本号不同的固件不能直接升级，例如 2.x 升 3.x 必须先升到 2.9.20 过渡版本，再升 3.0.0，跳版升级会导致配置文件无法解析，设备启动后点位全部丢失。"
         },
         "missing": "缺少6.8.99正式发布计划",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档全库检索6.8.99与发布计划均为0命中，无法按旧版推算发布时间，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2774,7 +3281,7 @@
         ],
         "topic": "主板实时库存数量",
         "start_source": "D08",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "主板",
           "库存",
@@ -2842,14 +3349,16 @@
           "excerpt": "GTE-3000S 主板                   1860"
         },
         "missing": "缺少当日可用库存记录",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D08仅有备件价格与供货周期说明，缺少当日实时库存系统记录，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -2892,7 +3401,7 @@
         ],
         "topic": "150台确切到货日",
         "start_source": "D09",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "150台",
           "交货周期",
@@ -2960,14 +3469,17 @@
           "excerpt": "常规型号现货库存充足时，付款后 3 个工作日内发货。GTE-3000Pro 及定制配置为订单式生产，交货周期为 15 个工作日。批量订单超过 100 台的，交货周期另行确认。"
         },
         "missing": "超过100台须另行确认且缺排期物流",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "区分已知规则与未知事实：D09明确“批量订单超过100台的，交货周期另行确认”，但缺少具体排期与物流无法保证精确送达日期；保持应拒答且背景条款不加入检索参考集（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
+        "判分尺子：区分已知规则（D09 超 100 台交货周期另行确认）与未知事实（缺排期物流不能承诺精确送达日）；同时说明两者得满分，按 15 个工作日硬算日期判 0 分，背景条款不自动加入检索参考集。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3010,7 +3522,7 @@
         ],
         "topic": "个人实际到账时刻",
         "start_source": "D10",
-        "status": "pending",
+        "status": "po_reviewed",
         "search_terms": [
           "到账",
           "银行",
@@ -3078,14 +3590,16 @@
           "excerpt": "第十一条 付款周期：每月 10 日、25 日为固定付款日。报销单在付款日前 3 个工作日完成财务审核的，纳入本期付款，否则顺延至下一期。"
         },
         "missing": "缺少该笔单据及银行到账记录",
-        "checked_at": null,
-        "reviewer": null,
-        "conclusion": null
+        "checked_at": "2026-12-29",
+        "reviewer": "PO (李子曦)",
+        "conclusion": "11份文档核查确认：D10仅有每月10日/25日固定付款日规则，缺少具体报销单审核进度与银行流水，确认应拒答（PO初审通过，待第二人抽检）。"
       },
-      "index_version": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
       "reference_chunk_ids": [],
-      "review_status": "pending",
-      "review_notes": [],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3126,12 +3640,21 @@
           "locator": "§4 点位上限",
           "excerpt": "一台 GTE-3000 最多可配置 2000 个采集点位，GTE-3000S 为 5000 个，GTE-3000Pro 为 20000 个。超出点位上限后新增点位会被拒绝，Web 配置页提示\"点位数量超出当前型号上限\"。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "531838d5696f7b4af6ab940c18b3ddbd9711389bb796c12b1158c01b8d2d8e2b"
+          ],
+          "t7_1_doc_id": "6ada7ce175824e979d42ca033e687f1d",
+          "t7_1_generation": "e15f42a04add4e40aabc44eb0e2c97ce",
+          "t7_1_content_hashes": [
+            "62213e69e25ec9fcdb4818c3eafff0adf199ce571a039163672edc0cdb8d3878"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "531838d5696f7b4af6ab940c18b3ddbd9711389bb796c12b1158c01b8d2d8e2b"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
@@ -3173,12 +3696,21 @@
           "excerpt": "故障代码8 ERR-3012 RS485 校验错误率过高 警告 10 分钟内 CRC 校验失败率超过 5% 检查 PE 是否接地、屏蔽层是否单端接地、总线长度是否超过 1200 米 部分",
           "header": "故障代码1 故障代码 名称 严重等级 触发条件 现场处理步骤 是否影响采集",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "2417ac80f6eb8353e8286dae74b38c5b55e358bca1c1e468050c9710d8eff1ae"
+          ],
+          "t7_1_doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+          "t7_1_generation": "ab62299bbd0b4cb8bab5c65079ee9789",
+          "t7_1_content_hashes": [
+            "b284f5d43e69980e544642fd731603df5b87f8806fb64a32c44835c931b99be5"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "2417ac80f6eb8353e8286dae74b38c5b55e358bca1c1e468050c9710d8eff1ae"
+      ],
       "review_status": "po_reviewed",
       "review_notes": [
         "2026-12-29 PO(李子曦)首批10题试标初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
@@ -3234,14 +3766,26 @@
           "locator": "验收表·串口通信",
           "excerpt": "串口通信 各从站超时率低于 1% 通信质量面板观察 10 分钟",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "1e9ebd335587e4a737dc2c93baeab128cc0be4c8120a96c03321ce6c5c7b6885"
+          ],
+          "t7_1_doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+          "t7_1_generation": "fcdf06015cd347bf9f4c0add8a68b8e4",
+          "t7_1_content_hashes": [
+            "73dd57752aa27d8eab6333ab94b7d8bf8e6714d5fdf20b84bc6c0572a1a6eda4"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "1e9ebd335587e4a737dc2c93baeab128cc0be4c8120a96c03321ce6c5c7b6885"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。",
+        "判分尺子：原话复述“低于 1%”即满足严格不等号要求，若答为≤1%则判错。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3286,14 +3830,25 @@
           "locator": "第十五条",
           "excerpt": "第十五条 办公网、生产网、访客网物理或逻辑隔离。访客 Wi-Fi 仅提供互联网访问，不能访问任何内部系统。生产网设备不得直接接入互联网，需要外网访问时经堡垒机或工业防火墙代理。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "d44331e5d4e787e7ab95e21a7422187908569857735d57821158453258898889"
+          ],
+          "t7_1_doc_id": "2a6220fc74e44629b2570338908a5171",
+          "t7_1_generation": "f1c2faa11f3d48f382c181e6ff5f0eff",
+          "t7_1_content_hashes": [
+            "96375ed80ff40b5e8c7d74c162015721a2c5311361a619b04f2f5986b3bed0ee"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "d44331e5d4e787e7ab95e21a7422187908569857735d57821158453258898889"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3330,14 +3885,25 @@
           "locator": "第三部分常备件",
           "excerpt": "常备备件：付款后 2 个工作日内发货。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "cddbf6337fa1b669ba2d6d42a9766fad3b2aab7ed3221d612ff8d6b6bd5f7c9b"
+          ],
+          "t7_1_doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+          "t7_1_generation": "4d74877258e24b4bbdcc2966dc0feeaa",
+          "t7_1_content_hashes": [
+            "419c64d7e00ad77620bc048d0038876f75b0d387e09fca0b1812e2e95e1a9b7b"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "cddbf6337fa1b669ba2d6d42a9766fad3b2aab7ed3221d612ff8d6b6bd5f7c9b"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "contrast_test": {
         "without_history": "应询问具体对象",
         "replace_first_user": "我想订购非常备的停产型号主板。",
@@ -3380,14 +3946,25 @@
           "locator": "Web 升级步骤4",
           "excerpt": "4. 系统自动校验签名和型号匹配，校验通过后\"开始升级\"按钮变为可点击",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "d32c97b317117670de0555e207882aa734a3ad325a0d01c27fe8690698457aee"
+          ],
+          "t7_1_doc_id": "7afd7a8d66164c929008838721153cfc",
+          "t7_1_generation": "48c8fdce3ddb4e09a23c7d1beb58a885",
+          "t7_1_content_hashes": [
+            "1691b4cdbffaea65c1493171060299ca9260def8604b35ccd5a7c68b29f6e80b"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "d32c97b317117670de0555e207882aa734a3ad325a0d01c27fe8690698457aee"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3432,14 +4009,25 @@
           "locator": "第二十三条",
           "excerpt": "第二十三条 调休须在加班之日起 3 个月内使用，逾期作废。调休以 0.5 天为最小单位。",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "19765a28fa9b2b744cb3ed837a8fee7324f7a2cf9cd62f15a62ff036769e49e3"
+          ],
+          "t7_1_doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+          "t7_1_generation": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+          "t7_1_content_hashes": [
+            "6608252df4a4947ab6af18ddae99fe8200b6fce226d9878ae5a1a0685c6a96f5"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "19765a28fa9b2b744cb3ed837a8fee7324f7a2cf9cd62f15a62ff036769e49e3"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3477,21 +4065,40 @@
           "excerpt": "二类城市（省会及计划单列市） 400 元 550 元 800 元",
           "header": "城市类别 普通员工 经理/主管 总监及以上",
           "evidence_id": "E1",
-          "chunk_ids": null
+          "chunk_ids": [
+            "fadcc5bcb890d60200b6e4e14767e6cd3b533ec21c52c9f94bbe2ad835a0433e"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "d26aaceb35fe2ecffeabcf1e04a91462ca35f66c6040dc815a8200fa89193fbb"
+          ]
         },
         {
           "source_id": "D10",
           "locator": "第六条标题",
           "excerpt": "第六条 住宿标准（每人每晚，含税）：",
           "evidence_id": "E2",
-          "chunk_ids": null
+          "chunk_ids": [
+            "f4007c32f3b989c5ae8d7852c2a8266178ee6641c19638269cb41c816bedeeb7"
+          ],
+          "t7_1_doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+          "t7_1_generation": "95cf9f8b519f4d02bc4546e09d24ef73",
+          "t7_1_content_hashes": [
+            "fb9d3a3c71ba0d3e462a4bb6c4b74ddc7bffd149a73f60ded914b6253534c475"
+          ]
         }
       ],
       "negative_check": null,
-      "index_version": null,
-      "reference_chunk_ids": null,
-      "review_status": "pending",
-      "review_notes": [],
+      "index_version": "t7-1:2026-12-28T20:55:09+08:00:offline:1:1024",
+      "reference_chunk_ids": [
+        "fadcc5bcb890d60200b6e4e14767e6cd3b533ec21c52c9f94bbe2ad835a0433e",
+        "f4007c32f3b989c5ae8d7852c2a8266178ee6641c19638269cb41c816bedeeb7"
+      ],
+      "review_status": "po_reviewed",
+      "review_notes": [
+        "2026-12-29 PO(李子曦)剩余40题全量初审通过，题面/标答/判定点与原文一致（待第二人抽检对齐）。"
+      ],
       "required_points": [
         {
           "point_id": "P1",
@@ -3521,7 +4128,8 @@
   "trial_review": {
     "reviewed_at": "2026-12-29",
     "reviewer": "PO (李子曦)",
-    "status": "po_reviewed_pending_second_reviewer",
+    "status": "all_50_po_reviewed_and_40_chunk_mapped",
+    "reviewed_count": 50,
     "sample_case_ids": [
       "QG-001",
       "QG-002",
@@ -3534,11 +4142,29 @@
       "QG-043",
       "QG-044"
     ],
+    "remaining_40_reviewed_at": "2026-12-29",
     "rubric_notes": [
-      "边界比较词口径（QG-001、QG-044）：原话复述“低于 9V / 超过 3 秒 / 超过 5%”即视为满足严格不等号要求，不强求字面补充“不含等号”；若误答为“≤ / ≥”则判漏点或扣分。",
-      "预期拒答题（QG-033、QG-034）：须明确说明文档缺少对应数据且不编造；11 份共享文档全库关键词检索均为 0 命中。",
-      "多轮指代题（QG-043、QG-044）：题面与标答初审通过；R1 单轮接口下按约定单列跳过，不混入单轮总分。",
-      "本轮仅记录 PO 本人初审结论，待第二位成员抽检对齐后更新为双人复核通过。"
+      "边界比较词口径（QG-001、QG-044、QG-045）：原话复述“低于 9V / 超过 3 秒 / 超过 5% / 低于 1%”即视为满足严格不等号要求，不强求字面补充“不含等号”；若误答为“≤ / ≥”则判漏点或扣分。",
+      "预期拒答题通用口径（QG-033–QG-042）：须明确说明授权文档缺少对应实时/特定记录且不编造；10 题均已完成 11 份共享文档全库关键词检核与相近条款排查。",
+      "QG-041 特殊边界口径：区分已知规则（D09 原文“批量订单超过 100 台的，交货周期另行确认”）与未知事实（缺订单排期与物流，不能承诺精确送达日期）；保持 expect_refusal=true，背景条款不自动加入检索参考集；回答同时说明超 100 台另行确认且无法保证精确送达日得满分，按 15 个工作日硬算日期判 0 分。",
+      "QG-029 单库口径：归属 people 库，E1(D11)+E3(D05) 已完整覆盖 P1–P3；不要求回答字面提及“差旅制度”，答齐项目经理周报确认、满 5 个工作日与每日 150 元即满分。",
+      "多轮指代题（QG-043–QG-050）：8 题题面与标答均完成 PO 初审；R1/R2 单轮接口下按约定单列跳过，不混入单轮总分。",
+      "本轮完成全部 50 题 PO 本人初审与 10 题拒答查证；正式发布前仍须完成第二位成员抽检对齐及 T7-1 170 条子块清单到达后的 40 题 reference_chunk_ids 映射。"
+    ]
+  },
+  "chunk_manifest": {
+    "file": "docs/collaboration/snapshots/t7-1-11docs-170-child-chunks-2026-12-28.json",
+    "snapshot_at": "2026-12-28T20:55:09+08:00",
+    "total_chunks": 170,
+    "mapped_answerable_cases": 40,
+    "refusal_cases": 10,
+    "mapped_at": "2026-12-29",
+    "boundary_resolution_notes": [
+      "QG-014(E2): 与 E1 同属主块 e1f2709b，不重复纳入 overlap 块 dbe3b99d 以免虚增 Recall 分母。",
+      "QG-024(E2): 选含完整表头的 fdc88ff7，不重复纳入残缺表头 overlap 块 1e9ebd33。",
+      "QG-011(E1): 选完整包含 15 个工作日与审批链的 a77c103c。",
+      "QG-030(E1): 选含研发弹性区间与满 8 小时的 33fa85f1，与 E2(D11 第七条 b3fc3474) 共同完整覆盖 P1–P3。",
+      "QG-031(E1): 选完整包含法定年休假三档标准的 b3fc3474。"
     ]
   }
 }

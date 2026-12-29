@@ -40,7 +40,7 @@ function summarizeMetric(
     scoringFailedCount: values.filter((value) => value.status === 'scoring_failed').length,
     notRunCount: values.filter((value) => value.status === 'not_run').length,
     pendingContextCount: values.filter(
-      (value) => value.status === 'not_run' && value.transition === 'context_missing',
+      (value) => value.transition === 'context_missing',
     ).length,
     totalCount: values.length,
   }
@@ -54,14 +54,12 @@ function summarizeMetric(
     // 检索指标没有有效题时统一显示“无数据”，不能渲染成 0。
     valueLabel = '无数据'
     meanKind = 'no_data'
+  } else if (counts.totalCount > 0 && counts.pendingContextCount === counts.totalCount) {
+    valueLabel = '待补充上下文'
+    meanKind = 'pending_context'
   } else if (counts.totalCount > 0 && counts.notRunCount === counts.totalCount) {
-    if (counts.pendingContextCount === counts.totalCount) {
-      valueLabel = '待补充上下文'
-      meanKind = 'pending_context'
-    } else {
-      valueLabel = '未评分'
-      meanKind = 'not_run'
-    }
+    valueLabel = '未评分'
+    meanKind = 'not_run'
   } else if (counts.totalCount > 0 && counts.notApplicableCount === counts.totalCount) {
     valueLabel = '不适用'
     meanKind = 'not_applicable'
@@ -141,8 +139,12 @@ export function summarizeCases(cases: EvaluationCase[], k = 3): BatchSummary {
   }
 }
 
+export function scenarioGroup(value: string): string {
+  return ['positive', 'direct'].includes(value) ? 'single_hop' : value
+}
+
 export function caseMatchesFilters(item: EvaluationCase, filters: CaseFilters): boolean {
-  if (filters.scenario && filters.scenario !== 'all' && item.scenario !== filters.scenario) {
+  if (filters.scenario && filters.scenario !== 'all' && scenarioGroup(item.scenario) !== scenarioGroup(filters.scenario)) {
     return false
   }
   if (filters.status && filters.status !== 'all' && item.state !== filters.status) {
@@ -155,6 +157,13 @@ export function caseMatchesFilters(item: EvaluationCase, filters: CaseFilters): 
   }
   if (filters.context && filters.context !== 'all') {
     if (filters.context === 'pending' && !item.flags.pendingContext) return false
+  }
+  if (filters.quality === 'failed' && item.state !== 'error' && !item.flags.scoringFailed) return false
+  if (filters.quality === 'low') {
+    const metrics = [...Object.values(item.retrieval), ...Object.values(item.generation)]
+    if (!item.includeInSingleTurnSummary || !metrics.some(
+      m => m.status === 'valid' && m.value !== null && m.value < 0.5,
+    )) return false
   }
   const query = filters.query.trim().toLowerCase()
   if (!query) return true
