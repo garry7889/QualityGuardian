@@ -1,0 +1,180 @@
+{
+  "title": "T7-1 三库 11 份业务文档生效版本与索引健康快照",
+  "snapshot_at": "2026-12-28T20:55:09+08:00",
+  "phase": "post_rebuild",
+  "scope": "it、people、travel 三个业务库。仅用于离线联调和批次核对。",
+  "usage": "按 kb_id 和 doc_id 关联分块，核对分块 generation 与文档 active 一致。逐块正文、编号和哈希请从同一代次的分块清单读取。",
+  "health": {
+    "status": "ok",
+    "storage": "dual",
+    "pgvector": "1.0.0",
+    "model": "offline:1:1024"
+  },
+  "application_baseline": "67a5fcb",
+  "totals": {
+    "documents": 11,
+    "parents": 88,
+    "children": 170,
+    "vectors": 170
+  },
+  "kbs": [
+    {
+      "kb_alias": "it",
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "name": "T7-1-it",
+      "document_count": 8,
+      "index_health": {
+        "healthy": true,
+        "children": 125,
+        "vectors": 125,
+        "missing": 0,
+        "stale": 0,
+        "term_count": 7724,
+        "model_mismatch": 0,
+        "vector_extension_version": "1.0.0",
+        "states": {
+          "ready": 8
+        }
+      }
+    },
+    {
+      "kb_alias": "people",
+      "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+      "name": "T7-1-people",
+      "document_count": 2,
+      "index_health": {
+        "healthy": true,
+        "children": 34,
+        "vectors": 34,
+        "missing": 0,
+        "stale": 0,
+        "term_count": 2248,
+        "model_mismatch": 0,
+        "vector_extension_version": "1.0.0",
+        "states": {
+          "ready": 2
+        }
+      }
+    },
+    {
+      "kb_alias": "travel",
+      "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+      "name": "T7-1-travel",
+      "document_count": 1,
+      "index_health": {
+        "healthy": true,
+        "children": 11,
+        "vectors": 11,
+        "missing": 0,
+        "stale": 0,
+        "term_count": 588,
+        "model_mismatch": 0,
+        "vector_extension_version": "1.0.0",
+        "states": {
+          "ready": 1
+        }
+      }
+    }
+  ],
+  "documents": [
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "839fc633cae6466887fd7978e244204f",
+      "name": "客户常见问题解答.md",
+      "active": "83c8f3d36f9947dc9f50a3e2481a2fe5",
+      "parents": 23,
+      "children": 24,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "c29415f6a0364b6599aa4f305dcd1efb",
+      "name": "售后服务政策与质量保证条款.pdf",
+      "active": "eabbcd39b4d24a84a8b51bb2d7ab7cd5",
+      "parents": 3,
+      "children": 11,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "6ada7ce175824e979d42ca033e687f1d",
+      "name": "GTE-3000系列产品技术手册.md",
+      "active": "e15f42a04add4e40aabc44eb0e2c97ce",
+      "parents": 14,
+      "children": 20,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "daa9c9713f434f48ab4ccc3c3fe9d46d",
+      "name": "GTE系列故障代码速查表.xlsx",
+      "active": "ab62299bbd0b4cb8bab5c65079ee9789",
+      "parents": 4,
+      "children": 14,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "35d253cd07514e4e9b1ef332a650cbc3",
+      "name": "GTE系列现场安装与维护作业指导书.docx",
+      "active": "fcdf06015cd347bf9f4c0add8a68b8e4",
+      "parents": 7,
+      "children": 12,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "bdc3c3df209a401fa9b94dcd73dd3cac",
+      "name": "备件供应与退换货说明.txt",
+      "active": "4d74877258e24b4bbdcc2966dc0feeaa",
+      "parents": 3,
+      "children": 14,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "7afd7a8d66164c929008838721153cfc",
+      "name": "固件升级与版本发布说明.txt",
+      "active": "48c8fdce3ddb4e09a23c7d1beb58a885",
+      "parents": 3,
+      "children": 12,
+      "status": "ready"
+    },
+    {
+      "kb_id": "4623d1c846284af1ac7884dbd2642f7e",
+      "doc_id": "2a6220fc74e44629b2570338908a5171",
+      "name": "信息安全与数据保护管理规范.md",
+      "active": "f1c2faa11f3d48f382c181e6ff5f0eff",
+      "parents": 11,
+      "children": 18,
+      "status": "ready"
+    },
+    {
+      "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+      "doc_id": "7f5fa8c462004dd88dba88ee6209fae6",
+      "name": "员工手册.md",
+      "active": "7b1c72f76e82434482f53498c0e83f81",
+      "parents": 10,
+      "children": 18,
+      "status": "ready"
+    },
+    {
+      "kb_id": "16d24bb7d4914fcf87f98ed3fa00224c",
+      "doc_id": "bc04ca8be17f4e5daa66bb33c467bf72",
+      "name": "考勤与请假管理办法.txt",
+      "active": "528f3972f2cc4c5c9a24c5f8bee8ae9c",
+      "parents": 4,
+      "children": 16,
+      "status": "ready"
+    },
+    {
+      "kb_id": "33c78e837a534f23bebf9ca2399a5d24",
+      "doc_id": "ea2c2c0f0bfa43bda88a40625765b3db",
+      "name": "差旅与费用报销管理制度.docx",
+      "active": "95cf9f8b519f4d02bc4546e09d24ef73",
+      "parents": 6,
+      "children": 11,
+      "status": "ready"
+    }
+  ]
+}

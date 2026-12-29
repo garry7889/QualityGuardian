@@ -101,8 +101,9 @@ git push -u origin docs/be-01-architecture  # 两处分支名必须完全一致
 
 1. 打开仓库的 **Pull requests** → 点击 **New pull request**。
 2. 核对顶部两个分支框：**`base` 选 `develop`，`compare` 选你自己的任务分支**。
-3. 浏览 **Files changed**，确认没有多余文件。
-4. 在描述框填入下面 5 行记录，并邀请至少 1 位同伴复核：
+3. **填写 PR 标题**：统一写成 `<类型>(<任务号>): <简短中文说明>`（例如 `docs(po-01): 归档 T7-1 文档版本快照`、`feature(r1-be): 实现离线评测闭环`），不要直接保留 GitHub 自动生成的分支名。
+4. 浏览 **Files changed**，确认没有多余或敏感文件。
+5. 正文框会自动加载 [PR 模板](../../.github/PULL_REQUEST_TEMPLATE.md)里的 5 行记录（若未加载可手动复制），补齐后邀请至少 1 位同伴复核：
 
 ```text
 任务编号：
@@ -112,8 +113,10 @@ Agent 辅助范围：
 验证命令与结果：
 ```
 
-5. 复核通过且必要检查全绿后，由有权限的成员在网页点击 **Squash and merge** 合入 `develop`，再点 **Delete branch** 删掉已合并的远端任务分支（若按钮置灰，请 SM 协调仓库管理员；**不要让 Agent 代为合并 PR**）。
-6. 下一项任务回到第 1 步，从最新 `develop` 重新拉分支。
+> **攒着推小技巧**：如果同一项任务还在陆续收资料或分批修改，可以先在创建按钮下拉选择 **Create draft pull request** 挂成草稿 PR，后续继续往同一条任务分支 `git push` 攒齐后再点 **Ready for review**，避免把同一件事拆成多个零碎 PR。
+
+6. 复核通过且必要检查全绿后，由有权限的成员在网页点击 **Squash and merge** 合入 `develop`，再点 **Delete branch** 删掉已合并的远端任务分支（若按钮置灰，请 SM 协调仓库管理员；**不要让 Agent 代为合并 PR**）。
+7. 下一项任务回到第 1 步，从最新 `develop` 重新拉分支。
 
 ## 三、常见翻车急救包
 

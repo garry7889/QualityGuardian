@@ -1,6 +1,6 @@
 # BE-01 · 质量卫士架构索引
 
-[概要设计说明书 v0.5（Word）](./T7-3-质量卫士概要设计说明书.docx) 记录设计方案。[首轮任务卡](./start.md) 记录实现范围。当前仓库提供离线样例，应用尚未初始化。
+[概要设计说明书 v0.5（Word）](./T7-3-质量卫士概要设计说明书.docx) 记录设计方案。[首轮任务卡](./start.md) 记录实现范围。R1 后端已支持本地题集发布、模拟运行及证据回查。
 
 | 评审问题 | 说明书位置 | 核对内容 |
 | --- | --- | --- |
@@ -24,6 +24,15 @@
 pwsh -NoProfile -File ./scripts/check-examples.ps1
 ```
 
-已验证输出为 `PASS Q1 Recall@3=0.5 Precision@3=0.333333333333333`。脚本仅检查固定样例。空排名计零、缺失排名排除在均值外，仍需分别编写单测。
+已验证输出为 `PASS Q1 Recall@3=0.5 Precision@3=0.333333333333333`。脚本仅检查固定样例。空排名、缺排名、预期拒答等由后端测试独立验证。
 
-前后端启动和单测命令尚未验证。工程初始化者实际运行后，在对应 README 和本页同步记录工作目录、环境版本、命令及预期结果。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
+从仓库根目录按[后端 README](../../backend/README.md)安装锁定依赖，使用 Python 3.12.15 运行以下命令。SQLite 与 MySQL 8.0.31 分别通过 42 项后端测试。启动后执行 README 中的 Q1 请求，预期命中 B、遗漏 A，生成指标为 `not_run`。真实联调前按[协作清单](../collaboration/README.md)确认接口与授权。
+
+每批运行固定索引版本、排名阶段与 k。看板通过[只读批次接口](contract.md#看板数据约定)获取同一批次的题目、分块和评分。原始响应及执行错误保留在单题明细中。已使用前端 PR #17 的 `d621830` 在 Edge 的 HTTP 模式下验证 Q1 汇总、明细、A/B 原文高亮与返回原批次。
+
+```powershell
+$py = '.\backend\.venv\Scripts\python.exe'
+& $py -m backend.storage.migrate
+& $py -m pytest backend/tests -q
+& $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18011
+```
