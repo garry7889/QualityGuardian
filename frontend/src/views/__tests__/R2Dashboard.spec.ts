@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import App from '@/App.vue'
+import JudgePanel from '@/components/JudgePanel.vue'
 import { createTestRouter } from '@/test/router'
 import { formatChartScore } from '@/charts/chartTheme'
 import { createHttpQualityApi } from '@/api/httpApi'
@@ -16,6 +17,22 @@ async function open(path = '/?batch=R2-DEMO') {
   return { router, wrapper }
 }
 afterEach(() => vi.unstubAllGlobals())
+
+it('locates quotes only in the specified context and ignores whitespace differences alone', async () => {
+  const fact = { statement: '周期', supported: true, contextIndex: 1, quote: '  每\t90\n天  ' }
+  const facts = [
+    fact, { ...fact, quote: ' \n ' }, { ...fact, quote: '每 99 天' },
+    { ...fact, contextIndex: 0 }, { ...fact, contextIndex: 2 },
+  ]
+  const panel = mount(JudgePanel, {
+    props: { data: { refs: {}, facts }, contexts: ['每 30 天', '甲类每  90 天维护一次。'] },
+  })
+  expect(panel.findAll('.fact').map(line => line.find('.locate').exists()))
+    .toEqual([true, false, false, false, false])
+  await panel.get('.locate').trigger('click')
+  expect(panel.emitted('locate')).toEqual([[1]])
+  panel.unmount()
+})
 
 it('filters radar, groups and table together, retaining the selection on return', async () => {
   const { wrapper, router } = await open()

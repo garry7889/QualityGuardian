@@ -160,7 +160,7 @@ R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但
 | K03 | 幂等重试的外层当前请求 B 收到首次请求 A 的缓存回执。 | 仅同运行、同题、同重试组、请求内容一致且创建时启用幂等时接受；外层 B 与回执内 A 分别保留；跨组或未知 A `422`；过期 A `409`。 | `test_resolve_cached_receipt_from_same_idempotent_group`、`test_reject_receipts_outside_current_group`、`test_non_idempotent_resolution_requires_current_request` |
 | K04 | `decision="not_received"`，不附回执。 | 返回 `200`，该题转 `failed` 后才允许重跑；核验本身不再发问答请求。 | `test_disconnect_requires_confirmation_before_retry` |
 | K05 | 回执中的版本、阶段、题号、请求号、引用或证据与冻结清单冲突，或引用未知/跨库编号。 | `422` 保留 `pending_check`；未知/过期块记 `unknown_or_stale_chunk`，不评分、不混算；普通引用 `id` 不当作知识块编号。 | `test_citation_details_checked_against_frozen_kb`、`test_reject_receipts_outside_current_group` |
-| K06 | 传入过期的请求号、重复核验，或批次/裁判配置已变化。 | 过期/重复 `409`；启用裁判时原配置变化或批次仍在执行，补录 `409`；核验只在全部题目结束后供看板读取。 | `test_resolve_receipt_while_retrying_only_failed_case`、`test_reject_receipts_outside_current_group` |
+| K06 | 传入过期的请求号、重复核验，或批次/裁判配置已变化。 | 过期/重复 `409`；启用裁判时原配置变化或批次仍在执行，补录 `409`；核验只在全部题目结束后供看板读取。 | `test_resolve_receipt_while_retrying_only_failed_case`、`test_reject_receipts_outside_current_group`、`test_resolve_receipt_judged_once`（裁判配置变更及并发补录） |
 
 ---
 
@@ -183,7 +183,7 @@ R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但
 | R2-F01 | 打开 R2 汇总页，切换批次与筛选条件。 | 四指标雷达图显示 `Recall@k`、`Precision@k`、`Faithfulness`、`Relevancy` 与有效题数；缺上下文、裁判失败、未评分、不适用、数据缺失都不得绘成 `0`；无基线轮次标“无基线”。 |
 | R2-F02 | 查看四类场景柱状对比并点击某一场景。 | 场景键与后端一致；点击后题目列表、雷达图有效分母与筛选条件同步；切换回全部后恢复整批口径。 |
 | R2-F03 | 使用低分、失败、拒答与场景筛选。 | 低分当前口径为任一有效指标 `< 0.5`；缺失/失败/不适用不参与低分阈值；低分筛选结果与列表一致。 |
-| R2-F04 | 打开逐题明细的裁判与 RAGAS 区。 | `Faithfulness` 展示原子事实、`supported`、`context_index` 与可定位 `quote`；`Relevancy` 展示 `0/0.5/1` 与理由；RAGAS 展示自研分、工具分、差值、版本与排除原因；不把工具空值填成自研分。 |
+| R2-F04 | 打开逐题明细的裁判与 RAGAS 区，点击有据引文。 | `Faithfulness` 展示原子事实、`supported`、`context_index` 与 `quote`。定位时只忽略指定段内的空白差异，保留原文。空白引文、错段和数字变化均不能定位。`Relevancy` 展示 `0/0.5/1` 与理由。RAGAS 展示自研分、工具分、差值、版本与排除原因，工具空值保留为空。 |
 | R2-F05 | 查看 `attempts`、`pending_check`、`failed` 与重跑入口。 | 显示历次尝试、状态、耗时、错误与核验结果；`pending_check` 时看板详情 `409` 有明确提示而非白屏；重跑只针对最终失败题，`202` 后尝试追加，`409` 有反馈，题数不重复。 |
 | R2-F06 | 在明细提交人工复核，并用旧修订号重复提交。 | 提交后追加展示人工意见，原模型分保留；旧修订 `409` 提示刷新；查询回查一致。 |
 | R2-F07 | 直接从明细返回列表，或切换筛选后进入明细再返回。 | 保留批次、场景、状态、拒答口径、上下文与搜索参数；列表、图表、雷达图和有效题数分母使用同一筛选上下文。 |
@@ -191,18 +191,9 @@ R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但
 
 ### 前端覆盖进度
 
-[PR #36](https://github.com/garry7889/QualityGuardian/pull/36) 已合入 `develop` 的 `287aa7f`。[看板组件测试](../../frontend/src/views/__tests__/R2Dashboard.spec.ts)、[恢复测试](../../frontend/src/views/__tests__/BatchRecovery.spec.ts)、[汇总测试](../../frontend/src/views/__tests__/SummaryView.spec.ts)与[导航测试](../../frontend/src/views/__tests__/navigation.spec.ts)使用离线数据或模拟响应。[现有 HTTP 套件](../../frontend/qa/r1-http.spec.js)包含 H01–H10 和两项重跑恢复。下列专项仍在 [#35](https://github.com/garry7889/QualityGuardian/issues/35) 跟踪。
+[PR #36](https://github.com/garry7889/QualityGuardian/pull/36) 已合入 `develop` 的 `287aa7f`。[看板组件测试](../../frontend/src/views/__tests__/R2Dashboard.spec.ts)、[恢复测试](../../frontend/src/views/__tests__/BatchRecovery.spec.ts)、[汇总测试](../../frontend/src/views/__tests__/SummaryView.spec.ts)与[导航测试](../../frontend/src/views/__tests__/navigation.spec.ts)保留离线覆盖。
 
-| 编号 | 已有证据 | 后续 R2 HTTP 验收 |
-| --- | --- | --- |
-| R2-F01 | 离线验证筛选后的召回轴及有效题数，汇总卡区分零分和无数据 | 在同一批次逐轴对比后端均值、有效数和基线标记，确认缺轴不补零 |
-| R2-F02 | 离线点击多跳分组后核对列表数量、雷达标签与禁用项 | 逐组核对四类柱值、列表及分母，取消筛选后恢复整批 |
-| R2-F03 | 离线验证低分排除缺失与执行失败，区分实际和预期拒答 | 联合筛选低分、失败、拒答与场景，检查有效零分和 0.5 边界 |
-| R2-F04 | 离线展示无依据事实、工具分及工具空值，后端 J05–J12 验证评分 | 在 HTTP 明细中定位引文，逐项对照裁判理由、工具版本、分差与排除原因 |
-| R2-F05 | HTTP 已测请求未送达和 202 回执丢失后复用操作号，只产生第 2 组。组件模拟 409 和待核验提示 | 通过真实本机接口复验待核验、核验后变化、失败题重跑、尝试历史与冲突提示 |
-| R2-F06 | 离线追加两条复核并切换指标，模拟 409。后端 V03 独立回查 | 从页面连写两次再刷新回查，核对旧修订 409 提示及原分不变 |
-| R2-F07 | 离线返回保留批次、场景、状态、搜索或低分条件 | 联合拒答、上下文等条件往返，核对查询参数、图表和列表分母 |
-| R2-F08 | 离线验证筛选后的子集文案 | 联调切换整批、子集和清空筛选，核对文案、题数与均值 |
+本机 HTTP 联调 **20/20 通过**。[原套件](../../frontend/qa/r1-http.spec.js)包含 H01–H10 和两项重跑恢复。[R2 专项](../../frontend/qa/r2-http.spec.js)的八个测试名称均以表中编号开头。按[复测记录](r2-qa-retest.md#复现命令)在仓库根目录运行 `python -B -m frontend.qa.run_http`，由[启动脚本](../../frontend/qa/run_http.py)创建独立数据库和合成批次。逐项预期、实测值及模拟边界见[验收矩阵](r2-qa-retest.md#r2-看板-http-验收矩阵)。真实 Q5 仍按第 13 节单独跟踪。
 
 ---
 
@@ -220,4 +211,4 @@ R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但
 
 | 编号 | 前置条件 | 验算内容 | 当前状态 |
 | --- | --- | --- | --- |
-| Q5-01 | T7-2 回传脱敏 `qa_q5.json` 和同次关联检索记录，私下核验 SSH 与授权访问条件。T7-1 提供同代次 170 条子块清单。 | 本地跑通通道与首题《FAQ》Q5（`kb:"it"`、`top_k:3`），核对 `decision`、64 位 T7-1 `retrieved_chunk_ids`、`citations`、`latency_ms`；脱敏留存，不写密钥、密码、指纹或完整认证头。 | 未执行，待核实所需材料与访问条件。合成样例不计入真实联调。 |
+| Q5-01 | T7-2 回传脱敏 `qa_q5.json` 和同次关联检索记录，私下核验 SSH 与授权访问条件。T7-1 提供同代次 170 条子块清单。 | 本地跑通通道与首题《FAQ》Q5（`kb:"it"`、`top_k:3`），核对 `decision`、64 位 T7-1 `retrieved_chunk_ids`、`citations`、`latency_ms`。按同一 `trace_id` 区分原始排名、候选和实际引用。仅保留脱敏验算结果。 | 待验。#40 已归档 T7-1 清单，核对结果见[复测记录](r2-qa-retest.md#q5-联调准备)。仍待 T7-2 两份回执及授权通道核验。 |
