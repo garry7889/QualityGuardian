@@ -19,6 +19,8 @@ import type {
   RawScores,
 } from './types'
 
+import { adaptJudgment } from './judgment'
+
 function valid(value: number, reason?: string): MetricValue {
   return { status: 'valid', value, reason }
 }
@@ -86,7 +88,7 @@ function mapRawScore(raw: RawScore, key: MetricKey): MetricValue {
     return missing(reason || '数据缺失')
   }
   if (raw.status === 'failed') {
-    return scoringFailed(reason || '评分失败')
+    return { ...scoringFailed(reason || '评分失败'), transition }
   }
   return notRun(reason || '未评分', transition)
 }
@@ -256,6 +258,8 @@ function adaptRawCase(bundle: RawCaseBundle, batchId: string): EvaluationCase {
   const actualRefusal = response.status === 'refused'
 
   return {
+    judgment: adaptJudgment(bundle),
+    finalFailed: bundle.status === 'failed',
     caseId: rawCase.case_id,
     batchId,
     indexVersion: rawCase.index_version,
@@ -294,9 +298,9 @@ function adaptChunks(rawChunks: RawChunkSet): KnowledgeChunk[] {
   return rawChunks.children.map((child) => ({
     id: child.id,
     text: child.text,
-    source: rawChunks.source,
+    source: child.source ?? rawChunks.source,
     indexVersion: rawChunks.index_version,
-    parentId: rawChunks.parent_id,
+    parentId: child.parent_id ?? rawChunks.parent_id,
   }))
 }
 

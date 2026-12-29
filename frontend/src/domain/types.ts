@@ -63,6 +63,8 @@ export interface CaseFlags {
 }
 
 export interface EvaluationCase {
+  judgment?: import('./judgment').Judgment
+  finalFailed?: boolean
   caseId: string
   batchId: string
   indexVersion: string
@@ -101,6 +103,7 @@ export interface EvaluationBatch extends BatchMeta {
 }
 
 export interface CaseFilters {
+  quality?: string
   scenario: string
   status: string
   refusal: string

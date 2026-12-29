@@ -37,11 +37,14 @@ const isSummarySection = computed(
         </span>
       </RouterLink>
 
-      <!-- Extensible primary navigation container reserved for R2 comparison / R3 trend views -->
       <nav class="header-nav" aria-label="主要导航">
-        <RouterLink to="/" class="nav-tab" :class="{ 'is-active': isSummarySection }">
+        <RouterLink :to="{ path: '/', query: route.path === '/' ? route.query : {} }" class="nav-tab" :class="{ 'is-active': isSummarySection }">
           单轮汇总
         </RouterLink>
+        <template v-if="route.path === '/'">
+          <RouterLink class="nav-tab" :to="{ path: '/', query: route.query, hash: '#comparison' }">场景对比</RouterLink>
+          <RouterLink class="nav-tab" :to="{ path: '/', query: route.query, hash: '#cases' }">逐题列表</RouterLink>
+        </template>
       </nav>
 
       <div class="header-meta">

@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import type { LocationQueryValue } from 'vue-router'
 import { dataSourceLabel, qualityApi } from '@/api'
 import { CHART_COLORS } from '@/charts/chartTheme'
-import { countUnscoredMetrics, filterCases, summarizeCases } from '@/domain/summarize'
+import ComparisonCharts from '@/charts/ComparisonCharts.vue'
+import RetryRun from '@/components/RetryRun.vue'
+import { countUnscoredMetrics, filterCases, scenarioGroup, summarizeCases } from '@/domain/summarize'
 import { CASE_STATE_LABELS, scenarioLabel } from '@/domain/metrics'
 import type { BatchMeta, CaseFilters, EvaluationBatch, MetricSummary } from '@/domain/types'
 import CaseTable from '@/components/CaseTable.vue'
@@ -34,6 +36,7 @@ const filters = computed<CaseFilters>(() => ({
   status: queryValue(route.query.status) || 'all',
   refusal: queryValue(route.query.refusal) || 'all',
   context: queryValue(route.query.context) || 'all',
+  quality: queryValue(route.query.quality) || 'all',
   query: queryValue(route.query.q),
 }))
 
@@ -66,6 +69,10 @@ const contextFilter = computed({
   get: () => filters.value.context,
   set: (value: string) => updateQuery({ context: value === 'all' ? undefined : value }),
 })
+const qualityFilter = computed({
+  get: () => filters.value.quality,
+  set: (value: string) => updateQuery({ quality: value === 'all' ? undefined : value }),
+})
 const searchFilter = computed({
   get: () => filters.value.query,
   set: (value: string) => updateQuery({ q: value.trim() ? value : undefined }),
@@ -73,13 +80,14 @@ const searchFilter = computed({
 
 const filteredCases = computed(() => filterCases(batch.value?.cases ?? [], filters.value))
 const summary = computed(() => summarizeCases(filteredCases.value, batch.value?.k ?? 3))
-const scenarios = computed(() => [...new Set((batch.value?.cases ?? []).map((item) => item.scenario))])
+const scenarios = computed(() => [...new Set((batch.value?.cases ?? []).map((item) => scenarioGroup(item.scenario)))])
 const hasActiveFilters = computed(
   () =>
     filters.value.scenario !== 'all' ||
     filters.value.status !== 'all' ||
     filters.value.refusal !== 'all' ||
     filters.value.context !== 'all' ||
+    filters.value.quality !== 'all' ||
     Boolean(filters.value.query),
 )
 const chartPoints = computed(() => {
@@ -114,11 +122,6 @@ function kpiClass(metric: MetricSummary): string {
 
 function applyQuickFilter(patch: Record<string, string | undefined>): void {
   updateQuery({
-    scenario: undefined,
-    status: undefined,
-    refusal: undefined,
-    context: undefined,
-    q: undefined,
     ...patch,
   })
   if (casesSectionEl.value && typeof casesSectionEl.value.scrollIntoView === 'function') {
@@ -126,21 +129,25 @@ function applyQuickFilter(patch: Record<string, string | undefined>): void {
   }
 }
 
-async function loadBatch(batchId: string): Promise<void> {
+let request = 0
+async function loadBatch(batchId: string, refresh = false): Promise<void> {
+  const current = ++request
   if (!batchId) {
     batch.value = null
     loading.value = false
     return
   }
-  loading.value = true
+  loading.value = !refresh
   error.value = ''
   try {
-    batch.value = await qualityApi.getBatch(batchId)
+    const result = await qualityApi.getBatch(batchId)
+    if (current === request) batch.value = result
   } catch (caught) {
+    if (current !== request) return
     error.value = caught instanceof Error ? caught.message : '读取批次失败'
     batch.value = null
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 
@@ -154,6 +161,7 @@ function clearFilters(): void {
     status: undefined,
     refusal: undefined,
     context: undefined,
+    quality: undefined,
     q: undefined,
   })
 }
@@ -170,7 +178,7 @@ function openCase(caseId: string): void {
 onMounted(async () => {
   try {
     batches.value = await qualityApi.listBatches()
-    if (!batches.value.length) {
+    if (!batches.value.length && !selectedBatchId.value) {
       error.value = '没有可用批次'
       return
     }
@@ -196,12 +204,15 @@ watch(
     <section class="page-head">
       <div class="page-head-copy">
         <h1>单轮汇总</h1>
-        <p class="lede">先看检索均值与异常分布，发现问题点击直达逐题证据。</p>
+        <p class="lede">对比检索与回答质量，按场景追查低分题的证据。</p>
       </div>
       <div class="head-actions">
         <label class="batch-picker" for="batch-select">
           <span>评估批次</span>
           <select id="batch-select" :value="selectedBatchId" @change="onBatchChange">
+            <option v-if="selectedBatchId && !batches.some(b => b.batchId === selectedBatchId)" :value="selectedBatchId">
+              {{ selectedBatchId }}
+            </option>
             <option v-for="item in batches" :key="item.batchId" :value="item.batchId">
               {{ item.title }} · {{ item.batchId }}
             </option>
@@ -213,6 +224,7 @@ watch(
     <div v-if="error" class="card error-card" role="alert">
       <strong>无法读取评估数据</strong>
       <p>{{ error }}</p>
+      <button type="button" class="btn btn-quiet" @click="loadBatch(selectedBatchId)">刷新批次</button>
     </div>
 
     <template v-else-if="batch && !loading">
@@ -265,6 +277,8 @@ watch(
         </div>
       </section>
 
+      <RetryRun :key="batch.batchId" :id="batch.batchId" :failures="batch.cases.filter(c => c.finalFailed).length"
+        @refresh="loadBatch(selectedBatchId, true)" />
       <div
         class="scope-banner"
         :class="{ 'is-filtered': hasActiveFilters }"
@@ -352,6 +366,8 @@ watch(
         </article>
       </section>
 
+      <ComparisonCharts :metrics="summary.metrics" :cases="filteredCases" :k="batch.k"
+        :selected="scenarioFilter" @select="scenarioFilter = $event" />
       <div class="overview-grid">
         <section class="card chart-card">
           <div class="card-heading">
@@ -388,7 +404,7 @@ watch(
         </section>
       </div>
 
-      <section ref="casesSectionEl" class="card cases-card">
+      <section id="cases" ref="casesSectionEl" class="card cases-card">
         <div class="card-heading cases-heading">
           <div>
             <span class="section-kicker">单题下钻</span>
@@ -436,6 +452,14 @@ watch(
             <select v-model="contextFilter">
               <option value="all">不限</option>
               <option value="pending">待补充上下文</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>质量筛选</span>
+            <select v-model="qualityFilter" aria-label="质量筛选">
+              <option value="all">全部分值</option>
+              <option value="low">低分 · 任一有效分 &lt; 0.5</option>
+              <option value="failed">执行或评分失败</option>
             </select>
           </label>
           <label class="filter-field filter-search">
@@ -507,6 +531,7 @@ watch(
 }
 .batch-picker select {
   min-width: 300px;
+  max-width: min(480px, 100%);
   min-height: 36px;
   height: auto;
   border: 1px solid var(--line-strong);
@@ -863,6 +888,7 @@ button.quick-chip:hover {
   border-radius: 50%;
 }
 .cases-card {
+  scroll-margin-top: 80px;
   padding-bottom: 16px;
 }
 .cases-heading {
@@ -870,6 +896,7 @@ button.quick-chip:hover {
 }
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
   padding: 12px 14px;
@@ -963,7 +990,7 @@ button.quick-chip:hover {
       'actual expected';
   }
   .overview-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 }
 @media (max-width: 960px) {
@@ -992,10 +1019,9 @@ button.quick-chip:hover {
   .filter-bar {
     flex-wrap: wrap;
   }
-  .filter-field,
+  .filter-field { flex: 1 1 150px; }
   .filter-field select,
   .filter-field input {
-    flex: 1 1 150px;
     min-width: 0;
     width: 100%;
   }

@@ -45,7 +45,7 @@ export function metricStatusLabel(value: MetricValue): string {
   if (value.status === 'valid') {
     return value.value === 0 ? '有效零分' : '有效'
   }
-  if (value.status === 'not_run' && value.transition === 'context_missing') {
+  if (value.transition === 'context_missing') {
     return '待补充上下文'
   }
   if (value.status === 'not_applicable' && value.transition === 'multi_turn_unsupported') {
@@ -77,7 +77,7 @@ export function metricStatusClass(value: MetricValue): string {
   if (value.status === 'valid') {
     return value.value === 0 ? 'status-zero' : 'status-valid'
   }
-  if (value.status === 'not_run' && value.transition === 'context_missing') {
+  if (value.transition === 'context_missing') {
     return 'status-pending'
   }
   if (value.status === 'not_applicable' && value.transition === 'multi_turn_unsupported') {
@@ -96,7 +96,7 @@ export function valueDisplay(value: MetricValue, digits = 3): string {
   if (value.status === 'valid' && value.value !== null) {
     return formatScore(value.value, digits)
   }
-  if (value.status === 'not_run' && value.transition === 'context_missing') {
+  if (value.transition === 'context_missing') {
     return '待补充上下文'
   }
   return metricStatusLabel(value)
@@ -127,6 +127,7 @@ function gcd(a: number, b: number): number {
 export function scenarioLabel(scenario: string): string {
   return (
     {
+      direct: '正向问答',
       single_hop: '正向问答',
       positive: '正向问答',
       multi_hop: '多跳推理',
