@@ -78,8 +78,15 @@ async def seed(client, patch):
     cases.append(dict(CASE, case_id="C1", scenario="coreference", history=["上一轮"]))
     with pytest.MonkeyPatch.context() as judge:
         calls = model(judge, outputs)
-        board = await launch(client, await publish(client, cases), judge=True, k=2, responses=responses)
+        dataset = await publish(client, cases)
+        board = await launch(client, dataset, judge=True, k=2, responses=responses)
         assert len(calls) == len(outputs)
+
+    # A second synthetic run deliberately drops one ranked hit. This pair is
+    # used only by the R3 HTTP checks for comparison, regressions and retests.
+    experiment_responses = [dict(row) for row in responses]
+    experiment_responses[0] = dict(experiment_responses[0], ranked_chunk_ids=["C"])
+    experiment = await launch(client, dataset, judge=False, k=2, responses=experiment_responses)
 
     chunks = export()
     template = real_case(chunks)
@@ -98,7 +105,7 @@ async def seed(client, patch):
 
     outbound(patch, answer)
     pending = await launch(client, await publish(client, questions, chunks), adapter="qa")
-    return board, pending, sent
+    return board, experiment, pending, sent
 
 
 async def run(url, sock):
@@ -111,7 +118,7 @@ async def run(url, sock):
     with pytest.MonkeyPatch.context() as patch:
         async with session(url) as client:
             us26, _ = await exercise(client)
-            board, pending, sent = await seed(client, patch)
+            board, experiment, pending, sent = await seed(client, patch)
             detail = (await client.get(board + "/cases/M1")).json()
             ref = detail["score_refs"]["faithfulness"]
 
@@ -145,6 +152,7 @@ async def run(url, sock):
                 "run",
                 "qa/r1-http.spec.js",
                 "qa/r2-http.spec.js",
+                "qa/r3-http.spec.js",
                 "--no-file-parallelism",
                 "--reporter=verbose",
                 cwd=FRONTEND,
@@ -156,6 +164,8 @@ async def run(url, sock):
                     QA_R2_BOARD=board,
                     QA_R2_PENDING=pending,
                     QA_US26=us26,
+                    QA_R3_BASELINE=board,
+                    QA_R3_EXPERIMENT=experiment,
                 ),
             )
             if code := await process.wait():
