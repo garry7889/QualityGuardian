@@ -1,6 +1,6 @@
 # R3 实验与报告 API
 
-本契约供看板、QA 和报告复核使用。运行与发布沿用 [R2 契约](../development/contract.md)，本机服务默认地址为 `http://127.0.0.1:18011`。先执行迁移 004，再按 [Q1 示例](../../backend/README.md) 验证完整流程。下文的 A、B、E、R 分别代表基线运行号、实验运行号、实验快照号和复测运行号，调用时替换为实际值。
+本契约供看板、QA 和报告复核使用。运行与发布沿用 [R2 契约](../development/contract.md)，本机服务默认地址为 `http://127.0.0.1:18011`。先在仓库根目录运行 `python -m backend.storage.migrate`，确认已依次应用 `004_us26_reviews.sql` 和 `005_experiment_report.sql`，再按 [Q1 示例](../../backend/README.md) 验证完整流程。下文的 A、B、E、R 分别代表基线运行号、实验运行号、实验快照号和复测运行号，调用时替换为实际值。
 
 ## 1. 记录配置并读取趋势
 

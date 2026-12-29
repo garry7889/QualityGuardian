@@ -154,7 +154,9 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 ## R3 实验、复测与报告
 
-按上文安装锁定依赖并运行迁移。004_experiment_report.sql 新建实验快照表，已有 003 的库也需要升级。导出使用 python-docx 1.2.0，服务端无需安装 Word。
+按上文安装锁定依赖，在仓库根目录运行 `python -m backend.storage.migrate`。SQLite 和 MySQL 均先执行 `004_us26_reviews.sql`（业务判定），再执行 `005_experiment_report.sql`（实验快照）。已有 R2 库会自动跳过已执行的脚本。导出使用 python-docx 1.2.0，服务端无需安装 Word。
+
+若开发库曾以 004 编号创建实验快照表，直接执行同一迁移命令即可。005 沿用原建表语句及 `IF NOT EXISTS`，保留已有快照和旧迁移记录，补记新文件名。再次执行时会跳过 005，无需删表或手改 `guardian_migrations`。
 
 模拟排名先按回执声明的候选上限截断，缺省时采用请求的 `top_k`，再按 `k` 计分。做单因素实验时也要固定问答超时、并发、重试和幂等设置。对比报告会列出这些设置的变化。按题复测遇到 409 `ambiguous_case_id` 时，请核对原始题号与报告题号，改用能唯一指定目标题的编号。
 
