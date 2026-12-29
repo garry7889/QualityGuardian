@@ -1,3 +1,4 @@
+import { createDemo } from './r2Sample'
 import exampleCase from '../../../examples/evaluation/case.json'
 import exampleExpected from '../../../examples/evaluation/expected.json'
 import exampleChunks from '../../../examples/knowledge/chunks.json'
@@ -513,7 +514,8 @@ const zeroBatch = batch(
   ],
 )
 
-export const sampleBatches: EvaluationBatch[] = [q1Batch, statesBatch, refusalBatch, noValidBatch, zeroBatch]
+const demo = createDemo(q1Batch)
+export const sampleBatches: EvaluationBatch[] = [demo.batch, q1Batch, statesBatch, refusalBatch, noValidBatch, zeroBatch]
 
 function toMeta(batchItem: EvaluationBatch): BatchMeta {
   return {
@@ -529,12 +531,13 @@ function toMeta(batchItem: EvaluationBatch): BatchMeta {
 }
 
 export const sampleQualityApi = {
+  ...demo.actions,
   async listBatches(): Promise<BatchMeta[]> {
     return sampleBatches.map(toMeta)
   },
   async getBatch(batchId: string): Promise<EvaluationBatch> {
     const found = sampleBatches.find((item) => item.batchId === batchId)
     if (!found) throw new Error(`未找到批次：${batchId}`)
-    return found
+    return structuredClone(found)
   },
 }

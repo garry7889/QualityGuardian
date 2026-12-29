@@ -30,6 +30,7 @@ export const CHART_MONO_FAMILY =
   "'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace"
 
 export function formatChartScore(value: unknown): string {
+  if (value == null || value === '') return '—'
   const num = Number(value)
   return Number.isFinite(num) ? num.toFixed(3) : '—'
 }

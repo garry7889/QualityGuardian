@@ -9,6 +9,17 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the renderer separate from the chart library and application.
+        manualChunks(id) {
+          if (id.includes('/node_modules/zrender/')) return 'renderer'
+          if (id.includes('/node_modules/echarts/')) return 'charts'
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     fs: {

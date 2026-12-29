@@ -20,7 +20,9 @@ const router = createRouter({
       redirect: '/',
     },
   ],
-  scrollBehavior() {
+  scrollBehavior(to, from) {
+    if (to.hash === '#comparison' || to.hash === '#cases') return { el: to.hash, top: 76 }
+    if (to.path === from.path && to.query.batch === from.query.batch && !from.hash) return false
     return { top: 0 }
   },
 })
