@@ -19,6 +19,7 @@ import type {
   RawScores,
 } from './types'
 
+import { causes, type Cause } from '@/domain/experiments'
 import { adaptJudgment } from './judgment'
 
 function valid(value: number, reason?: string): MetricValue {
@@ -43,6 +44,13 @@ function notRun(reason: string, transition?: MetricValue['transition']): MetricV
 
 export function adaptRawBatchMeta(raw: RawBatchMeta): BatchMeta {
   return {
+    settings: {
+      judge: raw.config?.judge_status === 'enabled' ? true : raw.config?.judge_status === 'not_run' ? false : undefined,
+      topK: typeof raw.config?.top_k === 'number' ? raw.config.top_k : undefined,
+      chunkSize: typeof raw.config?.chunk_size === 'number' ? raw.config.chunk_size : undefined,
+      rerank: typeof raw.config?.rerank === 'boolean' ? raw.config.rerank : undefined,
+      stage: raw.ranking_stage, multiFactor: raw.multi_factor_warning, observation: raw.cross_granularity,
+    },
     batchId: raw.batch_id,
     title: raw.title,
     datasetVersion: raw.dataset_version,
@@ -258,9 +266,14 @@ function adaptRawCase(bundle: RawCaseBundle, batchId: string): EvaluationCase {
   const actualRefusal = response.status === 'refused'
 
   return {
+    anchor: rawCase.source_anchor,
+    historyKey: JSON.stringify(rawCase.history ?? []),
+    attribution: bundle.attribution && Object.hasOwn(causes, bundle.attribution)
+      ? bundle.attribution as Cause : undefined,
     judgment: adaptJudgment(bundle),
     business: bundle.business,
     finalFailed: bundle.status === 'failed',
+    attemptId: bundle.attempt_id,
     caseId: rawCase.case_id,
     batchId,
     indexVersion: rawCase.index_version,

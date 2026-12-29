@@ -1,8 +1,58 @@
-# 前端 · QualityGuardian R2 看板
+# 前端 · QualityGuardian R3 看板
 
 前端将后端的逐题评分、问答状态和证据整理为**单轮汇总**与**逐题明细**。默认使用本地样例。切换到 HTTP 模式后，前端通过[批次接口](../docs/development/contract.md)读取评测结果。
 
 技术栈：Vue 3 + Vite + TypeScript + ECharts + Vue Router。
+
+## [Issue #42](https://github.com/garry7889/QualityGuardian/issues/42) 对比实验与趋势
+
+从仓库根目录进入 `frontend/`，运行 `npm.cmd ci` 和 `npm.cmd run dev`。首次安装需要网络。默认读取合成数据，演示时无需外部模型或密钥。
+
+| 页面 | 复现步骤与预期 |
+| --- | --- |
+| [趋势](http://127.0.0.1:5173/experiments) · [截图](../docs/product/screenshots/r3-trend.png) | 第 2 轮两项生成指标均无有效题，曲线断开。点击节点或轮次按钮查看配置、版本、失败数与分母。切换场景后，“查看单轮”沿用场景。 |
+| [多因素警告](http://127.0.0.1:5173/experiments?base=R3-04&experiment=R3-06) · [截图](../docs/product/screenshots/r3-warnings.png) | 同时改变 top-k、分块和重排，提示不能单独归因。Q07 缺原文锚点，展开排除明细可核对。R3-03 对 R3-04 可单独观察分块变化，R3-05 对 R3-03 可观察重排变化。 |
+| [退步复测](http://127.0.0.1:5173/experiments?base=R3-05&experiment=R3-06&metric=relevancy) · [截图](../docs/product/screenshots/r3-retest.png) | 4 道相关性退步题分别展示漏检、上下文丢失、生成遗漏与证据不足。点“发起复测”，Q01 和 Q03 恢复、Q02 仍退步、Q05 不可比。点击分数回查原始题，返回保留结果。 |
+| [调优报告](http://127.0.0.1:5173/report) · [截图](../docs/product/screenshots/r3-report.png) | 核对配置、共同有效题、排除原因及正反案例。点击“下载 Word 报告”，浏览器按当前选择生成原生 DOCX 表格。仅导出允许的标识、配置和统计字段，不带原始请求、全文或认证信息。 |
+
+每项指标独立取交集。默认 R3-05 对 R3-06 的共同有效题数依次为 6、6、2、7。计分 k 从 3 变为 5，趋势展示原轮均值，对比按前 3 位排名和各自参考块重算。跨版本以题号、题目、标注、历史和原文锚点核对。有效零分保留，缺值不补零。少于 5 道共同有效题时提示扩样，这只是前端提示，不作验收门槛。样例复测是预设结果，只在当前页面会话中保留，不改写原轮次。单轮汇总已移除重复检索柱状图，保留雷达、场景和五态表。
+
+### R3 HTTP 联调与复验
+
+本次使用 [后端 #45 的接口契约](https://github.com/garry7889/QualityGuardian/blob/bead20244344c10d0937fab8cfb7e0c04c995727/docs/delivery/r3-experiments-api.md)。后端须包含迁移 004 和 Word 依赖。仅离线样例在浏览器生成报告。
+
+- 趋势读取 `GET /experiments/trends`，正向问答映射为 `direct`。点击节点可查看请求量、生效上限、计分位置、版本及超时。缺值断开，零分保留。
+- 两轮和场景确定后，`POST /experiments` 保存实验快照。刷新、预览和回查复用 URL 中的 `snapshot`。页面使用快照中各指标的共同有效题、排除原因和归因，保留后端给出的警告、限制和结论。下载读取同一快照的 `report.docx`。
+- 按题号去重，向 `POST /experiments/retests` 提交快照号、运行号和筛选指标。按题号和指标读取 `GET /experiments/retests/{run_id}` 的判定。配置冲突时保留实测分并显示不可比原因。同一页面会话内，回执丢失时沿用操作号，已受理后重试只查询进度。
+- [本机 HTTP 报告截图](../docs/product/screenshots/r3-http-report.png)使用 Q1 回放。基线 k=2、实验 k=3，按共同 k=2 对比，Recall 与 Precision 均从 1.000 变为 0.500。实验侧归因是漏检，单轮明细仍按原 k 展示。复测再次回放实验响应，两项仍退步。未启用裁判，两项生成指标均无有效题。
+
+在独立的 #45 后端目录，按后端 README 安装依赖后执行以下命令。SQLite 路径每次新建，测试会写入 Q1 运行和实验记录。
+
+```powershell
+$env:PYTHON_DOTENV_DISABLED = '1'
+$db = Join-Path $env:TEMP ("qg-r3-" + [guid]::NewGuid() + ".sqlite3")
+$env:DATABASE_URL = 'sqlite://' + $db.Replace('\','/')
+$py = '.\backend\.venv\Scripts\python.exe'
+& $py -m backend.storage.migrate
+& $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18425
+```
+
+在本分支的 `frontend/` 另开终端执行以下命令。测试仅允许本机 18425 端口，使用 mock 适配器并关闭裁判。
+
+```powershell
+$env:VITE_DATA_SOURCE = 'http'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18425'
+$env:QA_R3_HTTP = '1'
+npm.cmd run test -- qa/r3-http.spec.js
+```
+
+2026-12-29 在 #45 的 `bead202` 上验证。常规测试 68 项通过，独立运行 R1/R2 HTTP 20 项和 R3 HTTP 1 项均通过。类型检查、构建及 Q1 样例通过。Chrome 以 1024 和 1280 像素宽度检查对比和报告，下载 Word 后核对差值、归因及限制。Codex 协助接入接口、测试和记录结果。未调用真实问答或付费裁判，生产配置与实验结论仍需团队核验。
+
+### PR #49 评审回归
+
+- HTTP 从快照的 `trace` 分别取基线与实验的 `attempt_id`。退步列表和报告案例用对应批次的尝试号打开原题，题号只用于展示。尝试缺失或不唯一时停止回查，避免误开同名题。返回保留快照、场景和指标。
+- 离线选择 R3-02 对 R3-03。页面和 Word 均显示重排序与裁判启用状态同时变化，无法单独归因。四指标共同有效题数分别为 6、6、0、0，生成指标保持缺值。改选 R3-05 对 R3-03 时只有重排序变化。HTTP 使用配置中的 `judge_status` 和快照中的 `other_changes`，不根据评分是否为空推断开关。
+- Codex 辅助修复和回归。按上方命令执行 R3 HTTP 两项用例，覆盖 Q1、非标准题号及与脱敏编号重名的题目。另用 Chrome 在 1024 像素宽度检查两组离线页面并核对下载的 Word 正文。未请求外部问答或付费裁判。
 
 ## [Issue #34](https://github.com/garry7889/QualityGuardian/issues/34) 演示与验收
 
@@ -69,6 +119,8 @@ npm run test:watch
 | 路由 | 内容 |
 | --- | --- |
 | `/` | 单轮汇总、雷达图与场景分组 |
+| `/experiments` | 多轮趋势、单因素对比与退步复测 |
+| `/report` | 调优报告与 Word 下载 |
 | `/batches/:batchId/cases/:caseId` | 逐题明细、执行记录与人工复核 |
 
 默认批次为 `R2-DEMO`。原有 R1 验收样例保留在批次下拉框中。
@@ -133,7 +185,7 @@ src/
     sampleData.ts     本地 Q1、状态与拒答对照样例
     types.ts          QualityApi 与上游 payload 类型
   charts/
-    RetrievalBarChart.vue   ECharts 检索均值柱状图，0–1 刻度，无有效题时不画 0
+    TrendChart.vue          ECharts 多轮趋势，缺值断开
   components/
     AppHeader.vue / CaseTable.vue / EmptyState.vue
     MetricTable.vue / StatusBadge.vue
