@@ -6,6 +6,12 @@ from backend.evaluation.judge.client import digest
 from backend.storage.models import Run
 
 FACTORS = ("top_k", "chunk_size", "rerank")
+POLICY_NAMES = {
+    "timeout": "问答超时（秒）",
+    "concurrency": "并发数",
+    "retries": "重试次数",
+    "idempotent": "问答幂等开关",
+}
 INSUFFICIENT = "insufficient_evidence"
 
 
@@ -25,28 +31,41 @@ def fingerprint(value: str | None) -> str | None:
     return digest(value)[:16] if value else None
 
 
+def candidate_limit(response: dict, requested: int, adapter: str) -> tuple[int | None, bool]:
+    """Return this receipt's effective cap and whether the request was contradicted."""
+    top = (response.get("effective_config") or {}).get("top_k")
+    if top is None and adapter == "mock":
+        top = requested
+    returned = len(response.get("ranked_chunk_ids") or [])
+    return top, (top is not None and top != requested) or returned > requested
+
+
 def configuration(run: Run, manifest: dict, rows: list[dict]) -> dict:
     cfg = run.config
     judge = cfg.get("judge_config", {})
     snapshot = manifest.get("snapshot", {})
     embedding = snapshot.get("health", {}).get("model")
     requested = cfg.get("top_k", cfg["k"])
-    receipts = [r["response"].get("effective_config") or {} for r in rows if not r["error"]]
+    responses = [r["response"] for r in rows if not r["error"]]
+    receipts = [r.get("effective_config") or {} for r in responses]
     conflicts = []
 
     def observed(key):
         values = {r.get(key) for r in receipts}
         if len(values) > 1:
             conflicts.append(key)
-        return next(iter(values)) if len(values) == 1 else None
+            return None
+        return next(iter(values), None)
 
-    top = observed("top_k")
-    if top is not None and top != requested:
+    # Only mock replay enforces a local candidate limit. Unconfirmed live
+    # parameters remain unknown. Flag overlong historical replies without
+    # rewriting their scores or previously frozen reports.
+    caps = [candidate_limit(r, requested, cfg["adapter"]) for r in responses]
+    fallback = requested if cfg["adapter"] == "mock" else None
+    limits = {limit for limit, _ in caps}
+    top = next(iter(limits), fallback) if len(limits) <= 1 else None
+    if len(limits) > 1 or any(conflict for _, conflict in caps):
         conflicts.append("top_k")
-    # Mock execution has a known local top-k. A successful HTTP request alone
-    # cannot prove a server applied the requested value.
-    if cfg["adapter"] == "mock" and not any(r.get("top_k") for r in receipts):
-        top = requested
     return {
         "k": cfg["k"],
         "requested_top_k": requested,
@@ -67,9 +86,7 @@ def configuration(run: Run, manifest: dict, rows: list[dict]) -> dict:
         "embedding_ref": fingerprint(embedding),
         "offline_embedding": bool(embedding and embedding.startswith("offline:")),
         "unconfirmed_versions": sum(not r["version_confirmed"] for r in rows if not r["error"]),
-        "policy": {
-            k: cfg.get("policy", {}).get(k) for k in ("concurrency", "timeout", "retries", "idempotent")
-        },
+        "policy": {k: cfg.get("policy", {}).get(k) for k in POLICY_NAMES},
         "judge_limits": {
             k: judge[k]
             for k in (

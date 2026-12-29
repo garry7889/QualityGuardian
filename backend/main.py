@@ -14,6 +14,7 @@ from backend.adapters.knowledge import retrieve
 from backend.datasets.service import import_cases, publish
 from backend.experiments.api import router as experiments
 from backend.runner import actions, batches, execution, service
+from backend.runner.business import record_reviews
 from backend.storage.database import connect, database_url
 
 
@@ -59,6 +60,7 @@ def create_app(url: str | None = None) -> FastAPI:
     api.post("/knowledge/retrieve")(retrieve)
     api.post("/runs/{run_id}/retry", status_code=202)(actions.retry)
     api.post("/runs/{run_id}/cases/{case_id}/resolve")(actions.resolve)
+    api.post("/runs/{run_id}/business-reviews", status_code=201)(record_reviews)
     api.post("/reviews", status_code=201)(actions.review)
     api.get("/reviews")(actions.reviews)
     api.get("/runs")(service.list_runs)

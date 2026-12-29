@@ -1,6 +1,7 @@
 """A retest gets its own run. Never mutate a source attempt or a saved report."""
 
 import json
+from collections import defaultdict
 
 from fastapi import HTTPException
 from pydantic import Field
@@ -11,10 +12,10 @@ from backend.adapters import mock
 from backend.datasets.service import Input
 from backend.evaluation.judge.client import digest
 from backend.runner import batches, execution, service
-from backend.storage.models import Case, Experiment, Run, RunCase, new_id
+from backend.storage.models import Attempt, Case, Experiment, Run, RunCase, new_id
 
 from .comparison import Metric, Scenario, changes, compare
-from .evidence import label
+from .evidence import candidate_limit, label
 
 
 class Pair(Input):
@@ -78,6 +79,32 @@ def repeat(previous: Run, signature: str):
     return previous, None
 
 
+def select_cases(cases: list[Case], eligible: set[str], requested: list[str] | None) -> set[str]:
+    # Check both namespaces across the whole published dataset before filtering
+    # by regression status. A non-regressing raw ID can also shadow a label.
+    matches = defaultdict(set)
+    allowed = set()
+    for case in cases:
+        key = case.case_id
+        public = label(key)
+        matches[key].add(key)
+        matches[public].add(key)
+        if public in eligible:
+            allowed.add(key)
+
+    selected = set()
+    for identifier in requested or []:
+        candidates = matches[identifier]
+        if len(candidates) > 1:
+            raise HTTPException(409, "ambiguous_case_id")
+        if not candidates or not candidates <= allowed:
+            raise HTTPException(409, "only_common_regressions")
+        selected.update(candidates)
+    if not allowed:
+        raise HTTPException(409, "only_common_regressions")
+    return allowed if requested is None else selected
+
+
 async def start_retest(body: Retest):
     request = body.model_dump(exclude_unset=True)
     if body.case_ids:
@@ -96,14 +123,7 @@ async def start_retest(body: Retest):
     cases = await Case.filter(dataset_id=source.dataset_id).order_by("row_number")
     drops = changes(report, body.metric)
     eligible = {d["case_id"] for d in drops}
-    selected = {
-        c.case_id
-        for c in cases
-        if label(c.case_id) in eligible
-        and (not body.case_ids or c.case_id in body.case_ids or label(c.case_id) in body.case_ids)
-    }
-    if not selected or set(body.case_ids or []) - selected - {label(key) for key in selected}:
-        raise HTTPException(409, "only_common_regressions")
+    selected = select_cases(cases, eligible, body.case_ids)
     old = source.config
     fixtures = fixture_set(body, old, selected)
     live = execution.policy(old["adapter"], "judge_config" in old)
@@ -147,15 +167,64 @@ async def start_retest(body: Retest):
         return repeat(previous, signature)
 
 
-def verdict(before, after, current) -> str:
-    if None in (before, after, current):
+def verdict(before, after, current, *, reason: str | None = None) -> str:
+    if reason or None in (before, after, current):
         return "incomparable"
     return "recovered" if current >= before else "still_regressed"
+
+
+def check_receipts(
+    cfg: dict, original: Attempt | None, current: Attempt | None
+) -> tuple[str | None, list[str]]:
+    """Compare B and R for this question only. A may intentionally use a different cap."""
+    requested = cfg["requested_top_k"]
+    configs = []
+    cap_conflict = False
+    unconfirmed = False
+    for attempt in (original, current):
+        if not attempt:
+            return "missing_attempt", []
+        response, error = service.outcome(attempt)
+        if error or not response:
+            return "missing_receipt", []
+        limit, conflict = candidate_limit(response, requested, cfg["adapter"])
+        cap_conflict |= conflict or (attempt.request or {}).get("top_k") != requested
+        unconfirmed |= limit is None
+        configs.append(response.get("effective_config") or {})
+    conflicts = ["top_k"] if cap_conflict else []
+    for key in ("rerank", "service_version"):
+        before, after = (c.get(key) for c in configs)
+        if before is not None and after is not None and before != after:
+            conflicts.append(key)
+    if conflicts:
+        return "configuration_conflict", conflicts
+    return ("unconfirmed_top_k" if unconfirmed else None), []
+
+
+async def receipt_checks(report: dict, by_id: dict) -> dict:
+    # Follow the frozen attempt, not the latest batch or its aggregate conflicts.
+    # Include manually resolved receipts and fetch both rounds in bulk.
+    originals = {
+        t["case_id"]: t["experiment"]["attempt_id"]
+        for t in report["trace"]
+        if t["case_id"] in by_id and t["experiment"]
+    }
+    ids = set(originals.values()) | {r["attempt_id"] for r in by_id.values() if "attempt_id" in r}
+    attempts = {a.id: a for a in await Attempt.filter(id__in=ids).prefetch_related("resolution")}
+    return {
+        key: check_receipts(
+            report["experiment"]["config"],
+            attempts.get(originals.get(key)),
+            attempts.get(row.get("attempt_id")),
+        )
+        for key, row in by_id.items()
+    }
 
 
 async def results(link: dict, rows: list) -> dict:
     report = await saved_report(link["experiment_id"])
     by_id = {label(r["case_id"]): r for r in rows}
+    checks = await receipt_checks(report, by_id)
     items = []
     for drop in changes(report, link["metric"]):
         row = by_id.get(drop["case_id"])
@@ -167,11 +236,16 @@ async def results(link: dict, rows: list) -> dict:
             if row["status"] == "succeeded" and score.get("status") == "valid"
             else None
         )
+        reason, conflicts = checks[drop["case_id"]]
+        if current is None and not reason:
+            reason = "missing_score"
         items.append(
             {
                 **drop,
                 "retest": current,
-                "verdict": verdict(drop["baseline"], drop["experiment"], current),
+                "reason": reason,
+                "conflicts": conflicts,
+                "verdict": verdict(drop["baseline"], drop["experiment"], current, reason=reason),
             }
         )
     return {k: v for k, v in link.items() if k != "signature"} | {"items": items}

@@ -3,9 +3,9 @@
 from typing import Literal
 
 from backend.evaluation.retrieval import evaluate_retrieval
-from backend.runner.scoring import METRICS, summarize
+from backend.runner.scoring import METRICS, scenario_group, summarize
 
-from .evidence import FACTORS, fingerprint, label
+from .evidence import FACTORS, POLICY_NAMES, attribution, fingerprint, label
 
 Scenario = Literal["all", "direct", "multi_hop", "refusal", "coreference"]
 Metric = Literal["all", "recall", "precision", "faithfulness", "relevancy"]
@@ -18,9 +18,7 @@ def subset(batch: dict, scenario: Scenario) -> dict:
     return {
         row["case_id"]: row
         for row in batch["cases"]
-        if scenario == "all"
-        or row["scenario"] == scenario
-        or (scenario == "direct" and row["scenario"] == "single_hop")
+        if scenario == "all" or scenario_group(row["scenario"]) == scenario
     }
 
 
@@ -40,6 +38,14 @@ def round_info(batch: dict, scenario: Scenario = "all") -> dict:
         "failed": sum(r["status"] == "failed" for r in rows),
         "metrics": summarize(rows),
     }
+
+
+def policy_value(value) -> str:
+    if value is None:
+        return "未知"
+    if isinstance(value, bool):
+        return "开" if value else "关"
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
 
 def controls(left: dict, right: dict, factor: str | None) -> dict:
@@ -65,12 +71,20 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
     ]
     if a["k"] != b["k"] and "top_k" not in changed:
         drift.append("k")
+    policy_changes = []
+    for key, name in POLICY_NAMES.items():
+        before, after = a.get("policy", {}).get(key), b.get("policy", {}).get(key)
+        if before != after:
+            drift.append(f"policy.{key}")
+            policy_changes.append(f"{name} {policy_value(before)} → {policy_value(after)}")
     multi = len(changed) + len(drift) > 1
     grain = "chunk_size" in changed
     different = any(left[k] != right[k] for k in ("index_version", "dataset_version"))
     warnings = []
     if multi:
         warnings.append(MULTIPLE)
+    if policy_changes:
+        warnings.append("运行策略变化包括" + "、".join(policy_changes) + "，可能影响有效题范围。")
     if grain:
         warnings.append(GRAIN)
     if unknown or a["conflicts"] or b["conflicts"]:
@@ -100,7 +114,11 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
 
 def alignment(x: dict, y: dict, remap: bool) -> str | None:
     a, b = x["case"], y["case"]
-    if any(a.get(k) != b.get(k) for k in ("question", "ground_truth", "history", "scenario", "kb")):
+    first = scenario_group(a.get("scenario", x.get("scenario")))
+    second = scenario_group(b.get("scenario", y.get("scenario")))
+    if first != second or any(
+        a.get(k) != b.get(k) for k in ("question", "ground_truth", "history", "kb")
+    ):
         return "case_changed"
     if remap and (not a.get("source_anchor") or a["source_anchor"] != b.get("source_anchor")):
         return "anchor_unaligned"
@@ -152,9 +170,20 @@ def value(row: dict, metric: str, k: int, recut: bool) -> float:
     return row["scores"][metric]["value"]
 
 
+def comparison_rows(batch: dict, scenario: Scenario, k: int) -> dict:
+    """Keep native causes for generation metrics and the frozen trace."""
+    rows = subset(batch, scenario)
+    if batch["k"] != k:
+        locations = {c["id"]: c for c in batch.get("chunks", {}).get("children", [])}
+        for key, row in rows.items():
+            rows[key] = {**row, "retrieval_attribution": attribution(row, locations, k)}
+    return rows
+
+
 def compare_metric(metric, left, right, pairs, check):
     included, exclusions = [], []
     recut = left["k"] != right["k"]
+    cause = "retrieval_attribution" if metric in RETRIEVAL else "attribution"
     for key, x, y in pairs:
         reasons = {}
         for side, row, batch in (("baseline", x, left), ("experiment", y, right)):
@@ -174,8 +203,8 @@ def compare_metric(metric, left, right, pairs, check):
                 "baseline": before,
                 "experiment": after,
                 "delta": after - before,
-                "attribution": y["attribution"],
-                "baseline_attribution": x["attribution"],
+                "attribution": y.get(cause, y["attribution"]),
+                "baseline_attribution": x.get(cause, x["attribution"]),
             }
         )
     n = len(included)
@@ -223,9 +252,10 @@ def trace(row: dict | None) -> dict | None:
 
 
 def compare(left: dict, right: dict, factor=None, scenario: Scenario = "all") -> dict:
-    a, b = subset(left, scenario), subset(right, scenario)
-    pairs = [(key, a.get(key), b.get(key)) for key in dict.fromkeys([*a, *b])]
     check = controls(left, right, factor)
+    a = comparison_rows(left, scenario, check["common_k"])
+    b = comparison_rows(right, scenario, check["common_k"])
+    pairs = [(key, a.get(key), b.get(key)) for key in dict.fromkeys([*a, *b])]
     metrics = {m: compare_metric(m, left, right, pairs, check) for m in METRICS}
     report = {
         **check,
@@ -245,7 +275,7 @@ def compare(left: dict, right: dict, factor=None, scenario: Scenario = "all") ->
     if any(m["count"] < 5 for m in metrics.values()):
         limits.append("部分指标共同有效题不足 5 道，样本有限，建议扩样复验。")
     if left["k"] != right["k"]:
-        limits.append(f"检索分按两轮共同截断位置 k = {check['common_k']} 复算。")
+        limits.append(f"检索分和检索归因均按两轮共同截断位置 k = {check['common_k']} 复算。")
     if any("context_missing" in e["reasons"].values() for e in metrics["faithfulness"]["exclusions"]):
         limits.append("缺少实际生成上下文的题不计忠实度，不以引用或检索正文补齐。")
     gains, drops = changes(report, drops=False), changes(report)

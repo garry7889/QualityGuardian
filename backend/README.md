@@ -17,7 +17,7 @@ uv pip check --python $py
 
 - 无需配置即可使用本地 SQLite，默认文件为 `backend/guardian.sqlite3`。此模式便于前端和 QA 断网复现。
 - 组内集成使用 MySQL 8.0（实测 8.0.31）。先准备独立空库和对该库有建表、读写权限的账号。在本机复制 `backend/.env.example` 为 `backend/.env`，启用 MySQL 的 `DATABASE_URL` 并替换示例内容。密码中的特殊符号需 URL 编码。使用本地 MySQL 的 caching_sha2_password 时，可将 `MYSQL_PUBLIC_KEY` 指向已核实的服务端 **公钥** public_key.pem。不要上传配置或密钥。进程环境变量优先于文件。
-- 升级代码或换库后先迁移。`003_receipt_resolution.sql` 新增核验记录表，已有 002 的库也需要执行下方迁移命令。迁移按数据库类型和文件名排序执行，已记录的版本自动跳过。MySQL 的 ID 列继承表级 utf8mb4_0900_bin，SQLite 使用默认 BINARY。请在同一目录下启动单进程服务。
+- 升级代码或换库后先迁移。`003_receipt_resolution.sql` 新增回执核验表，`004_us26_reviews.sql` 新增业务判定表。已有 002 或 003 的库也需要执行下方迁移命令。迁移按数据库类型和文件名排序执行，已记录的版本自动跳过。MySQL 的 ID 列继承表级 utf8mb4_0900_bin，SQLite 使用默认 BINARY。请在同一目录下启动单进程服务。
 
 ```powershell
 $py='.\backend\.venv\Scripts\python.exe'
@@ -98,6 +98,12 @@ npm run dev
 
 `backend.adapters.qa.answer(client, query)` 接收配置好服务地址和授权的 httpx.AsyncClient 以及严格的 Question。只向同步 `POST /api/v1/qa/answer` 发送 question、kb、top_k。ANSWER / INSUFFICIENT 分别映射为 answered / refused。仅使用 retrieved_chunk_ids 作排名，引用独立保留。latency_ms 是总耗时。非 200 抛出独立错误码。未返回的版本、阶段与上下文不猜测，pending_context 表示忠实度暂不可评。真实适配器已接入执行器，当前用模拟传输验证。真实联调条件见[三组确认记录](../docs/collaboration/README.md)。
 
+### R2 问答业务指标（US26）
+
+在仓库根目录运行 `& $py -m scripts.check_us26`。脚本在临时 SQLite 库中导入并发布合成题，通过本地 API 运行、登记核验结果并校对汇总、重算和看板。输出含有效数、未采集数、分子和分母。脚本退出即清理临时库，无需配置密钥或启动服务。
+
+已有批次可用 `GET /runs/{run_id}` 查 `business_metrics`，按单题明细中的 `attempt_id` 和 `business.revision` 向 `POST /runs/{run_id}/business-reviews` 提交脱敏核验记录，刷新看板查看结果。适配器只向 T7-2 发送原三个字段。同步总耗时与首字分别统计。参见[接口与核验示例](../docs/development/contract.md#us26-问答业务指标)和[补验记录](../docs/development/us26-acceptance.md)。
+
 ## R2 操作说明（#25）
 
 ### 启用裁判和复算
@@ -148,7 +154,17 @@ Invoke-RestMethod "$($calUrl)?recompute=true" | Select-Object metrics,radar,raga
 
 ## R3 实验、复测与报告
 
-按上文安装锁定依赖并运行迁移。004_experiment_report.sql 新建实验快照表，已有 003 的库也需要升级。导出使用 python-docx 1.2.0，服务端无需安装 Word。
+按上文安装锁定依赖，在仓库根目录运行 `python -m backend.storage.migrate`。SQLite 和 MySQL 均先执行 `004_us26_reviews.sql`（业务判定），再执行 `005_experiment_report.sql`（实验快照）。已有 R2 库会自动跳过已执行的脚本。导出使用 python-docx 1.2.0，服务端无需安装 Word。
+
+若开发库曾以 004 编号创建实验快照表，直接执行同一迁移命令即可。005 沿用原建表语句及 `IF NOT EXISTS`，保留已有快照和旧迁移记录，补记新文件名。再次执行时会跳过 005，无需删表或手改 `guardian_migrations`。
+
+模拟排名先按回执声明的候选上限截断，缺省时采用请求的 `top_k`，再按 `k` 计分。做单因素实验时也要固定问答超时、并发、重试和幂等设置。对比报告会列出这些设置的变化。按题复测遇到 409 `ambiguous_case_id` 时，请核对原始题号与报告题号，改用能唯一指定目标题的编号。
+
+在实验报告里，Recall 和 Precision 的逐题归因与分数共用较小的计分 k。单轮明细和报告 trace 保留原始 k。复测时，系统按题核对实验和复测回执，保留有效实测分。即使分数回升，候选上限冲突也会得到 `verdict=incomparable`、`reason=configuration_conflict` 和 `conflicts=["top_k"]`。真实回执未确认上限时，原因是 `unconfirmed_top_k`。可执行以下命令复现 [Q1 两个边界案例](../docs/delivery/r3-experiments-api.md)。
+
+```powershell
+& $py -m pytest backend/tests/integration/test_r3_api.py -q -k "retest_cap_conflict or retrieval_attribution_follows"
+```
 
 按上文跑完 Q1 后，可在同一 PowerShell 窗口执行以下示例。两轮均使用本地回放，基线命中 A 和 B，实验命中 B。预期共同题数为 1，Recall@3 从 1 降到 0.5，生成项无分。复测默认回放实验响应，结果仍退步。
 

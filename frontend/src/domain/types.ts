@@ -62,9 +62,26 @@ export interface CaseFlags {
   scoringFailed: boolean
 }
 
+export interface BusinessObservation {
+  adapter: 'qa' | 'mock'
+  revision: number
+  first_ms: number | null
+  latency_ms: number | null
+  correct: boolean | null
+  citation_status: 'mapped' | 'unmapped' | 'missing_record' | 'empty'
+  pairs: number
+  supported: number
+  invalid: number
+}
+
 export interface EvaluationCase {
+  attemptId?: string
+  attribution?: import('./experiments').Cause
+  anchor?: string
+  historyKey?: string
   judgment?: import('./judgment').Judgment
   finalFailed?: boolean
+  business?: BusinessObservation | null
   caseId: string
   batchId: string
   indexVersion: string
@@ -85,6 +102,7 @@ export interface EvaluationCase {
 }
 
 export interface BatchMeta {
+  settings?: import('./experiments').Settings
   batchId: string
   title: string
   datasetVersion: string

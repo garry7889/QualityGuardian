@@ -104,6 +104,19 @@ class ReceiptResolution(Model):
         table = "receipt_resolution"
 
 
+class BusinessReview(Model):
+    """An independent, append-only US26 assessment of one successful answer."""
+
+    attempt = fields.ForeignKeyField("models.Attempt", related_name="business_reviews")
+    revision = fields.IntField()
+    data = fields.JSONField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "business_review"
+        unique_together = (("attempt", "revision"),)
+
+
 class Score(Model):
     attempt = fields.ForeignKeyField("models.Attempt", related_name="scores")
     metric = fields.CharField(24)

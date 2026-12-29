@@ -11,6 +11,7 @@ from tortoise.transactions import in_transaction
 
 from backend.adapters import mock
 from backend.datasets.service import Input
+from backend.evaluation.business import observation
 from backend.evaluation.judge import pair_scores, replay
 from backend.evaluation.retrieval import evaluate_retrieval
 from backend.storage.models import (
@@ -46,7 +47,7 @@ class StartRun(Input):
     responses: list[mock.Fixture] | None = None
 
 
-async def start(body: StartRun) -> tuple[Run, dict[str, mock.Fixture] | None]:
+async def start(body: StartRun) -> tuple[Run, dict[str, mock.ExampleResponse] | None]:
     dataset = await DatasetVersion.get_or_none(id=body.dataset_version_id)
     if not dataset:
         raise HTTPException(404, "unknown_dataset")
@@ -197,6 +198,7 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
         "case_id": item.case.case_id,
         "scenario": item.case.data["scenario"],
         "status": item.status,
+        "business": None,
         "scores": {},
         "error": None,
     }
@@ -234,6 +236,9 @@ def snapshot(item: RunCase, run: Run, attempt: Attempt | None, recompute: bool =
             answer_status=response["status"] if response and not error else None,
             error=error,
         )
+        if record["status"] == "succeeded" and not error:
+            review = max(attempt.business_reviews, key=lambda r: r.revision, default=None)
+            record["business"] = observation(record["scenario"], response, review, run.config["adapter"])
         for score in sorted(attempt.scores, key=lambda s: s.revision):
             record["score_refs"][score.metric] = {"score_id": score.id, "revision": score.revision}
             missing_value = score.status == "valid" and score.value is None
@@ -264,7 +269,9 @@ def items_for(run: Run):
     return (
         RunCase.filter(run=run)
         .select_related("case")
-        .prefetch_related("attempts__scores", "attempts__judgment", "attempts__resolution")
+        .prefetch_related(
+            "attempts__scores", "attempts__judgment", "attempts__resolution", "attempts__business_reviews"
+        )
         .order_by("case__row_number")
     )
 
@@ -328,6 +335,11 @@ async def detail(run_id: str, case_id: str) -> dict:
         for a in sorted(item.attempts, key=lambda a: (a.group_no, a.sequence))
     ]
     record["reviews"] = await reviews_for([v["score_id"] for v in record["score_refs"].values()])
+    history = attempt.business_reviews if attempt and record["business"] else []
+    record["business_reviews"] = [
+        {"revision": review.revision, "created_at": review.created_at, **review.data}
+        for review in sorted(history, key=lambda r: r.revision)
+    ]
     if item.status == "pending":
         attempt = None
     if attempt:
@@ -351,7 +363,7 @@ async def detail(run_id: str, case_id: str) -> dict:
     ids = set(item.case.data["reference_chunk_ids"])
     if attempt and response and not record["error"]:
         ids.update(response.get("ranked_chunk_ids") or [])
-        ids.update(response["citations"])
+        ids.update(response.get("citations") or [])
         ids.update(e["chunk_id"] for e in response.get("citation_details", []) if "chunk_id" in e)
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id, chunk_id__in=ids) if ids else []
     record["evidence"] = {c.chunk_id: c.location for c in chunks}
