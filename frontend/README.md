@@ -1,8 +1,31 @@
-# 前端 · QualityGuardian R1 看板
+# 前端 · QualityGuardian R2 看板
 
 前端将后端的逐题评分、问答状态和证据整理为**单轮汇总**与**逐题明细**。默认使用本地样例。切换到 HTTP 模式后，前端通过[批次接口](../docs/development/contract.md)读取评测结果。
 
 技术栈：Vue 3 + Vite + TypeScript + ECharts + Vue Router。
+
+## [Issue #34](https://github.com/garry7889/QualityGuardian/issues/34) 演示与验收
+
+在 `frontend/` 安装依赖后执行 `npm.cmd run dev`，打开 [R2 离线演示](http://127.0.0.1:5173/?batch=R2-DEMO)。离线重跑和复核只保留在页面内存中，刷新恢复初始状态。
+
+| 入口 | 可核对的结果 |
+| --- | --- |
+| [汇总页](../docs/product/screenshots/r2-summary.png) | 6 题。Recall@3 为 0.625，Precision@3 为 0.250，忠实度为 0.875，相关性为 0.700。各自有效题数为 4、4、4、5。没有基线时不绘制基线。 |
+| [场景筛选](../docs/product/screenshots/r2-filtered.png) | 点击多跳推理组，列表只保留 D01、D06，Recall@3 变为 0.250。再次点击取消。低分暂按任一有效指标小于 0.5 筛选，缺值与失败不补零。明细返回保留查询条件。 |
+| [裁判明细](../docs/product/screenshots/r2-detail.png) | D01 中两条事实仅一条有依据，点击引文定位入模片段。本组分 0.500、RAGAS 1.000，差值为工具减本组。选择指标后追加复核，原模型分保留。 |
+| [重跑记录](../docs/product/screenshots/r2-retry.png) | 点“仅重跑最终失败题”作用于整批。D05 在三次超时后增加第 2 组成功记录，题数仍为 6。 |
+
+图表与列表使用同一筛选结果。`direct`、`single_hop` 和旧样例 `positive` 归为正向问答。指标没有有效题时雷达图仅画其他有效点，分组图只保留对应的浅灰刻度槽。多轮单列题不参与单轮均值。
+
+### 本机 HTTP 复验
+
+按下文配置 HTTP 模式并使用[后端说明](../backend/README.md)中的专用测试库。批次接口提供 `judge`、`ragas` 与 `score_refs`。尝试记录取自 `GET /runs/{run_id}/cases/{case_id}`。按评分 ID 回查复核记录，提交结论和备注时附当前修订号，遇到旧版本提示刷新。重跑只提交操作编号，后端选择最终失败题，前端轮询运行进度。打开待核验批次的直链时，前端根据运行状态列出待核验题号。
+
+2026-12-29 在 `develop@2bacb8a` 基础上复测。使用 Node 26.13.0、Python 3.12.16 和独立 SQLite。执行 `npm.cmd run typecheck`、`npm.cmd run test`、`npm.cmd run build` 均通过，默认 50 项通过，另行启用 H01–H10 后 10 项通过。Chrome 在 1024 和 1280 像素宽度下检查了列表，无横向裁切。
+
+本机 FastAPI 使用后端 R2 测试中的合成回包，运行 RAGAS 0.4.3。浏览器验证了裁判理由、0.500 对 1.000、复核提交 201 和刷新回查 200。故意保留索引版本冲突的批次重跑返回 202，新增一组失败记录，错误仍为 `index_version_mismatch`。待核验和旧修订的 409 提示由前端模拟响应测试覆盖。未接入真实 DeepSeek 或 T7-2 服务。
+
+Codex 辅助完成界面、接口适配、自动化测试和截图。低分阈值和演示效果待 PO 核验，截图中的复核为合成演示记录。
 
 ## 环境与安装
 
@@ -45,13 +68,14 @@ npm run test:watch
 
 | 路由 | 内容 |
 | --- | --- |
-| `/` | R1 单轮汇总 |
-| `/batches/:batchId/cases/:caseId` | R1 逐题明细 |
+| `/` | 单轮汇总、雷达图与场景分组 |
+| `/batches/:batchId/cases/:caseId` | 逐题明细、执行记录与人工复核 |
 
-默认批次是 `R1-Q1-001`（Q1 离线验收样例）。切换批次下拉可见四个补充样例：
+默认批次为 `R2-DEMO`。原有 R1 验收样例保留在批次下拉框中。
 
 | 批次号 | 用途 |
 | --- | --- |
+| `R2-DEMO` | 六题合成样例，覆盖四类场景、裁判证据、RAGAS、人工复核与重跑 |
 | `R1-Q1-001` | Q1 验收：Recall@3=0.5、Precision@3=1/3、命中 B、遗漏 A、生成未评分 |
 | `R1-STATES-001` | 五态、过渡态与执行失败：有效零分、不适用、数据缺失、评分失败、未评分、待补充上下文、不支持多轮、执行失败 |
 | `R1-REFUSAL-001` | 预期/实际拒答对照：应拒题被回答、可答题被误拒、两种拒答口径计数与筛选 |
@@ -70,7 +94,7 @@ $env:VITE_DATA_SOURCE = 'sample'
 npm run dev
 ```
 
-接 R1 后端时，使用 HTTP 数据源（按 `docs/development/contract.md` 的已确认接口）：
+接本机 R2 后端时，使用 HTTP 数据源（按 `docs/development/contract.md` 的已确认接口）：
 
 ```powershell
 $env:VITE_DATA_SOURCE = 'http'
@@ -146,7 +170,7 @@ src/
 | `response.status = "refused"` | 实际拒答 | 独立于上下文是否缺失 |
 | 上下文缺失标志 | 待补充上下文（忠实度暂不可评） | 不是 `pending_context` 问答状态；不影响实际拒答与相关性 |
 
-## Issue #22 验收与复测
+## R1 历史记录 · Issue #22 验收与复测
 
 [Issue #22](https://github.com/garry7889/QualityGuardian/issues/22) 在 PR #17 的基础上修正了拒答判断、排名截断、异常文案、忠实度汇总、场景名称及数据源提示。具体输入、预期结果和人工核验步骤见[看板验收表](../docs/product/dashboard.md#issue-22-验收表)。
 

@@ -19,6 +19,8 @@ import {
 import type { EvaluationBatch, EvaluationCase, MetricValue } from '@/domain/types'
 import { buildListBackLocation } from '@/composables/listContext'
 import StatusBadge from '@/components/StatusBadge.vue'
+import JudgePanel from '@/components/JudgePanel.vue'
+import AttemptHistory from '@/components/AttemptHistory.vue'
 import OriginalTextView from './OriginalTextView.vue'
 
 const route = useRoute()
@@ -249,11 +251,20 @@ function initialChunk(item: EvaluationCase): string | null {
   return item.referenceChunkIds[0] ?? item.response.rankedChunkIds?.[0] ?? null
 }
 
+const focusedContext = ref<number | null>(null)
+function locateContext(index: number) {
+  focusedContext.value = index
+  document.getElementById('context-' + index)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+let request = 0
 async function load(): Promise<void> {
+  const current = ++request
+  focusedContext.value = null
   loading.value = true
   error.value = ''
   try {
     const next = await qualityApi.getBatch(batchId.value)
+    if (current !== request) return
     batch.value = next
     const found = next.cases.find((item) => item.caseId === caseId.value)
     if (!found) {
@@ -262,10 +273,11 @@ async function load(): Promise<void> {
     }
     selectedChunkId.value = initialChunk(found)
   } catch (caught) {
+    if (current !== request) return
     batch.value = null
     error.value = caught instanceof Error ? caught.message : '读取逐题明细失败'
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 
@@ -347,6 +359,7 @@ watch(
     <div v-else-if="error" class="card error-card" role="alert">
       <strong>无法读取逐题明细</strong>
       <p>{{ error }}</p>
+      <button type="button" class="btn btn-quiet" @click="load">刷新明细</button>
       <RouterLink :to="backLocation" class="btn btn-quiet">返回汇总</RouterLink>
     </div>
 
@@ -462,6 +475,7 @@ watch(
               </span>
             </div>
           </div>
+          <AttemptHistory :key="caseItem.caseId" :batch-id="batchId" :case-id="caseId" />
         </article>
 
         <aside class="card verdict-card">
@@ -573,6 +587,8 @@ watch(
                 </p>
               </article>
             </div>
+            <JudgePanel v-if="caseItem.judgment" :key="caseItem.caseId" :data="caseItem.judgment"
+              :contexts="caseItem.response.generationContext" @locate="locateContext" @reload="load" />
           </div>
         </aside>
       </section>
@@ -678,6 +694,8 @@ watch(
               <blockquote
                 v-for="(line, index) in caseItem.response.generationContext"
                 :key="index"
+                :id="'context-' + index"
+                :class="{ located: focusedContext === index }"
                 class="context-line"
               >
                 <span class="context-index">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -978,7 +996,7 @@ watch(
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 .qa-card,
 .verdict-card {
@@ -1375,6 +1393,7 @@ watch(
   display: flex;
   flex-direction: column;
 }
+.context-line.located { background: #fff4cd; outline: 4px solid #fff4cd; }
 .context-line {
   margin: 0;
   display: flex;
@@ -1443,7 +1462,7 @@ watch(
 @media (max-width: 1120px) {
   .diagnosis-zone,
   .evidence-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .original-sticky-pane {
     position: static;
