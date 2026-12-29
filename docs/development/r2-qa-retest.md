@@ -59,7 +59,7 @@ npm run test -- qa/r1-http.spec.js --reporter=verbose
 | 原始样例校验 | `PASS Q1 Recall@3=0.5 Precision@3=0.333333333333333` |
 | R1 前端常规回归 | **44 passed，10 项 QA 默认跳过**；`typecheck`、`build` 通过 |
 | R1 HTTP H01–H10 | **10/10 通过**（R2 后端兼容） |
-| R2 前端看板自动化 | **未验收**：PR #36 未合入；4b92344 已修复待复审，本分支无 R2 组件 |
+| R2 前端看板自动化 | **未验收**：PR #36 未合入且二次评审仍 `CHANGES_REQUESTED`，本分支无 R2 组件 |
 | Q5 真实端到端 | 未执行：无 `qa_q5.json`、关联检索记录与 SSH 凭据 |
 
 ### R2 前端候选分支独立复验（未合入）
@@ -68,7 +68,7 @@ npm run test -- qa/r1-http.spec.js --reporter=verbose
 
 - 前端 `npm run typecheck`、`npm run build` 通过；`npm run test` **55 passed，10 项 R1 QA 默认跳过**；含 R2 离线样例 6 项与新增恢复/刷新回归。
 - R1 HTTP H01–H10 在该前端候选 + R2 后端上 **10/10 通过**。
-- PR #36 原评审为 `CHANGES_REQUESTED`（P1 重跑受理后进度查询失败可能重复提交，P2 首次无可用批次时刷新批次无法重新获取列表）；作者已在 `4b92344` 修复并申请复审。候选测试通过不等于验收通过。
+- PR #36 第一轮 `CHANGES_REQUESTED` 的 P1/P2 已在 `4b92344` 修复并通过复测；随后 `8585e42` 的第二次评审仍为 `CHANGES_REQUESTED`：重跑 POST 已被后端受理但浏览器未收到回执时，再次提交会生成新的 `operation_id`，需要保存并复用原操作号。候选测试通过不等于验收通过。
 - R2 看板的 HTTP 自动化、裁判/RAGAS 明细的 HTTP 复验、雷达图/场景筛选与重跑/复核交互的 R2-F01–R2-F08 仍待 PR #36 合入后执行；本分支不写入 R2 前端代码，也不对其代签。
 
 ## 验收矩阵
