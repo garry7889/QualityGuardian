@@ -68,6 +68,7 @@ describe('R1 summary semantics', () => {
     expect(summary.excludedCases).toBe(1)
     expect(summary.expectedRefusalCases).toBe(1)
     expect(summary.actualRefusalCases).toBe(1)
+    expect(summary.refusedCases).toBe(1)
     expect(summary.refusalMismatchCases).toBe(0)
     expect(summary.pendingContextCases).toBe(2)
     expect(summary.dataAnomalyCases).toBe(0)
@@ -91,6 +92,7 @@ describe('R1 summary semantics', () => {
     expect(summary.includedCases).toBe(4)
     expect(summary.expectedRefusalCases).toBe(2)
     expect(summary.actualRefusalCases).toBe(2)
+    expect(summary.refusedCases).toBe(2)
     expect(summary.refusalMismatchCases).toBe(2)
     expect(summary.pendingContextCases).toBe(2)
 

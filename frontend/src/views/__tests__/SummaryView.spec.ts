@@ -41,6 +41,9 @@ describe('R1 summary view', () => {
     expect(wrapper.text()).toContain('Precision@3')
     expect(wrapper.text()).toContain('Q1')
     expect(wrapper.text()).toContain('未评分')
+    const scope = wrapper.find('.scope-banner')
+    expect(scope.text()).toContain('整批汇总')
+    expect(scope.text()).not.toContain('当前筛选子集')
   })
 
   it('renders no data, not zero, when no retrieval question is valid', async () => {
@@ -63,6 +66,15 @@ describe('R1 summary view', () => {
     expect(cards[2].text()).toContain('0.000')
     expect(cards[1].text()).not.toContain('无数据')
     expect(cards[2].text()).not.toContain('无数据')
+  })
+
+  it('labels filtered KPI as a subset instead of the whole batch', async () => {
+    const { wrapper } = await mountSummary('/?batch=R1-STATES-001&scenario=coreference')
+    const scope = wrapper.find('.scope-banner')
+
+    expect(scope.text()).toContain('当前筛选子集')
+    expect(scope.text()).toContain('不代表整批总分')
+    expect(scope.classes()).toContain('is-filtered')
   })
 
   it('counts and filters expected and actual refusal separately', async () => {

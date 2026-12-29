@@ -138,6 +138,8 @@ export interface BatchSummary {
   excludedCases: number
   expectedRefusalCases: number
   actualRefusalCases: number
+  /** Compatibility alias for R1 QA H03/H08; equals actualRefusalCases. */
+  refusedCases: number
   refusalMismatchCases: number
   pendingContextCases: number
   dataAnomalyCases: number

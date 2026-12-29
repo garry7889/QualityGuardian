@@ -1,6 +1,6 @@
 # 前端 · QualityGuardian R1 看板
 
-本目录负责把后端评估结果展示成两个可复核的视图：**单轮汇总**和**逐题明细**。R1 先用 `examples/` 的固定 Q1 离线样例验证状态与交互，同时按最新[接口约定](../docs/development/contract.md)对齐真实 HTTP 数据源；PR #17 评审清单 01–05 已整改并补充自动化回归，06 的接口与 `scores` 映射已对齐，真实后端运行号联调待环境验证。
+本目录负责把后端评估结果展示成两个可复核的视图：**单轮汇总**和**逐题明细**。R1 先用 `examples/` 的固定 Q1 离线样例验证状态与交互，同时按最新[接口约定](../docs/development/contract.md)对齐真实 HTTP 数据源；PR #17 评审清单 01–06 与 PO 复审条件均已完成，已同步最新 develop 并用本机后端跑通 HTTP QA H01–H10。
 
 技术栈：Vue 3 + Vite + TypeScript + ECharts + Vue Router。
 
@@ -86,6 +86,19 @@ npm run dev
 - 前端代码不写入后端或上游 API Key、SSH 密码或真实用户资料；联调鉴权应由后端代理 / 同源部署处理。
 - 若后端未就绪，`VITE_DATA_SOURCE=http` 会直接报 HTTP 错误；不要用它替代离线验收。
 
+## 真实 HTTP 验收（H01–H10）
+
+先按 [docs/development/r1-qa-retest.md](../docs/development/r1-qa-retest.md) 启动本机后端（默认 `127.0.0.1:18011`），再执行：
+
+```powershell
+$env:VITE_DATA_SOURCE = 'http'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18011'
+$env:QA_R1_HTTP = '1'
+npm run test -- qa/r1-http.spec.js --reporter=verbose
+```
+
+QA 用例会向专用 SQLite 后端导入 Q1、Q2、Q3 合成题、发布并启动评测，再通过前端 `qualityApi` 与汇总函数复核 H01–H10。不要指向共享业务库。
+
 ## 目录
 
 ```text
@@ -135,18 +148,19 @@ src/
 
 ## 验收与已知限制
 
-当前自动化测试覆盖 **8 个测试文件、33 个用例**：Q1 汇总/明细、无有效题、有效零分、五态计数、命中遗漏分数、待补充上下文、多轮/执行失败、预期与实际拒答、上下文独立性、数据异常、批次与筛选返回保持、上游字段隔离，以及 HTTP 路径与后端 `scores` 映射。
+当前自动化测试覆盖 **8 个测试文件、34 个用例**：Q1 汇总/明细、无有效题、有效零分、五态计数、命中遗漏分数、待补充上下文、多轮/执行失败、预期与实际拒答、上下文独立性、数据异常、批次与筛选返回保持、上游字段隔离，以及 HTTP 路径与后端 `scores` 映射；`frontend/qa/r1-http.spec.js` 的 10 项真实 HTTP 验收默认跳过，设置 `QA_R1_HTTP=1` 后单独运行。
 
 已验证：
 
 - `npm run typecheck`
-- `npm run test`（33 passed）
+- `npm run test`（34 passed，10 skipped）
 - `npm run build`
+- 真实 HTTP：`QA_R1_HTTP=1` 后 H01–H10 **10/10 通过**（本机后端、专用 SQLite、Q1 运行号）
 - Q1 明细页面在浏览器中可查看 A/B 原文、命中 B / 遗漏 A、Recall 1/2、Precision 1/3 与生成“未评分”。
 - `S-NA` 不显示 `0/3` 或有效零分说明；`S-ZERO` 仍显示有效零分；`S-PEND` 仅忠实度待补充上下文。
+- 未筛选时 KPI 显示“整批汇总”；应用筛选后显示“当前筛选子集”，避免与整批总分混淆。
 
-尚未验证 / 待后端确认：
+尚未验证 / 待外部确认：
 
-- 真实后端运行号的 HTTP 汇总、明细与原文回查联调；HTTP 路径、响应字段与 `scores` 映射已按最新 `contract.md` 实现并用模拟响应验证。
-- 真实上游是否把多轮题标记为 `unsupported_multi_turn`；样例中按该状态与 `R1-STATES-001` 批次演示。
+- 真实上游模型与上游检索服务（R1 当前使用模拟适配器）；真实 Q5 联调不在本轮 R1 看板范围内。
 - 仍不包含 P1 的雷达图、趋势图、分组对比、真实裁判触发与多轮历史回放。

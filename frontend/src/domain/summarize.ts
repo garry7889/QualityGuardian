@@ -117,6 +117,7 @@ export function summarizeCases(cases: EvaluationCase[], k = 3): BatchSummary {
     excludedCases: excluded,
     expectedRefusalCases: expectedRefusal,
     actualRefusalCases: actualRefusal,
+    refusedCases: actualRefusal,
     refusalMismatchCases: refusalMismatch,
     pendingContextCases: pendingContext,
     dataAnomalyCases: dataAnomalies,

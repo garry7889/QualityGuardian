@@ -245,6 +245,18 @@ watch(
         </div>
       </section>
 
+      <div
+        class="scope-banner"
+        :class="{ 'is-filtered': hasActiveFilters }"
+        role="status"
+      >
+        <strong>{{ hasActiveFilters ? '当前筛选子集' : '整批汇总' }}</strong>
+        <span v-if="hasActiveFilters">
+          以下 KPI 只统计当前筛选出的题目，不代表整批总分。
+        </span>
+        <span v-else>未筛选，KPI 与后端批次 metrics 口径对齐。</span>
+      </div>
+
       <section class="kpi-grid" aria-label="当前筛选的指标概览">
         <article class="kpi-card">
           <span class="kpi-label">单轮有效题</span>
@@ -527,6 +539,38 @@ watch(
 .batch-footnote span:first-child::before {
   content: '';
   margin: 0;
+}
+.scope-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border: 1px solid #bfd4ee;
+  border-left: 4px solid #2457d6;
+  border-radius: 10px;
+  background: #f4f8ff;
+  color: #175cd3;
+  font-size: 12px;
+}
+.scope-banner strong {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.scope-banner span {
+  color: #53657d;
+  font-weight: 500;
+}
+.scope-banner.is-filtered {
+  border-color: #f0c9a8;
+  border-left-color: #c2410c;
+  background: #fff7ed;
+  color: #9a3412;
+}
+.scope-banner.is-filtered span {
+  color: #8a5a3b;
 }
 .kpi-grid {
   display: grid;
