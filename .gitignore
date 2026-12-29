@@ -1,0 +1,14 @@
+# Office owner files
+~$*
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# OS, editors and logs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

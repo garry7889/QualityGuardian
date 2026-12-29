@@ -1,0 +1,11 @@
+{
+  "case_id": "Q1",
+  "request_id": "mock-001",
+  "index_version": "mock-v1",
+  "ranking_stage": "post_rerank",
+  "ranked_chunk_ids": ["B", "C", "B"],
+  "generation_context": ["甲类设备每 90 天维护一次。", "乙类设备每 30 天维护一次。"],
+  "answer": "甲类设备每 90 天维护一次，但无法确认 QG-1 的类别。",
+  "status": "answered",
+  "citations": ["B"]
+}
