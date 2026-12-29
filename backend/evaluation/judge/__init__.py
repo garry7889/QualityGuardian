@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 from importlib.metadata import version
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -51,6 +52,10 @@ class Faithfulness(Result):
     facts: list[Fact]
 
 
+def _normalize_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def faithfulness(raw: dict, contexts: list[str]) -> dict:
     result = Faithfulness.model_validate(raw)
     facts = result.facts
@@ -59,12 +64,12 @@ def faithfulness(raw: dict, contexts: list[str]) -> dict:
     for fact in facts:
         index, quote = fact.context_index, fact.quote
         if fact.supported:
+            normalized_quote = _normalize_whitespace(quote or "")
             if (
                 index is None
                 or not 0 <= index < len(contexts)
-                or not quote
-                or not quote.strip()
-                or quote not in contexts[index]
+                or not normalized_quote
+                or normalized_quote not in _normalize_whitespace(contexts[index])
             ):
                 raise ValueError("unlocated_evidence")
         elif index is not None or quote is not None:
