@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isRefusalMismatch } from '@/domain/summarize'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { qualityApi } from '@/api'
 import { buildRetrievalEvidence } from '@/domain/evidence'
 import type { RetrievalEvidence } from '@/domain/evidence'
@@ -18,15 +18,16 @@ import {
 } from '@/domain/metrics'
 import type { EvaluationBatch, EvaluationCase, MetricValue } from '@/domain/types'
 import { buildListBackLocation } from '@/composables/listContext'
-import EmptyState from '@/components/EmptyState.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import OriginalTextView from './OriginalTextView.vue'
 
 const route = useRoute()
+const router = useRouter()
 const batch = ref<EvaluationBatch | null>(null)
 const loading = ref(true)
 const error = ref('')
 const selectedChunkId = ref<string | null>(null)
+const originalTextRef = ref<InstanceType<typeof OriginalTextView> | null>(null)
 
 function routeParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? ''
@@ -35,9 +36,22 @@ function routeParam(value: string | string[] | undefined): string {
 
 const batchId = computed(() => routeParam(route.params.batchId))
 const caseId = computed(() => routeParam(route.params.caseId))
-const caseItem = computed<EvaluationCase | null>(
-  () => batch.value?.cases.find((item) => item.caseId === caseId.value) ?? null,
+const caseIndex = computed(() =>
+  (batch.value?.cases ?? []).findIndex((item) => item.caseId === caseId.value),
 )
+const caseItem = computed<EvaluationCase | null>(() =>
+  caseIndex.value >= 0 ? batch.value?.cases[caseIndex.value] ?? null : null,
+)
+const prevCaseId = computed(() =>
+  caseIndex.value > 0 ? batch.value?.cases[caseIndex.value - 1]?.caseId ?? null : null,
+)
+const nextCaseId = computed(() => {
+  const total = batch.value?.cases.length ?? 0
+  return caseIndex.value >= 0 && caseIndex.value < total - 1
+    ? batch.value?.cases[caseIndex.value + 1]?.caseId ?? null
+    : null
+})
+
 const evidence = computed<RetrievalEvidence | null>(() =>
   caseItem.value ? buildRetrievalEvidence(caseItem.value, batch.value?.k ?? 3) : null,
 )
@@ -53,18 +67,19 @@ const generationItems = computed(() => {
     { label: 'Relevancy', metric: caseItem.value.generation.relevancy },
   ]
 })
+
 function retrievalNote(
   kind: 'recall' | 'precision',
   item: EvaluationCase,
   ev: RetrievalEvidence | null,
 ): string {
-  if (item.state === 'unsupported_multi_turn') return '多轮单列，不参与单轮'
+  if (item.state === 'unsupported_multi_turn') return '多轮单列，不参与单轮汇总'
   const metric = kind === 'recall' ? item.retrieval.recallAtK : item.retrieval.precisionAtK
-  if (metric.status === 'not_applicable') return '不适用'
-  if (metric.status === 'missing') return '排名数据缺失'
-  if (metric.status === 'scoring_failed') return '评分失败'
+  if (metric.status === 'not_applicable') return '不计入检索有效题分母'
+  if (metric.status === 'missing') return '上游未提供有序排名'
+  if (metric.status === 'scoring_failed') return '未生成有效得分，不计为 0'
   if (metric.status === 'not_run') return '缺少检索评分'
-  if (!ev?.available) return '排名数据缺失'
+  if (!ev?.available) return '上游未提供有序排名'
   if (kind === 'recall') {
     return ev.referenceIds.length
       ? `命中 ${ev.hits} / 参考 ${ev.referenceIds.length}`
@@ -107,7 +122,7 @@ const rankingNote = computed(() => {
   if (caseItem.value.expectedRefusal === true) return '不适用'
   if (caseItem.value.expectedRefusal === null) return '意图未知'
   if (caseItem.value.flags.missingRanking) return '缺失'
-  return `k = ${batch.value?.k ?? 3}`
+  return `前 k = ${batch.value?.k ?? 3} 位计分`
 })
 
 const rankingEmptyText = computed(() => {
@@ -254,32 +269,74 @@ async function load(): Promise<void> {
   }
 }
 
-function selectChunk(chunkId: string): void {
-  selectedChunkId.value = chunkId
+function answerBlockTone(item: EvaluationCase): string {
+  if (item.state === 'error') return 'tone-error'
+  if (isRefusalMismatch(item)) return 'tone-mismatch'
+  if (item.state === 'refused') return 'tone-refused'
+  return 'tone-answered'
 }
 
-watch([batchId, caseId], () => {
-  void load()
-}, { immediate: true })
+function selectChunk(chunkId: string): void {
+  selectedChunkId.value = chunkId
+  void originalTextRef.value?.scrollToHighlight()
+}
+
+function goToCase(targetCaseId: string | null): void {
+  if (!targetCaseId || !batch.value) return
+  router.push({
+    name: 'case-detail',
+    params: { batchId: batch.value.batchId, caseId: targetCaseId },
+  })
+}
+
+watch(
+  [batchId, caseId],
+  () => {
+    void load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <div class="detail-view">
     <div class="detail-top">
-      <RouterLink :to="backLocation" class="back-link">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M10 3.5 5.5 8l4.5 4.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.6"
-          />
-        </svg>
-        返回单轮汇总
-      </RouterLink>
-      <span class="back-note">保留批次、场景、状态与搜索词</span>
+      <div class="detail-top-left">
+        <RouterLink :to="backLocation" class="back-link">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M10 3.5 5.5 8l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.6"
+            />
+          </svg>
+          返回单轮汇总
+        </RouterLink>
+        <span class="back-note">保留原批次与筛选条件</span>
+      </div>
+
+      <div v-if="batch && batch.cases.length > 1 && caseIndex >= 0" class="case-stepper">
+        <button
+          type="button"
+          class="step-btn"
+          :disabled="!prevCaseId"
+          @click="goToCase(prevCaseId)"
+        >
+          上一题
+        </button>
+        <span class="step-counter">{{ caseIndex + 1 }} / {{ batch.cases.length }}</span>
+        <button
+          type="button"
+          class="step-btn"
+          :disabled="!nextCaseId"
+          @click="goToCase(nextCaseId)"
+        >
+          下一题
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="card loading-card" aria-live="polite">
@@ -294,30 +351,38 @@ watch([batchId, caseId], () => {
     </div>
 
     <template v-else-if="caseItem && batch && evidence">
-      <section class="page-head detail-head">
-        <div>
-          <p class="eyebrow">R1 · 逐题明细</p>
-          <h1>逐题明细</h1>
-          <p class="lede">
-            {{ caseItem.caseId }} · {{ scenarioLabel(caseItem.scenario) }} · 批次 {{ batch.batchId }}
-          </p>
+      <section class="detail-header-block">
+        <div class="page-head">
+          <div class="detail-title-row">
+            <h1>{{ caseItem.caseId }}</h1>
+            <span class="scenario-pill">{{ scenarioLabel(caseItem.scenario) }}</span>
+            <span v-if="!caseItem.includeInSingleTurnSummary" class="excluded-chip">多轮单列</span>
+          </div>
+          <div class="head-badges">
+            <StatusBadge
+              :label="CASE_STATE_LABELS[caseItem.state]"
+              :tone="caseStateTone(caseItem.state)"
+              dot
+            />
+            <StatusBadge
+              v-if="caseItem.expectedRefusal === true"
+              label="预期拒答"
+              tone="status-not-run"
+            />
+          </div>
         </div>
-        <div class="head-badges">
-          <StatusBadge
-            :label="CASE_STATE_LABELS[caseItem.state]"
-            :tone="caseStateTone(caseItem.state)"
-            dot
-          />
-          <StatusBadge
-            v-if="caseItem.expectedRefusal === true"
-            label="预期拒答"
-            tone="status-not-run"
-          />
-          <span v-if="!caseItem.includeInSingleTurnSummary" class="excluded-chip">多轮单列</span>
+
+        <div class="case-meta" aria-label="单题运行元数据">
+          <span><em>批次</em><strong>{{ batch.batchId }}</strong></span>
+          <span><em>数据集</em><strong>{{ batch.datasetVersion }}</strong></span>
+          <span><em>索引</em><strong>{{ caseItem.indexVersion }}</strong></span>
+          <span><em>k</em><strong>{{ batch.k }}</strong></span>
+          <span><em>请求</em><strong>{{ caseItem.response.requestId }}</strong></span>
+          <span><em>阶段</em><strong>{{ caseItem.response.rankingStage }}</strong></span>
         </div>
       </section>
 
-      <div class="alerts" aria-live="polite">
+      <div v-if="alerts.length" class="alerts" aria-live="polite">
         <div v-for="alert in alerts" :key="alert.title" class="alert" :class="alert.tone">
           <span class="alert-icon" aria-hidden="true">!</span>
           <div>
@@ -327,97 +392,83 @@ watch([batchId, caseId], () => {
         </div>
       </div>
 
-      <section class="card case-meta">
-        <div>
-          <span>批次号</span>
-          <strong>{{ batch.batchId }}</strong>
-        </div>
-        <div>
-          <span>数据集版本</span>
-          <strong>{{ batch.datasetVersion }}</strong>
-        </div>
-        <div>
-          <span>索引版本</span>
-          <strong>{{ caseItem.indexVersion }}</strong>
-        </div>
-        <div>
-          <span>k 值</span>
-          <strong>{{ batch.k }}</strong>
-        </div>
-        <div>
-          <span>请求编号</span>
-          <strong>{{ caseItem.response.requestId }}</strong>
-        </div>
-        <div>
-          <span>排名阶段</span>
-          <strong>{{ caseItem.response.rankingStage }}</strong>
-        </div>
-      </section>
+      <!-- Zone 1: Core diagnosis (Left: Q&A comparison | Right: Retrieval & Generation verdicts) -->
+      <section class="diagnosis-zone" aria-label="核心诊断区">
+        <article class="card qa-card">
+          <div class="section-head">
+            <h2>题目对照</h2>
+            <StatusBadge
+              :label="CASE_STATE_LABELS[caseItem.state]"
+              :tone="caseStateTone(caseItem.state)"
+            />
+          </div>
 
-      <div class="detail-columns">
-        <div class="detail-column">
-          <section class="card qa-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">问题与回答</span>
-                <h2>题目对照</h2>
-              </div>
-              <StatusBadge
-                :label="CASE_STATE_LABELS[caseItem.state]"
-                :tone="caseStateTone(caseItem.state)"
-              />
-            </div>
-            <div class="qa-block">
-              <span class="field-label">问题</span>
-              <p class="question-text">{{ caseItem.question }}</p>
-            </div>
-            <div class="qa-block">
-              <span class="field-label">标准答案</span>
-              <p>{{ caseItem.groundTruth }}</p>
-            </div>
-            <div class="qa-block answer-block">
-              <span class="field-label">实际回答</span>
-              <p>{{ caseItem.response.answer }}</p>
-              <div v-if="caseItem.response.citations.length" class="citation-row">
-                <span class="citation-label">引用</span>
-                <span v-for="citation in caseItem.response.citations" :key="citation" class="citation-chip">
+          <div class="qa-section qa-question-section">
+            <span class="meta-label">问题</span>
+            <p class="question-text">{{ caseItem.question }}</p>
+          </div>
+
+          <div class="qa-section qa-compare-block qa-ground-truth">
+            <span class="compare-label label-gt">标准答案</span>
+            <p class="compare-text">{{ caseItem.groundTruth }}</p>
+          </div>
+
+          <div
+            class="qa-section qa-compare-block qa-actual-answer"
+            :class="answerBlockTone(caseItem)"
+          >
+            <span class="compare-label label-answer">实际回答</span>
+            <p
+              v-if="caseItem.response.answer && caseItem.response.answer.trim()"
+              class="compare-text"
+            >
+              {{ caseItem.response.answer }}
+            </p>
+            <p v-else class="compare-text empty-answer">本次未返回回答文本</p>
+
+            <div class="qa-facts">
+              <div v-if="caseItem.response.citations.length" class="citation-group">
+                <span class="meta-label inline">引用</span>
+                <button
+                  v-for="citation in caseItem.response.citations"
+                  :key="citation"
+                  type="button"
+                  class="citation-chip"
+                  title="点击在原文中定位该引用块"
+                  @click="selectChunk(citation)"
+                >
                   {{ citation }}
-                </span>
+                </button>
               </div>
-              <div class="refusal-fact-row">
-                <span>
-                  预期意图：
-                  {{
-                    caseItem.expectedRefusal === null
-                      ? '未知'
-                      : caseItem.expectedRefusal
-                        ? '拒答'
-                        : '可答'
-                  }}
-                </span>
-                <span>
-                  实际结果：
-                  {{
-                    caseItem.actualRefusal
+              <span class="fact-item">
+                预期意图：{{
+                  caseItem.expectedRefusal === null
+                    ? '未知'
+                    : caseItem.expectedRefusal
                       ? '拒答'
-                      : caseItem.state === 'error'
-                        ? '执行失败'
-                        : caseItem.state === 'unsupported_multi_turn'
-                          ? '未执行'
-                          : '未拒答'
-                  }}
-                </span>
-              </div>
+                      : '可答'
+                }}
+              </span>
+              <span class="fact-item">
+                实际结果：{{
+                  caseItem.actualRefusal
+                    ? '拒答'
+                    : caseItem.state === 'error'
+                      ? '执行失败'
+                      : caseItem.state === 'unsupported_multi_turn'
+                        ? '未执行'
+                        : '未拒答'
+                }}
+              </span>
             </div>
-          </section>
+          </div>
+        </article>
 
-          <section class="card score-card-section">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">检索得分</span>
-                <h2>命中与遗漏</h2>
-              </div>
-              <span class="table-note">先截断前 k 位，再去重</span>
+        <aside class="card verdict-card">
+          <div class="verdict-section">
+            <div class="section-head">
+              <h2>命中与遗漏</h2>
+              <span class="meta-label">先截断前 k 位再去重</span>
             </div>
             <div class="score-grid">
               <article
@@ -426,42 +477,57 @@ watch([batchId, caseId], () => {
                 class="score-tile"
                 :class="metricStatusClass(item.metric)"
               >
-                <div class="score-tile-head">
+                <div class="tile-head">
                   <span>{{ item.label }}</span>
                   <StatusBadge
                     :label="metricStatusLabel(item.metric)"
                     :tone="metricStatusClass(item.metric)"
                   />
                 </div>
-                <strong>{{ valueDisplay(item.metric) }}</strong>
-                <div class="score-subline">
-                  <span class="fraction">{{ item.fraction }}</span>
+                <strong :class="{ 'is-numeric': item.metric.status === 'valid' }">
+                  {{ valueDisplay(item.metric) }}
+                </strong>
+                <div class="tile-meta">
+                  <span v-if="item.fraction !== '—'" class="fraction">{{ item.fraction }}</span>
                   <span>{{ item.note }}</span>
                 </div>
               </article>
             </div>
-            <div v-if="!retrievalNotApplicable && evidence.available && evidence.referenceIds.length" class="evidence-row">
-              <span
+
+            <div
+              v-if="!retrievalNotApplicable && evidence.available && evidence.referenceIds.length"
+              class="evidence-row"
+            >
+              <button
                 v-for="chunkId in evidence.hitIds"
                 :key="`hit-${chunkId}`"
+                type="button"
                 class="evidence-chip hit-chip"
+                title="点击在原文中定位"
+                @click="selectChunk(chunkId)"
               >
                 命中块 {{ chunkId }}
-              </span>
-              <span
+              </button>
+              <button
                 v-for="chunkId in evidence.missedIds"
                 :key="`miss-${chunkId}`"
+                type="button"
                 class="evidence-chip miss-chip"
+                title="点击在原文中定位"
+                @click="selectChunk(chunkId)"
               >
                 遗漏块 {{ chunkId }}
-              </span>
-              <span
+              </button>
+              <button
                 v-for="chunkId in evidence.duplicateIds"
                 :key="`dup-${chunkId}`"
+                type="button"
                 class="evidence-chip duplicate-chip"
+                title="点击在原文中定位"
+                @click="selectChunk(chunkId)"
               >
                 重复块 {{ chunkId }}（不补位）
-              </span>
+              </button>
             </div>
             <p v-else-if="caseItem.state === 'error'" class="inline-note">
               执行失败，检索指标未能完成。
@@ -475,16 +541,15 @@ watch([batchId, caseId], () => {
             <p v-else-if="caseItem.expectedRefusal === null" class="inline-note">
               缺少预期回答意图，无法判断检索指标是否适用。
             </p>
-            <p v-else-if="!evidence.available" class="inline-note">上游没有返回排名，无法判定命中与遗漏。</p>
-          </section>
+            <p v-else-if="!evidence.available" class="inline-note">
+              上游没有返回排名，无法判定命中与遗漏。
+            </p>
+          </div>
 
-          <section class="card generation-section">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">生成评分</span>
-                <h2>回答质量</h2>
-              </div>
-              <span class="table-note">未评分 / 缺失不等于 0</span>
+          <div class="verdict-section verdict-generation">
+            <div class="section-head">
+              <h2>回答质量</h2>
+              <span class="meta-label">未评分 / 缺失不等于 0</span>
             </div>
             <div class="generation-grid">
               <article
@@ -493,115 +558,132 @@ watch([batchId, caseId], () => {
                 class="generation-tile"
                 :class="metricStatusClass(item.metric)"
               >
-                <div class="generation-head">
+                <div class="tile-head">
                   <span>{{ item.label }}</span>
                   <StatusBadge
                     :label="metricStatusLabel(item.metric)"
                     :tone="metricStatusClass(item.metric)"
                   />
                 </div>
-                <strong>{{ valueDisplay(item.metric) }}</strong>
-                <p>{{ generationNote(item.metric) }}</p>
+                <strong :class="{ 'is-numeric': item.metric.status === 'valid' }">
+                  {{ valueDisplay(item.metric) }}
+                </strong>
+                <p v-if="generationNote(item.metric)" class="tile-meta">
+                  {{ generationNote(item.metric) }}
+                </p>
               </article>
             </div>
-          </section>
-        </div>
+          </div>
+        </aside>
+      </section>
 
-        <div class="detail-column">
-          <section class="card reference-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">证据对照</span>
-                <h2>参考块</h2>
-              </div>
-              <span class="table-note">
-                {{ evidence.referenceIds.length ? `共 ${evidence.referenceIds.length} 个` : '空参考集' }}
+      <!-- Zone 2: Unified Evidence Workspace (Left: Reference + Ranking + Context | Right: Sticky Original Text) -->
+      <section class="evidence-workspace" aria-label="证据核查工作台">
+        <div class="card evidence-bundle">
+          <!-- Sub-section 1: Reference chunks -->
+          <div class="bundle-section">
+            <div class="section-head">
+              <h2>参考块</h2>
+              <span class="meta-label">
+                {{ evidence.referenceIds.length ? `共 ${evidence.referenceIds.length} 个 · 点击条目回查原文` : '空参考集' }}
               </span>
             </div>
-            <ul v-if="evidence.referenceIds.length" class="chunk-list">
+            <ul v-if="evidence.referenceIds.length" class="evidence-list">
               <li
                 v-for="referenceId in evidence.referenceIds"
                 :key="referenceId"
                 class="chunk-card"
                 :class="{ 'is-selected': selectedChunkId === referenceId }"
+                @click="selectChunk(referenceId)"
               >
-                <div class="chunk-card-head">
-                  <div class="chunk-id-line">
+                <div class="item-head">
+                  <div class="item-head-left">
                     <code>{{ referenceId }}</code>
                     <StatusBadge
                       :label="referenceLabel(referenceId)"
                       :tone="referenceTone(referenceId)"
                     />
                   </div>
-                  <button type="button" class="text-button" @click="selectChunk(referenceId)">
+                  <button
+                    type="button"
+                    class="text-button"
+                    @click.stop="selectChunk(referenceId)"
+                  >
                     回查原文
                   </button>
                 </div>
-                <p>{{ chunkText(referenceId) }}</p>
+                <p class="body-text">{{ chunkText(referenceId) }}</p>
               </li>
             </ul>
             <div v-else-if="caseItem.expectedRefusal === true" class="inline-empty">
               预期无证据拒答，无参考块（不适用）。
             </div>
             <div v-else class="inline-empty">参考块为空（数据异常）</div>
-          </section>
+          </div>
 
-          <section class="card ranking-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">检索跟踪</span>
-                <h2>有序检索排名</h2>
-              </div>
-              <span class="table-note">{{ rankingNote }}</span>
+          <!-- Sub-section 2: Ordered retrieval ranking -->
+          <div class="bundle-section">
+            <div class="section-head">
+              <h2>有序检索排名</h2>
+              <span class="meta-label">{{ rankingNote }}</span>
             </div>
-            <ol v-if="evidence.rankedRows.length" class="ranking-list">
+            <ol v-if="evidence.rankedRows.length" class="evidence-list">
               <li
                 v-for="row in evidence.rankedRows"
                 :key="`${row.rank}-${row.id}`"
                 class="ranking-row"
                 :class="{ 'is-selected': selectedChunkId === row.id }"
+                @click="selectChunk(row.id)"
               >
                 <span class="rank-number">{{ row.rank }}</span>
                 <div class="ranking-body">
-                  <div class="ranking-head">
-                    <code>{{ row.id }}</code>
-                    <span v-if="row.rank > batch.k" class="beyond-tag">超出 k（未计入）</span>
-                    <StatusBadge v-else-if="retrievalNotApplicable" label="不适用" tone="status-not-applicable" />
-                    <span v-else-if="row.duplicate" class="duplicate-tag">重复，不补位</span>
-                    <StatusBadge
-                      v-else
-                      :label="row.hit ? '命中' : '未命中'"
-                      :tone="rowTone(row.hit)"
-                    />
+                  <div class="item-head">
+                    <div class="item-head-left">
+                      <code>{{ row.id }}</code>
+                      <span v-if="row.rank > batch.k" class="beyond-tag">超出 k（未计入）</span>
+                      <StatusBadge
+                        v-else-if="retrievalNotApplicable"
+                        label="不适用"
+                        tone="status-not-applicable"
+                      />
+                      <span v-else-if="row.duplicate" class="duplicate-tag">重复，不补位</span>
+                      <StatusBadge
+                        v-else
+                        :label="row.hit ? '命中' : '未命中'"
+                        :tone="rowTone(row.hit)"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      class="text-button"
+                      @click.stop="selectChunk(row.id)"
+                    >
+                      回查原文
+                    </button>
                   </div>
-                  <p>{{ chunkText(row.id) }}</p>
-                  <button type="button" class="text-button" @click="selectChunk(row.id)">
-                    回查原文
-                  </button>
+                  <p class="body-text">{{ chunkText(row.id) }}</p>
                 </div>
               </li>
             </ol>
             <div v-else class="inline-empty">{{ rankingEmptyText }}</div>
-          </section>
+          </div>
 
-          <section class="card context-card">
-            <div class="card-heading">
-              <div>
-                <span class="section-kicker">生成输入</span>
-                <h2>生成上下文</h2>
-              </div>
-              <span class="table-note">实际入模文本</span>
+          <!-- Sub-section 3: Generation context (retains .context-card selector for tests) -->
+          <div class="bundle-section context-card">
+            <div class="section-head">
+              <h2>生成上下文</h2>
+              <span class="meta-label">实际入模文本</span>
             </div>
-            <template v-if="caseItem.response.generationContext?.length">
+            <div v-if="caseItem.response.generationContext?.length" class="context-list">
               <blockquote
                 v-for="(line, index) in caseItem.response.generationContext"
                 :key="index"
                 class="context-line"
               >
-                <span>{{ String(index + 1).padStart(2, '0') }}</span>
-                <p>{{ line }}</p>
+                <span class="context-index">{{ String(index + 1).padStart(2, '0') }}</span>
+                <p class="body-text">{{ line }}</p>
               </blockquote>
-            </template>
+            </div>
             <div v-else class="inline-empty">
               <template v-if="caseItem.state === 'unsupported_multi_turn'">
                 当前接口暂不支持多轮，不提供生成上下文。
@@ -611,103 +693,192 @@ watch([batchId, caseId], () => {
               </template>
               <template v-else>待补充上下文（忠实度暂不可评）。</template>
             </div>
-          </section>
+          </div>
         </div>
-      </div>
 
-      <OriginalTextView
-        :source-text="batch.sourceText"
-        :source-file="batch.sourceFile"
-        :selected-chunk-id="selectedChunkId"
-        :selected-chunk-text="selectedChunk?.text ?? null"
-      />
+        <div class="original-sticky-pane">
+          <OriginalTextView
+            ref="originalTextRef"
+            :source-text="batch.sourceText"
+            :source-file="batch.sourceFile"
+            :selected-chunk-id="selectedChunkId"
+            :selected-chunk-text="selectedChunk?.text ?? null"
+          />
+        </div>
+      </section>
     </template>
   </div>
 </template>
 
 <style scoped>
+/* Strict 3-tier typography scale:
+ * Tier 1 (Headings / Question): 15px, weight 600, --ink
+ * Tier 2 (Body text):           14px, weight 400, --ink-soft, line-height 1.7
+ * Tier 3 (Labels / Metadata):   12px, weight 500, --subtle
+ */
 .detail-view {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .detail-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  padding: 2px;
+}
+.detail-top-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .back-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--brand);
+  padding: 6px 11px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--brand-dark);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+.back-link:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
 }
 .back-link svg {
   width: 15px;
   height: 15px;
 }
 .back-note {
-  color: #98a2b3;
-  font-size: 11px;
+  color: var(--subtle);
+  font-size: 12px;
+}
+.case-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.step-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+.step-btn:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+.step-btn:disabled {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: #94a3b8;
+}
+.step-counter {
+  min-width: 44px;
+  text-align: center;
+  color: var(--subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.detail-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 4px 2px 2px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--brand);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .page-head h1 {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(28px, 3vw, 38px);
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
-.lede {
-  margin: 10px 0 0;
+.scenario-pill,
+.excluded-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 500;
 }
 .head-badges {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
-.excluded-chip {
-  border: 1px solid #d0d5dd;
-  border-radius: 999px;
-  padding: 3px 8px;
-  background: #f7f8fa;
-  color: #475467;
-  font-size: 10px;
-  font-weight: 700;
+.case-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  font-size: 12px;
+}
+.case-meta > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--subtle);
+}
+.case-meta em {
+  font-style: normal;
+  font-weight: 500;
+}
+.case-meta strong {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
 }
 .alerts {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 .alert {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   border: 1px solid;
-  border-radius: 11px;
-  padding: 11px 14px;
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  padding: 10px 14px;
 }
 .alert-icon {
   display: inline-flex;
@@ -715,421 +886,522 @@ watch([batchId, caseId], () => {
   justify-content: center;
   width: 18px;
   height: 18px;
+  margin-top: 2px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #667085;
+  background: var(--subtle);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
 }
 .alert strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .alert p {
-  margin: 3px 0 0;
-  color: #475467;
-  font-size: 11px;
-  line-height: 1.65;
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.alert.status-pending {
+  border-left-color: var(--tone-pending-dot);
 }
 .alert.status-pending strong {
-  color: #7a2e9e;
+  color: var(--tone-pending-fg);
 }
 .alert.status-pending .alert-icon {
-  background: #7a2e9e;
+  background: var(--tone-pending-dot);
+}
+.alert.status-unsupported {
+  border-left-color: var(--tone-unsupported-dot);
 }
 .alert.status-unsupported strong {
-  color: #475467;
+  color: var(--tone-unsupported-fg);
 }
 .alert.status-unsupported .alert-icon {
-  background: #667085;
+  background: var(--tone-unsupported-dot);
+}
+.alert.status-missing {
+  border-left-color: var(--tone-missing-dot);
 }
 .alert.status-missing strong {
-  color: #9a4b00;
+  color: var(--tone-missing-fg);
 }
 .alert.status-missing .alert-icon {
-  background: #dd6b20;
+  background: var(--tone-missing-dot);
+}
+.alert.status-scoring-failed {
+  border-left-color: var(--tone-failed-dot);
 }
 .alert.status-scoring-failed strong {
-  color: #b42318;
+  color: var(--tone-failed-fg);
 }
 .alert.status-scoring-failed .alert-icon {
-  background: #d92d20;
+  background: var(--tone-failed-dot);
 }
-.case-meta {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px 20px;
-}
-.case-meta > div {
+
+/* Shared 3-tier typography classes */
+.section-head {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.case-meta span {
-  color: #8b97a8;
-  font-size: 10px;
-  font-weight: 650;
-}
-.case-meta strong {
-  overflow: hidden;
-  color: #344054;
-  font-size: 12px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.detail-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.03fr);
-  gap: 16px;
-  align-items: start;
-}
-.detail-column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.card-heading {
-  display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   margin-bottom: 14px;
 }
-.section-kicker {
-  color: #7c8999;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-.card-heading h2 {
-  margin: 4px 0 0;
-  color: var(--ink);
-  font-size: 16px;
-  letter-spacing: -0.01em;
-}
-.table-note {
-  color: #98a2b3;
-  font-size: 10px;
-  white-space: nowrap;
-}
-.qa-card,
-.score-card-section,
-.generation-section,
-.reference-card,
-.ranking-card,
-.context-card {
-  padding: 20px 22px;
-}
-.qa-block {
-  padding: 13px 0;
-  border-top: 1px solid var(--line);
-}
-.qa-block:first-of-type {
-  padding-top: 2px;
-  border-top: 0;
-}
-.field-label {
-  display: block;
-  margin-bottom: 5px;
-  color: #98a2b3;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-}
-.qa-block p {
+.section-head h2 {
   margin: 0;
-  color: #344054;
-  font-size: 13px;
-  line-height: 1.75;
-}
-.qa-block .question-text {
   color: var(--ink);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
+}
+.meta-label {
+  display: block;
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 500;
+}
+.meta-label.inline {
+  display: inline;
+}
+.body-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+/* Zone 1: Core diagnosis (Q&A + Verdict) */
+.diagnosis-zone {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.qa-card,
+.verdict-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+}
+.qa-section {
+  padding: 12px 0;
+}
+.qa-question-section {
+  padding-top: 0;
+  padding-bottom: 14px;
+}
+.qa-section .meta-label {
+  margin-bottom: 5px;
+}
+.question-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.65;
 }
-.answer-block {
-  margin: 12px 0 0;
-  border-top: 1px dashed #e1e8ef;
-  border-radius: 10px;
-  padding: 14px;
-  background: #fafcfd;
+.qa-compare-block {
+  margin-top: 10px;
+  padding: 12px 15px;
+  border-top: 0;
+  border-left: 3px solid var(--line-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
-.citation-row {
+.qa-ground-truth {
+  border-left-color: var(--brand);
+  background: #f1fafa;
+}
+.qa-actual-answer.tone-answered {
+  border-left-color: var(--accent-blue);
+  background: #f4f8ff;
+}
+.qa-actual-answer.tone-refused {
+  border-left-color: var(--tone-na-dot);
+  background: var(--surface-muted);
+}
+.qa-actual-answer.tone-mismatch {
+  border-left-color: var(--tone-missing-dot);
+  background: var(--tone-missing-bg);
+}
+.qa-actual-answer.tone-error {
+  border-left-color: var(--tone-failed-dot);
+  background: var(--tone-failed-bg);
+}
+.compare-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.label-gt {
+  color: var(--brand-dark);
+}
+.qa-actual-answer.tone-answered .label-answer {
+  color: var(--tone-not-run-fg);
+}
+.qa-actual-answer.tone-refused .label-answer {
+  color: var(--muted);
+}
+.qa-actual-answer.tone-mismatch .label-answer {
+  color: var(--tone-missing-fg);
+}
+.qa-actual-answer.tone-error .label-answer {
+  color: var(--tone-failed-fg);
+}
+.compare-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.72;
+}
+.empty-answer {
+  color: var(--subtle);
+}
+.qa-facts {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.citation-label {
-  color: #98a2b3;
-  font-size: 10px;
-  font-weight: 700;
-}
-.citation-chip {
-  border: 1px solid #c7d7ea;
-  border-radius: 5px;
-  padding: 2px 6px;
-  background: #f5f9ff;
-  color: #2457a6;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-}
-.refusal-fact-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 8px 16px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed #dce4ed;
-  color: #667085;
-  font-size: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 500;
 }
-.refusal-fact-row span {
+.citation-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.citation-chip {
+  border: 1px solid var(--accent-blue-border);
+  border-radius: 5px;
+  padding: 1px 7px;
+  background: var(--accent-blue-soft);
+  color: var(--tone-not-run-fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 140ms ease;
+}
+.citation-chip:hover {
+  background: #dbeafe;
+}
+.fact-item {
   white-space: nowrap;
+}
+
+.verdict-section + .verdict-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 .score-grid,
 .generation-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .score-tile,
 .generation-tile {
-  border: 1px solid;
-  border-radius: 12px;
-  padding: 14px;
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
-.score-tile-head,
-.generation-head {
+.score-tile.status-valid,
+.generation-tile.status-valid {
+  border-left-color: var(--tone-valid-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-zero,
+.generation-tile.status-zero {
+  border-left-color: var(--tone-zero-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-not-applicable,
+.generation-tile.status-not-applicable {
+  border-left-color: var(--tone-na-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-missing,
+.generation-tile.status-missing {
+  border-left-color: var(--tone-missing-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-scoring-failed,
+.generation-tile.status-scoring-failed {
+  border-left-color: var(--tone-failed-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-not-run,
+.generation-tile.status-not-run {
+  border-left-color: var(--tone-not-run-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-pending,
+.generation-tile.status-pending {
+  border-left-color: var(--tone-pending-dot);
+  background: var(--surface-soft);
+}
+.score-tile.status-unsupported,
+.generation-tile.status-unsupported {
+  border-left-color: var(--tone-unsupported-dot);
+  background: var(--surface-soft);
+}
+.tile-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: #475467;
-  font-size: 11px;
-  font-weight: 750;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .score-tile > strong,
 .generation-tile > strong {
   display: block;
-  margin: 12px 0 7px;
+  margin: 8px 0 4px;
   color: var(--ink);
-  font-size: 27px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
 }
-.score-subline {
+.score-tile > strong.is-numeric,
+.generation-tile > strong.is-numeric {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.score-tile.status-zero > strong.is-numeric,
+.generation-tile.status-zero > strong.is-numeric {
+  color: var(--tone-zero-fg);
+}
+.tile-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
-  color: #7b8797;
-  font-size: 10px;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.5;
 }
-.score-subline .fraction {
-  color: #344054;
-  font-weight: 750;
+.tile-meta .fraction {
+  font-family: var(--font-mono);
+  color: var(--ink-soft);
+  font-weight: 600;
 }
 .evidence-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 13px;
+  gap: 8px;
+  margin-top: 12px;
 }
 .evidence-chip {
   border: 1px solid;
-  border-radius: 7px;
-  padding: 4px 8px;
-  font-size: 10px;
-  font-weight: 750;
+  border-radius: var(--radius-xs);
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    filter 140ms ease,
+    transform 120ms ease;
+}
+.evidence-chip:hover {
+  filter: brightness(0.95);
+  transform: translateY(-0.5px);
 }
 .hit-chip {
-  border-color: #b8e2c6;
-  background: #edf9f1;
-  color: #157347;
+  border-color: var(--tone-valid-border);
+  background: var(--tone-valid-bg);
+  color: var(--tone-valid-fg);
 }
 .miss-chip {
-  border-color: #f0d18c;
-  background: #fff8e8;
-  color: #a15c00;
+  border-color: var(--tone-zero-border);
+  background: var(--tone-zero-bg);
+  color: var(--tone-zero-fg);
 }
 .duplicate-chip {
-  border-color: #d8dde6;
-  background: #f7f8fa;
-  color: #667085;
+  border-color: var(--line-strong);
+  background: var(--surface-muted);
+  color: var(--muted);
 }
 .inline-note,
 .inline-empty {
-  margin: 12px 0 0;
-  border-radius: 9px;
-  padding: 12px;
-  background: #fafcfd;
-  color: #7b8797;
-  font-size: 11px;
-  line-height: 1.65;
-}
-.generation-tile {
-  min-height: 128px;
-}
-.generation-tile p {
-  margin: 0;
-  color: #7b8797;
-  font-size: 10px;
+  margin: 10px 0 0;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  color: var(--subtle);
+  font-size: 12px;
   line-height: 1.6;
 }
-.generation-tile > strong {
-  font-size: 18px;
-  letter-spacing: -0.02em;
+.inline-empty {
+  margin-top: 0;
 }
-.chunk-list,
-.ranking-list {
+
+/* Zone 2: Evidence Workspace (Left unified bundle + Right sticky original text) */
+.evidence-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.evidence-bundle {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+}
+.bundle-section + .bundle-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.evidence-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.chunk-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
-.chunk-card {
-  border: 1px solid #e3e9f0;
-  border-radius: 11px;
-  padding: 12px 13px;
-  background: #fcfdfe;
-  transition: border-color 140ms ease, background 140ms ease;
+.chunk-card,
+.ranking-row {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
 }
-.chunk-card.is-selected {
-  border-color: #9fcdd0;
-  background: #f4fbfb;
+.chunk-card:hover,
+.ranking-row:hover {
+  border-color: var(--brand-border);
+  background: var(--surface);
 }
-.chunk-card-head {
+.chunk-card.is-selected,
+.ranking-row.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.item-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 6px;
 }
-.chunk-id-line {
+.item-head-left {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
 }
 .chunk-card code,
 .ranking-row code {
   color: var(--brand-dark);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 800;
-}
-.chunk-card p {
-  margin: 8px 0 0;
-  color: #475467;
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 13px;
+  font-weight: 700;
 }
 .text-button {
   border: 0;
-  padding: 0;
+  padding: 2px 6px;
+  border-radius: 5px;
   color: var(--brand);
   background: transparent;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .text-button:hover {
-  text-decoration: underline;
-}
-.ranking-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  background: rgba(13, 107, 112, 0.08);
+  color: var(--brand-dark);
 }
 .ranking-row {
   display: flex;
-  gap: 11px;
-  border: 1px solid #e3e9f0;
-  border-radius: 11px;
-  padding: 11px 12px;
-  background: #fcfdfe;
-}
-.ranking-row.is-selected {
-  border-color: #9fcdd0;
-  background: #f4fbfb;
+  gap: 12px;
 }
 .rank-number {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
   flex: 0 0 auto;
-  border-radius: 8px;
-  background: #eef5f6;
-  color: var(--brand-dark);
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ranking-row.is-selected .rank-number {
+  border-color: var(--brand-border);
+  background: #fff;
+  color: var(--brand-dark);
 }
 .ranking-body {
   flex: 1;
   min-width: 0;
 }
-.ranking-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
 .duplicate-tag,
 .beyond-tag {
-  color: #98a2b3;
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.duplicate-tag {
+  color: var(--subtle);
 }
 .beyond-tag {
-  color: #b54708;
+  color: var(--tone-zero-fg);
 }
-.ranking-body p {
-  margin: 7px 0 5px;
-  color: #475467;
-  font-size: 11px;
-  line-height: 1.65;
+.context-list {
+  display: flex;
+  flex-direction: column;
 }
-.context-card blockquote {
+.context-line {
   margin: 0;
   display: flex;
   gap: 10px;
-  padding: 11px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line);
 }
-.context-card blockquote:first-of-type {
+.context-line:first-child {
   padding-top: 0;
   border-top: 0;
 }
-.context-card blockquote span {
-  color: #98a2b3;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
+.context-line:last-child {
+  padding-bottom: 0;
 }
-.context-card blockquote p {
-  margin: 0;
-  color: #475467;
+.context-index {
+  color: var(--subtle);
+  font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.7;
+  font-weight: 600;
+  padding-top: 3px;
+}
+.original-sticky-pane {
+  position: sticky;
+  top: 74px;
 }
 .loading-card {
-  min-height: 260px;
+  min-height: 240px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1145,17 +1417,17 @@ watch([batchId, caseId], () => {
   animation: pulse 1s ease-in-out infinite;
 }
 .error-card {
-  border-color: #f3c1bc;
-  background: #fff8f7;
-  padding: 24px;
+  border-color: var(--tone-failed-border);
+  background: var(--tone-failed-bg);
+  padding: 22px;
 }
 .error-card strong {
-  color: #b42318;
+  color: var(--tone-failed-fg);
 }
 .error-card p {
   margin: 6px 0 16px;
-  color: #7a271a;
-  font-size: 12px;
+  color: #7f1d1d;
+  font-size: 13px;
 }
 @keyframes pulse {
   0%,
@@ -1168,39 +1440,24 @@ watch([batchId, caseId], () => {
     transform: scale(1);
   }
 }
-@media (max-width: 1080px) {
-  .detail-columns {
+@media (max-width: 1120px) {
+  .diagnosis-zone,
+  .evidence-workspace {
     grid-template-columns: 1fr;
   }
-  .case-meta {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .original-sticky-pane {
+    position: static;
   }
 }
 @media (max-width: 700px) {
-  .page-head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .head-badges {
-    justify-content: flex-start;
-  }
-  .case-meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .score-grid,
   .generation-grid {
     grid-template-columns: 1fr;
   }
   .qa-card,
-  .score-card-section,
-  .generation-section,
-  .reference-card,
-  .ranking-card,
-  .context-card {
+  .verdict-card,
+  .evidence-bundle {
     padding: 16px;
-  }
-  .back-link {
-    font-size: 11px;
   }
   .back-note {
     display: none;
