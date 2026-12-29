@@ -2,16 +2,22 @@
 
 from fastapi import HTTPException
 
+from backend.experiments.evidence import attribution, configuration
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
 from . import service
-from .scoring import dashboard
+from .scoring import dashboard, scenario_group
 
 
 def metadata(run: Run, count: int) -> dict:
+    timed_replay = any(
+        f.get("stream_events") is not None or f.get("latency_ms") is not None
+        for f in run.config.get("fixtures") or []
+    )
+    is_r2 = timed_replay or "judge_config" in run.config or run.config["adapter"] == "qa"
     return {
         "batch_id": run.id,
-        "title": f"{'R2' if 'judge_config' in run.config or run.config['adapter'] == 'qa' else 'R1'} · {run.id[:8]}",
+        "title": f"{'R2' if is_r2 else 'R1'} · {run.id[:8]}",
         "dataset_version": run.dataset_id,
         "index_version": run.config["index_version"],
         "ranking_stage": service.ranking_stage(run),
@@ -48,7 +54,7 @@ def bundle(item: RunCase, run: Run) -> dict:
             "citations": [],
         }
     else:
-        response = {"ranked_chunk_ids": None, "generation_context": None, **raw}
+        response = {"ranked_chunk_ids": None, "generation_context": None, "citations": [], **raw}
     if run.config["adapter"] == "qa" and not row["error"]:
         response = {
             **response,
@@ -60,9 +66,14 @@ def bundle(item: RunCase, run: Run) -> dict:
     if row["judge"]:
         failed = any(scores[metric]["status"] == "failed" for metric in ("faithfulness", "relevancy"))
         judge_status = "failed" if failed else "completed"
+    # The dashboard also compares batches locally. Keep the imported name in
+    # /runs and present one canonical name on both sides of the comparison.
+    scenario = scenario_group(data["scenario"])
     return {
         **row,
-        "case": data,
+        "scenario": scenario,
+        "version_confirmed": raw.get("index_version") == run.config["index_version"],
+        "case": {**data, "scenario": scenario},
         "response": response,
         "expected": {
             "case_id": item.case.case_id,
@@ -80,8 +91,12 @@ async def get_batch(batch_id: str) -> dict:
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id).order_by("id")
     # Older versions stored only per-block locations. Do not reconstruct a manual.
     manifest = dataset.report.get("manifest") or (chunks[0].location if chunks else {})
+    locations = {chunk.chunk_id: chunk.location for chunk in chunks}
+    for row in cases:
+        row["attribution"] = attribution(row, locations, run.config["k"])
     return {
         **metadata(run, len(cases)),
+        "config": configuration(run, manifest, cases),
         "cases": cases,
         **dashboard(cases),
         "chunks": {

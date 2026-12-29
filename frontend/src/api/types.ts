@@ -1,6 +1,6 @@
 import type { Attempt, Opinion, Review, RunProgress } from '@/domain/judgment'
 import type { RawJudgment } from './judgment'
-import type { BatchMeta, EvaluationBatch } from '@/domain/types'
+import type { BatchMeta, BusinessObservation, EvaluationBatch } from '@/domain/types'
 
 export interface QualityApi {
   history(batchId: string, caseId: string): Promise<Attempt[]>
@@ -72,6 +72,7 @@ export interface RawCaseBundle extends RawJudgment {
   attribution?: string
   case: RawCase
   response: RawResponse
+  business?: BusinessObservation | null
   expected?: RawExpected | null
   scores?: RawScores | null
   status?: string | null

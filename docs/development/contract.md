@@ -62,6 +62,59 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
 }
 ```
 
+## US26 问答业务指标
+
+R2 在 `GET /runs/{run_id}`、`?recompute=true` 及 `GET /api/v1/evaluation/batches/{run_id}` 返回独立的 `business_metrics`。四轴 `metrics`、`scores`、`radar` 和原复核接口保持原有含义。旧服务没有 `business` 字段时，前端隐藏业务区块。新服务的看板按当前筛选结果汇总逐题 `business`。
+
+### 业务判定写入和回查
+
+先查 `GET /runs/{run_id}/cases/{case_id}` 的标答、回答、实际引用、冻结原文及 `attempt_id`。核对后向 `POST /runs/{run_id}/business-reviews` 发送非空数组。以下为 Q1 示例，提交时替换尝试号。回答只说明维护周期，引用 B 支持周期这一主张。
+
+```json
+[
+  {
+    "case_id": "Q1", "attempt_id": "replace-with-current-attempt-id",
+    "revision": 0, "evidence_ref": "Q1-check-01",
+    "answer": {"all_points_correct": false, "conflict": false},
+    "pairs": [{"claim_id": "period", "chunk_id": "B", "supported": true}]
+  }
+]
+```
+
+- 可答且作答时用 `answer` 核对全部必答点与冲突。应拒且拒答时用 `"refusal":{"explicit_insufficiency":true,"fabricated":false}` 核对原因和编造。误拒、应拒却作答、空白回答直接判错。没有充分依据的判定先留空。请求至少提供一种判定或一组引用对。
+- `pairs` 来自本次回答的主张与引用映射。提供时必须覆盖且仅覆盖实际引用 ID，含详情中显式的 `chunk_id`。同题同主张同引用去重，结论矛盾时报错。后端按发布版本、分库和正文核实编号。仅 `supported` 和 `valid_id` 同为真才计入分子。普通引用序号、检索候选、标准参考块和裁判事实均不能推导映射。没有映射时省略 `pairs`。
+- `evidence_ref`、`claim_id` 用 1–64 位脱敏代号，可用文字、数字、下划线、点和短横线。原始材料留在授权环境。所有核验只写本地，不调用上游或裁判。
+- 首次提交用 `revision=0`。修订时提交最新 `business.revision` 及完整判定，保留先前已核项目。成功返回 201 和 `{"run_id":"...","recorded":1}`，单题 `business_reviews` 按修订顺序保留时间、证据编号和判定。统计只取当前成功尝试的最新修订。
+- 修订逐项核对上一版的 `(claim_id, chunk_id)`。可以补充主张、调整顺序或更正 `supported`，必须保留每个旧组合。例如同引 B 的 `period` 和 `class` 已登记，漏掉后者、改名或重复前者代替后者，均返回 422。该批不写入，历史、版本号和统计不变。
+- 普通修订不支持撤销映射。判定有误时保留原组合，提交完整修订，用新 `evidence_ref` 指向注明更正原因的脱敏核对记录。确属误建映射时，在验收记录标明原运行、尝试、修订、误建组合和原因，保留原批次供审计。另建独立回放批次重新核验，记录新旧运行号与证据编号，勿将回放冒充线上结果。
+- 整批原子写入。未知批次或题号返回 404。失败、待核验、过期尝试或过期修订返回 409。重复题号、错用判定类型、丢弃旧判定、引用不全或冲突返回 422。
+
+### 引用核验与冻结清单
+
+先检查回执能否用于评分，再判断引用是否支持主张。2026-12-29 PO 确认，在 T7-1 与 T7-2 尚未共同冻结同一代次清单期间，QA 沿用 [K05](test-cases.md)。T7-1 已提供本地冻结快照。仅凭版本字段一致和候选有效，无法确认两组使用同一份清单。
+
+- 同步 QA 首次回执若版本冲突，整题按 `index_version_mismatch` 排除。候选、引用列表或引用详情中的显式 `chunk_id` 未知、过期或跨库时，整题按 `unknown_or_stale_chunk` 排除。即便只有引用编号未知，也不能认定回答确实错引。该题仍计入总题数，不增加完成数、引用分母或无效对数。待查回执通过 `/resolve` 补录时，冲突返回 422，保留 `pending_check`。
+- Mock 回放可预设清单外或跨库的引用作为已知错引。版本与检索候选有效且题目正常结束时，完成数加一。核验主张映射后，每个去重的无效对计入引用分母和 `invalid`，分子不增加。版本冲突仍整题排除。
+- 两条路径中，若引用编号有效但原文不支持对应主张，该对计入分母，既不计入分子也不增加 `invalid`。有引用但缺少主张映射时按 `unmapped` 单列，暂不计入引用分母。
+
+两组共同冻结后，结合同次问答与检索回执再由 PO 和后端复核。当前规则不会因版本字段相同而自动切换。见[两条路径的对照结果](us26-acceptance.md#引用对照结果)。
+
+### 计时与统计字段
+
+仅模拟 `responses[]` 可附加 `stream_events`，每项的 `elapsed_ms` 相对于本次请求发出时刻。忽略 `handshake`、`heartbeat` 和纯空白 `body`。首个非空 `body` 无时间戳则单列未采集。事件须按时间升序，允许相同时间和重复结束。无结束的事件序列记 `stream_incomplete`，不计残答。省略事件序列代表非流式回执。同步 T7-2 的 `latency_ms` 只用于总耗时，向其发送的字段仍限 `question,kb,top_k`。
+
+模拟事件与 `latency_ms` 从同一请求发出时刻计时。已知时间须满足 `0 ≤ 首字 ≤ 结束 ≤ 总耗时`。总耗时存在时，所有有时间戳的事件均不得超过它，即使其他事件缺时间戳也按已有值校验。矛盾输入在 `POST /runs` 返回 422，不创建运行。合法的 0 参与统计。首字、结束和总耗时不互相补值。
+
+| 字段 | 单位及缺失处理 |
+| --- | --- |
+| `cases[].business` | 正常结束时含 `adapter, revision, first_ms, latency_ms, correct, citation_status, pairs, supported, invalid`。待判 `correct=null`。未正常结束时整个对象为 `null`。 |
+| `total, completed, coverage, excluded, exclusion_reasons` | 总题数、正常结束数、覆盖率、按状态和具体原因分别统计的排除数。 |
+| `first_response_ms, latency_ms` | 分别给出 `valid, missing, p50, p95`，缺失数只计正常结束题。 |
+| `answer_accuracy, refusal_accuracy, false_refusal_rate` | 按题返回 `numerator, denominator, valid, pending, value`。有效数为已判题数。待核题保留在分母，核齐前 `value=null`。 |
+| `citation_accuracy` | 分子为支持对，分母和有效数为已映射的去重对。`invalid` 计无效对。另按题统计 `empty`（明确空引用）、`missing_citations`（其中已作答的题）、`missing_record`（缺记录）、`unmapped`（有引用无主张映射）。 |
+
+空分母和无有效时延时数值为 `null`，页面显示“无数据”。有效 0 仍显示为 0。合成输入、分位计算与实测输出见 [US26 补验记录](us26-acceptance.md)。
+
 ## R2 看板接口增量（#25）
 
 保留批次和逐题 URL、原有 `scores` 五态与 `metrics` 分母。默认不启用裁判。新建运行可传 `{"dataset_version_id":"D1","adapter":"mock","judge":true}`。仅在已授权脱敏环境启用。真实 T7-2 用 `adapter: "qa"`。Q1 原样例不变。
@@ -135,3 +188,25 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
 **上游确认未受理**时传 `{"request_id":"req-01","decision":"not_received","evidence_ref":"check-02"}`，不得附回执。返回 200 和 `{"request_id":"req-01","status":"failed","decision":"not_received"}`。此时才可选中该题调用 `/retry`。
 
 核验本身不发新问答。单题明细 `attempts[].resolution` 记录 decision、evidence_ref、created_at 和规范化的 response。原始尝试保留，顶层 response 和 scores 显示核验结果。过期或重复提交的核验请求返回 409。启用裁判时，原配置变更或批次中仍有题正在执行，补录也返回 409。全部题目结束后看板可查。
+
+## R3 趋势、对比与复测
+
+批次列表与详情路径不变。详情增加 `config`、`cases[].case.source_anchor`、`cases[].version_confirmed` 与 `cases[].attribution`。新增字段均为增量，旧轮次无确认值时返回 null。前端以批次顶层 k 计分，`config.requested_top_k` 是请求数，`config.top_k` 是已知生效数。不要根据排名条数或阶段名推断重排开关。案例、状态码与字段见 [R3 API 契约](../delivery/r3-experiments-api.md)。
+
+| 操作 | 路径 | 核对要点 |
+| --- | --- | --- |
+| 趋势与配置 | GET /experiments/trends、GET /experiments/runs/{run_id}/config | 已结束轮次按时间升序。无有效样本的 mean 为 null，valid 为 0 |
+| 固定对比 | POST /experiments | 传 baseline_run_id 与 experiment_run_id，可指定 factor 与 scenario。返回 201 和独立的 experiment_id |
+| 查看报告 | GET /experiments/{experiment_id}/report、GET /experiments/{experiment_id}/report.docx | 从同一份冻结快照读取。按题号、尝试号和修订号回查 |
+| 退步清单 | GET /experiments/{experiment_id}/regressions?metric=recall | 只选该指标共同有效且实验分低于基线的题 |
+| 复测 | POST /experiments/retests、GET /experiments/retests/{run_id} | 202 后也可轮询 GET /runs/{run_id}，处理完成后查看 retest.items |
+
+模拟回放先按生效的 `top_k` 截断排名，未声明时使用请求数，再按独立的 k 计分。对比时还需核对 `policy` 中的超时、并发、重试和幂等开关。以实验报告的 `other_changes`、`multi_factor_warning` 和 `warnings` 为准，Word 共用同一份限制说明。
+
+四项指标按题号独立取交集。两轮计分 k 不同，检索指标在较小 k 处按原排名先截断再去重。换题集、换索引或改变分块时，需核对原问题、标答、历史、场景、分库及重标的同一原文锚点。看板逐题的 `scenario` 和 `case.scenario` 及实验对齐均将 single_hop 归入 direct，运行明细保留原名。跨粒度的检索分仅供观察。没有上下文时保留可计算的检索分与相关性，忠实度和失败归因分别按缺失与证据不足处理。
+
+对比页与 Word 使用同一 `experiment_id`。检索分和归因共用 `common_k`。从报告的 `metrics.<指标>.cases[]` 取 `baseline_attribution` 和 `attribution`，分别表示基线侧和实验侧。批次详情、报告 `trace` 与生成指标保留原始 k 的归因。
+
+普通 `/runs/{run_id}/retry` 只重跑最终失败题。复测为实验轮题集的退步子集创建独立运行，计分 k 与共同截断位置一致。指定的原始题号或报告题号须唯一，重名指向不同题时整批返回 409 `ambiguous_case_id`，不创建运行。复测不回填原批次、不扩大旧分母。真实模式仍只发 question、kb、top_k，遵循 R2 的核验、预算和重试约束。
+
+复测页按报告题号和指标读取 `GET /runs/{run_id}` 的 `retest.items[].verdict`、`reason` 和 `conflicts`。实验或复测的生效上限与请求冲突、真实上限未确认或回传的配置发生冲突时，该题保留实测分并判为 `incomparable`。不得仅用分数大小重新判定，也不能将单题冲突套用到整批。见 [R3 逐题复测规则](../delivery/r3-experiments-api.md#3-筛选退步题与复测)。

@@ -5,6 +5,7 @@ import type { LocationQueryValue } from 'vue-router'
 import { dataSourceLabel, qualityApi } from '@/api'
 import ComparisonCharts from '@/charts/ComparisonCharts.vue'
 import RetryRun from '@/components/RetryRun.vue'
+import BusinessMetrics from '@/components/BusinessMetrics.vue'
 import { countUnscoredMetrics, filterCases, scenarioGroup, summarizeCases } from '@/domain/summarize'
 import { CASE_STATE_LABELS, scenarioLabel } from '@/domain/metrics'
 import type { BatchMeta, CaseFilters, EvaluationBatch, MetricSummary } from '@/domain/types'
@@ -335,6 +336,7 @@ watch(
         </article>
       </section>
 
+      <BusinessMetrics v-if="batch.cases.some(c => c.business !== undefined)" :cases="filteredCases" />
       <ComparisonCharts :metrics="summary.metrics" :cases="filteredCases" :k="batch.k"
         :selected="scenarioFilter" @select="scenarioFilter = $event" />
       <section class="card metrics-card">

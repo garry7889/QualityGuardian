@@ -270,6 +270,7 @@ function adaptRawCase(bundle: RawCaseBundle, batchId: string): EvaluationCase {
     attribution: bundle.attribution && Object.hasOwn(causes, bundle.attribution)
       ? bundle.attribution as Cause : undefined,
     judgment: adaptJudgment(bundle),
+    business: bundle.business,
     finalFailed: bundle.status === 'failed',
     caseId: rawCase.case_id,
     batchId,

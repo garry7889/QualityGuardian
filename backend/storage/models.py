@@ -53,6 +53,19 @@ class Run(Model):
         table = "evaluation_run"
 
 
+class Experiment(Model):
+    """One immutable comparison, including selected attempts and score revisions."""
+
+    id = fields.CharField(32, primary_key=True, default=new_id)
+    baseline = fields.ForeignKeyField("models.Run", related_name="baseline_experiments")
+    experiment = fields.ForeignKeyField("models.Run", related_name="experiments")
+    report = fields.JSONField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "experiment_report"
+
+
 class RunCase(Model):
     run = fields.ForeignKeyField("models.Run", related_name="items")
     case = fields.ForeignKeyField("models.Case", related_name="items")
@@ -89,6 +102,19 @@ class ReceiptResolution(Model):
 
     class Meta:
         table = "receipt_resolution"
+
+
+class BusinessReview(Model):
+    """An independent, append-only US26 assessment of one successful answer."""
+
+    attempt = fields.ForeignKeyField("models.Attempt", related_name="business_reviews")
+    revision = fields.IntField()
+    data = fields.JSONField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "business_review"
+        unique_together = (("attempt", "revision"),)
 
 
 class Score(Model):

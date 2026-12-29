@@ -72,6 +72,9 @@ def validation_error(data: dict, response: dict | None, stage: str) -> str | Non
         return "index_version_mismatch"
     if response["ranking_stage"] != stage:
         return "ranking_stage_mismatch"
+    events = response.get("stream_events")
+    if events is not None and (not events or events[-1]["kind"] != "end"):
+        return "stream_incomplete"
     return None
 
 
@@ -80,7 +83,9 @@ def check_live(data, response, stage, locations):
     # attributed to the provider. Check every returned ID against the frozen KB.
     if response["case_id"] is not None and response["case_id"] != data["case_id"]:
         return "case_mismatch"
-    if response["ranking_stage"] not in (None, stage):
+    if response["ranking_stage"] != stage and (
+        response["ranking_stage"] is not None or stage == "final"
+    ):
         return "ranking_stage_mismatch"
     if response["index_version"] not in (None, data["index_version"]):
         return "index_version_mismatch"
@@ -163,7 +168,9 @@ async def execute(run: Run, fixtures: dict, groups: dict | None = None) -> None:
                     if data["scenario"] == "coreference" or data["history"]:
                         error = "multi_turn_unsupported"
                     else:
-                        query = qa.Question(question=data["question"], kb=data["kb"], top_k=cfg["k"])
+                        query = qa.Question(
+                            question=data["question"], kb=data["kb"], top_k=cfg.get("top_k", cfg["k"])
+                        )
                         request = query.model_dump()
                         try:
                             if upstream:
