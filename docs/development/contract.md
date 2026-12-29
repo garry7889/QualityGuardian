@@ -61,3 +61,77 @@ Q1 的批次响应节选如下。完整的单题内容可对照上表所列四�
   }]
 }
 ```
+
+## R2 看板接口增量（#25）
+
+保留批次和逐题 URL、原有 `scores` 五态与 `metrics` 分母。默认不启用裁判。新建运行可传 `{"dataset_version_id":"D1","adapter":"mock","judge":true}`。仅在已授权脱敏环境启用。真实 T7-2 用 `adapter: "qa"`。Q1 原样例不变。
+
+`GET /runs/{run_id}` 与 `GET /api/v1/evaluation/batches/{run_id}` 增加下列字段。以下为独立合成题的响应节选，省略其余维度。场景键固定为 direct（含 single_hop）、multi_hop、refusal、coreference，空分母保留 null。雷达轴的顺序为 recall、precision、faithfulness、relevancy，实际拒答数独立于预期。工具差值取 RAGAS 减自研，仅双有效题可计算。
+
+```json
+{
+  "scenarios": {"direct":{"total":1,"refused":0,"metrics":{"faithfulness":{"mean":0.5,"valid":1}}}},
+  "radar": [{"metric":"faithfulness","mean":0.5,"valid":1}],
+  "ragas": {"mean":1.0,"valid":1,"paired":1,"mean_delta":0.5,"exclusions":{}},
+  "cases": [{
+    "scores":{"faithfulness":{"status":"valid","value":0.5,"reason":null}},
+    "score_refs":{"faithfulness":{"score_id":3,"revision":1}},
+    "judge":{"faithfulness":{"reason":"仅第一条有据","facts":[
+      {"id":1,"statement":"甲类","supported":true,"context_index":0,"quote":"甲类"},
+      {"id":2,"statement":"免检","supported":false,"context_index":null,"quote":null}
+    ]}},
+    "ragas":{"status":"valid","value":1.0,"custom":0.5,"delta":0.5,"exclusion":null}
+  }]
+}
+```
+
+逐题 `GET /runs/{run_id}/cases/{case_id}` 另含 attempts 历史、judge_config、judge_trace、reviews。原子事实 context_index 从 0 起，quote 须能在对应的 generation_context 原文中定位。启用后缺上下文仅忠实度 failed/context_missing，相关性照常。裁判异常 failed/judge_failed，具体原因读 judge 中的 error。工具状态独立，分数缺失保留 null。运行、明细、看板和 `?recompute=true` 都按同一次尝试的最新忠实度修订填入 `ragas.custom`，有效零分参与配对。自研修订失效时保留工具原分，`custom`、`delta` 为空，`exclusion` 取失败原因，缺少原因时用 `faithfulness_unavailable`。工具无效时优先显示工具原因。无有效配对时 `paired=0`、`mean_delta=null`。复算只读落库证据。前端仍用 scores 做筛选，用整批 metrics 校对未筛选结果。
+
+批次的 `cases[].expected.judge_status` 按题返回 not_run、completed 或 failed。运行级 judge_status 表示开关，取 not_run 或 enabled。批次 response 的 index_version、ranking_stage 始终为字符串。上游缺字段时展示该批的版本与阶段，冲突值原样保留，失败题不计分。T7-1 多文档清单没有统一父块，前端逐块读取 `chunks.children[].source` 和 `parent_id`，旧清单可继续使用顶层来源。
+
+- `POST /runs/{run_id}/retry` 传 `{"operation_id":"retry-1","case_ids":["C1"]}`，返回 202 和 groups。省略 case_ids 选全部最终失败题。`pending_check` 不阻塞同批其他失败题的重跑。选中成功、跳过或待核验题，批次仍有 `pending` 题正在执行，或没有失败题时返回 409。同号同参返回原组。
+- `POST /reviews` 传 `{"score_id":3,"revision":1,"conclusion":"不同意","note":"第 2 条见原文第 3 行"}`，返回 201。旧修订返回 409。用 `GET /reviews?score_id=3` 查询追加记录。
+
+### 核验回执
+
+`GET /runs/{run_id}` 的 `pending` 包含 `pending_check`。待核验时批次仍为 running，看板详情返回 409。用单题 `attempts` 中的请求号向对接人核实同一操作的结果，再向 `POST /runs/{run_id}/cases/{case_id}/resolve` 提交一种结论。`evidence_ref` 仅填脱敏核验凭据编号，不填写密钥或原始日志。
+
+**上游已处理**时，按同一请求补录完整回执。以下为合成的正常拒答。
+
+```json
+{
+  "request_id": "req-01",
+  "decision": "processed",
+  "evidence_ref": "check-01",
+  "receipt": {
+    "trace_id": "trace-1", "case_id": "Q1", "decision": "INSUFFICIENT",
+    "answer": "材料不足", "latency_ms": 850,
+    "retrieved_chunk_ids": [], "cited_chunk_ids": [], "citations": []
+  }
+}
+```
+
+返回 200 和 `{"request_id":"req-01","status":"succeeded","decision":"processed"}`。补录沿用原批次裁判设置。在线调用与补录均检查候选、引用列表及引用详情中的显式 `chunk_id`。只有所有编号都在冻结清单且属于当前库时才标 `manifest_ids`，全部为空时标 `no_ids`。普通引用 `id` 不作知识块编号。补录时题号、请求号、版本、阶段或证据有冲突，返回 422 并保留待核验状态。
+
+**幂等重试返回缓存回执**时，外层仍填当前待核验请求号 B，保留上游回执内的首次请求号 A。以下示例假设对接人已核实这两次请求的幂等键相同。
+
+```json
+{
+  "request_id": "B",
+  "decision": "processed",
+  "evidence_ref": "verified",
+  "receipt": {
+    "request_id": "A", "trace_id": "trace-1", "case_id": "Q1",
+    "decision": "INSUFFICIENT", "answer": "材料不足", "latency_ms": 850,
+    "retrieved_chunk_ids": [], "cited_chunk_ids": [], "citations": []
+  }
+}
+```
+
+仅人工核验允许此例外。以运行创建时的幂等开关为准。后端查找同一运行、同一道题和同一重试组内更早的尝试，并核对请求内容。这三个编号共同确定发送时的 `Idempotency-Key`。关闭幂等、跨运行、跨题、跨组或未知的回执编号均不能替代 B，返回 422。外层传过期的 A 或重复补录返回 409。
+
+核验成功后，B 的 `attempts[].resolution.response.request_id` 保留 A，核验凭据记在对应的 `evidence_ref`。单题和看板的 `response.request_id` 仍为 B，仅在回执编号不同时增补 `response.receipt_request_id` 为 A。
+
+**上游确认未受理**时传 `{"request_id":"req-01","decision":"not_received","evidence_ref":"check-02"}`，不得附回执。返回 200 和 `{"request_id":"req-01","status":"failed","decision":"not_received"}`。此时才可选中该题调用 `/retry`。
+
+核验本身不发新问答。单题明细 `attempts[].resolution` 记录 decision、evidence_ref、created_at 和规范化的 response。原始尝试保留，顶层 response 和 scores 显示核验结果。过期或重复提交的核验请求返回 409。启用裁判时，原配置变更或批次中仍有题正在执行，补录也返回 409。全部题目结束后看板可查。
