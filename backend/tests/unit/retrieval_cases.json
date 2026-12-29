@@ -65,6 +65,16 @@
       "id": "R10", "question": "Q1", "k": 2,
       "response": {"ranked_chunk_ids": ["A", "B", "C"]},
       "expected": {"status": "valid", "recall": "1", "precision": "1"}
+    },
+    {
+      "id": "R11", "question": "Q1", "k": 3,
+      "response": {"ranked_chunk_ids": null, "citations": ["A", "B"]},
+      "expected": {"status": "missing", "recall": null, "precision": null}
+    },
+    {
+      "id": "R12", "question": "Q3", "k": 3,
+      "response": {"ranked_chunk_ids": null, "citations": []},
+      "expected": {"status": "not_applicable", "recall": null, "precision": null}
     }
   ],
   "summaries": [

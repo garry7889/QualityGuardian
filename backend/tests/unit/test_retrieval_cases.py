@@ -15,17 +15,33 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check_by_hand(question, response, k):
+def check_ids(ids, case_id, field, known):
+    if not isinstance(ids, list):
+        raise ValueError(f"{case_id}: {field} 必须是数组")
+    for pos, item in enumerate(ids):
+        if not isinstance(item, str) or not item.strip() or (known is not None and item not in known):
+            raise ValueError(f"{case_id}: {field}[{pos}] 编号无效")
+
+
+def check_by_hand(question, response, k, case_id="QA", known=None):
     """逐个检查参考块首次出现的名次，避免重复命中或从第 k 位后补位。"""
-    gold = set(question["reference_chunk_ids"])
+    if type(k) is not int or k < 1:
+        raise ValueError(f"{case_id}: k 必须是正整数")
+    refs = question.get("reference_chunk_ids")
+    check_ids(refs, case_id, "reference_chunk_ids", known)
+    gold = set(refs)
+    refusal = question["scenario"] == "expected_refusal"
+    if (refusal and gold) or (not refusal and not gold):
+        raise ValueError(f"{case_id}: reference_chunk_ids 与题目意图不符")
+    ranking = response.get("ranked_chunk_ids")
+    if ranking is not None:
+        check_ids(ranking, case_id, "ranked_chunk_ids", known)
+    check_ids(response.get("citations", []), case_id, "citations", known)
     if not gold:
-        if question["scenario"] != "expected_refusal":
-            raise ValueError("可答题的参考集不能为空")
         return "not_applicable", None, None
-    if "ranked_chunk_ids" not in response:
+    if ranking is None:
         return "missing", None, None
 
-    ranking = response["ranked_chunk_ids"]
     hits = sum(block in ranking and ranking.index(block) < k for block in gold)
     return "valid", Fraction(hits, len(gold)), Fraction(hits, k)
 
@@ -57,28 +73,44 @@ class RetrievalCaseTests(unittest.TestCase):
         chunks = read_json(EXAMPLES / "knowledge/chunks.json")
         self.assertEqual(chunks["index_version"], self.data["index_version"])
         known = {c["id"] for c in chunks["children"]}
-        self.assertCountEqual(self.rows, ["R%02d" % i for i in range(1, 11)])
+        self.assertCountEqual(self.rows, ["R%02d" % i for i in range(1, 13)])
         self.assertEqual(len(self.rows), len(self.data["retrieval"]))
         for case_id, row in self.rows.items():
             with self.subTest(case=case_id):
                 question = self.questions[row["question"]]
                 response = row["response"]
-                self.assertGreater(row["k"], 0)
-                self.assertLessEqual(set(question["reference_chunk_ids"]), known)
-                for key in ("ranked_chunk_ids", "citations"):
-                    self.assertLessEqual(set(response.get(key, [])), known)
-                status, recall, precision = check_by_hand(question, response, row["k"])
+                status, recall, precision = check_by_hand(question, response, row["k"], case_id, known)
                 self.assertEqual(row["expected"], {
                     "status": status,
                     "recall": str(recall) if recall is not None else None,
                     "precision": str(precision) if precision is not None else None,
                 })
 
-    def test_invalid_references(self):
-        with self.assertRaises(ValueError):
-            check_by_hand(dict(self.q1, reference_chunk_ids=[]), {}, 3)
-        with self.assertRaises(KeyError):
-            check_by_hand({"scenario": "expected_refusal"}, {}, 3)
+    def test_invalid_inputs(self):
+        for field in ("reference_chunk_ids", "ranked_chunk_ids", "citations"):
+            for bad in ("B", {}, True, [" "], [1], [None], [[]], ["unknown"]):
+                with self.subTest(field=field, bad=bad):
+                    question, response = self.q1.copy(), {}
+                    target = question if field == "reference_chunk_ids" else response
+                    target[field] = bad
+                    with self.assertRaisesRegex(ValueError, "R05: " + field):
+                        check_by_hand(question, response, 3, "R05", {"A", "B"})
+        for question in (dict(self.q1, reference_chunk_ids=[]),
+                         dict(self.q1, reference_chunk_ids=None),
+                         {"scenario": "expected_refusal"}, {"scenario": "positive"},
+                         dict(self.q1, scenario="expected_refusal")):
+            with self.assertRaisesRegex(ValueError, "invalid: reference_chunk_ids"):
+                check_by_hand(question, {}, 3, "invalid")
+        for k in (True, False, 0, -1, 1.0, "3", None):
+            with self.assertRaisesRegex(ValueError, "R05: k"):
+                check_by_hand(self.q1, {}, k, "R05")
+
+    def test_case_sensitive_ids(self):
+        question = dict(self.q1, reference_chunk_ids=["A"])
+        for chunk, recall in (("a", 0), ("A", 1)):
+            response = {"ranked_chunk_ids": [chunk]}
+            self.assertEqual(check_by_hand(question, response, 3, "R13", {"A", "a"}),
+                             ("valid", recall, Fraction(recall, 3)))
 
     def test_summary_examples(self):
         groups = self.data["summaries"]
@@ -89,13 +121,14 @@ class RetrievalCaseTests(unittest.TestCase):
                 rows = [self.rows[key] for key in group["rows"]]
                 self.assertEqual({r["k"] for r in rows}, {3})
                 self.assertEqual(len(set(group["rows"])), len(rows))
-                scores = [r["expected"] for r in rows]
-                counts = Counter(score["status"] for score in scores)
+                scores = [check_by_hand(self.questions[r["question"]], r["response"], r["k"], r["id"])
+                          for r in rows]
+                counts = Counter(score[0] for score in scores)
                 expected = group["expected"]
                 for status in ("valid", "not_applicable", "missing"):
                     self.assertEqual(counts[status], expected[status])
-                for metric in ("recall", "precision"):
-                    values = [Fraction(s[metric]) for s in scores if s["status"] == "valid"]
+                for index, metric in enumerate(("recall", "precision"), 1):
+                    values = [s[index] for s in scores if s[0] == "valid"]
                     self.assertEqual(values.count(0), expected["zero"])
                     mean = str(sum(values) / len(values)) if values else None
                     self.assertEqual(mean, expected[metric], metric)
