@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { LocationQueryValue } from 'vue-router'
 import { dataSourceLabel, qualityApi } from '@/api'
@@ -132,14 +132,20 @@ function applyQuickFilter(patch: Record<string, string | undefined>): void {
 let request = 0
 async function loadBatch(batchId: string, refresh = false): Promise<void> {
   const current = ++request
-  if (!batchId) {
-    batch.value = null
-    loading.value = false
-    return
-  }
   loading.value = !refresh
   error.value = ''
   try {
+    if (!batchId || !batches.value.length) {
+      const items = await qualityApi.listBatches()
+      if (current !== request) return
+      batches.value = items
+      if (!batchId) {
+        if (!items.length) throw new Error('没有可用批次')
+        // 路由更新后由下方 watch 加载详情，保留已有筛选条件。
+        await router.replace({ path: '/', query: { ...route.query, batch: items[0].batchId } })
+        return
+      }
+    }
     const result = await qualityApi.getBatch(batchId)
     if (current === request) batch.value = result
   } catch (caught) {
@@ -174,21 +180,6 @@ function openCase(caseId: string): void {
     params: { batchId: batch.value.batchId, caseId },
   })
 }
-
-onMounted(async () => {
-  try {
-    batches.value = await qualityApi.listBatches()
-    if (!batches.value.length && !selectedBatchId.value) {
-      error.value = '没有可用批次'
-      return
-    }
-    if (!selectedBatchId.value) {
-      await router.replace({ path: '/', query: { ...route.query, batch: batches.value[0].batchId } })
-    }
-  } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : '读取批次列表失败'
-  }
-})
 
 watch(
   selectedBatchId,
@@ -278,7 +269,7 @@ watch(
       </section>
 
       <RetryRun :key="batch.batchId" :id="batch.batchId" :failures="batch.cases.filter(c => c.finalFailed).length"
-        @refresh="loadBatch(selectedBatchId, true)" />
+        :refresh="() => loadBatch(selectedBatchId, true)" />
       <div
         class="scope-banner"
         :class="{ 'is-filtered': hasActiveFilters }"
