@@ -188,3 +188,27 @@ R2 在 `GET /runs/{run_id}`、`?recompute=true` 及 `GET /api/v1/evaluation/batc
 **上游确认未受理**时传 `{"request_id":"req-01","decision":"not_received","evidence_ref":"check-02"}`，不得附回执。返回 200 和 `{"request_id":"req-01","status":"failed","decision":"not_received"}`。此时才可选中该题调用 `/retry`。
 
 核验本身不发新问答。单题明细 `attempts[].resolution` 记录 decision、evidence_ref、created_at 和规范化的 response。原始尝试保留，顶层 response 和 scores 显示核验结果。过期或重复提交的核验请求返回 409。启用裁判时，原配置变更或批次中仍有题正在执行，补录也返回 409。全部题目结束后看板可查。
+
+## R3 趋势、对比与复测
+
+批次列表与详情路径不变。详情增加 `config`、`cases[].case.source_anchor`、`cases[].version_confirmed` 与 `cases[].attribution`。新增字段均为增量，旧轮次无确认值时返回 null。前端以批次顶层 k 计分，`config.requested_top_k` 是请求数，`config.top_k` 是已知生效数。不要根据排名条数或阶段名推断重排开关。案例、状态码与字段见 [R3 API 契约](../delivery/r3-experiments-api.md)。
+
+| 操作 | 路径 | 核对要点 |
+| --- | --- | --- |
+| 趋势与配置 | GET /experiments/trends、GET /experiments/runs/{run_id}/config | 已结束轮次按时间升序。无有效样本的 mean 为 null，valid 为 0 |
+| 固定对比 | POST /experiments | 传 baseline_run_id 与 experiment_run_id，可指定 factor 与 scenario。返回 201 和独立的 experiment_id |
+| 查看报告 | GET /experiments/{experiment_id}/report、GET /experiments/{experiment_id}/report.docx | 从同一份冻结快照读取。按题号、尝试号和修订号回查 |
+| 退步清单 | GET /experiments/{experiment_id}/regressions?metric=recall | 只选该指标共同有效且实验分低于基线的题 |
+| 复测 | POST /experiments/retests、GET /experiments/retests/{run_id} | 202 后也可轮询 GET /runs/{run_id}，处理完成后查看 retest.items |
+
+模拟回放先按生效的 `top_k` 截断排名，未声明时使用请求数，再按独立的 k 计分。对比时还需核对 `policy` 中的超时、并发、重试和幂等开关。以实验报告的 `other_changes`、`multi_factor_warning` 和 `warnings` 为准，Word 共用同一份限制说明。
+
+新快照的 `change_summary` 依次汇总 `changed_factors` 和 `other_changes`。两轮各自满足请求数、生效数和计分位置相等且候选数无冲突时，按默认联动计一项。其余情况下独立变化的计分位置记入 `other_changes`。页面和 Word 读取保存的摘要，旧快照仅按已有变化键显示，不回写。见[判定示例与正式题集导入](../delivery/r3-experiments-api.md#正式-50-题的导入与重标)。
+
+四项指标按题号独立取交集。两轮计分 k 不同，检索指标在较小 k 处按原排名先截断再去重。换题集、换索引或改变分块时，需核对原问题、标答、历史、场景、分库及重标的同一原文锚点。看板逐题的 `scenario` 和 `case.scenario` 及实验对齐均将 single_hop 归入 direct，运行明细保留原名。跨粒度的检索分仅供观察。没有上下文时保留可计算的检索分与相关性，忠实度和失败归因分别按缺失与证据不足处理。
+
+对比页与 Word 使用同一 `experiment_id`。检索分和归因共用 `common_k`。从报告的 `metrics.<指标>.cases[]` 取 `baseline_attribution` 和 `attribution`，分别表示基线侧和实验侧。批次详情、报告 `trace` 与生成指标保留原始 k 的归因。
+
+普通 `/runs/{run_id}/retry` 只重跑最终失败题。复测为实验轮题集的退步子集创建独立运行，计分 k 与共同截断位置一致。指定的原始题号或报告题号须唯一，重名指向不同题时整批返回 409 `ambiguous_case_id`，不创建运行。复测不回填原批次、不扩大旧分母。真实模式仍只发 question、kb、top_k，遵循 R2 的核验、预算和重试约束。
+
+复测页按报告题号和指标读取 `GET /runs/{run_id}` 的 `retest.items[].verdict`、`reason` 和 `conflicts`。实验或复测的生效上限与请求冲突、真实上限未确认或回传的配置发生冲突时，该题保留实测分并判为 `incomparable`。不得仅用分数大小重新判定，也不能将单题冲突套用到整批。见 [R3 逐题复测规则](../delivery/r3-experiments-api.md#3-筛选退步题与复测)。

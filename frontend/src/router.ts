@@ -5,6 +5,8 @@ import DetailView from '@/views/detail/DetailView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: '/experiments', name: 'experiments', component: () => import('@/views/ExperimentsView.vue') },
+    { path: '/report', name: 'report', component: () => import('@/views/ExperimentsView.vue') },
     {
       path: '/',
       name: 'dashboard',

@@ -75,6 +75,10 @@ export interface BusinessObservation {
 }
 
 export interface EvaluationCase {
+  attemptId?: string
+  attribution?: import('./experiments').Cause
+  anchor?: string
+  historyKey?: string
   judgment?: import('./judgment').Judgment
   finalFailed?: boolean
   business?: BusinessObservation | null
@@ -98,6 +102,7 @@ export interface EvaluationCase {
 }
 
 export interface BatchMeta {
+  settings?: import('./experiments').Settings
   batchId: string
   title: string
   datasetVersion: string

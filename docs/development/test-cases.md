@@ -1,10 +1,10 @@
-# R1/R2 质量验收用例与手算记录
+# R1–R3 质量验收用例与手算记录
 
 [Issue #13](https://github.com/garry7889/QualityGuardian/issues/13) · QA-01 · [PR #16](https://github.com/garry7889/QualityGuardian/pull/16) · 2026-12-29
 
 > R2 验收章节（第 7–13 节）由 [Issue #35](https://github.com/garry7889/QualityGuardian/issues/35) 接续，覆盖自动裁判、RAGAS 对照、自动重试/人工重跑、核验回执、人工复核、场景分组与 Q5 联调边界。执行记录见 [r2-qa-retest.md](r2-qa-retest.md)。第 14 节记录 [#46 补验](us26-acceptance.md)，包含升级迁移和新增的 2 项 HTTP 测试。
 
-第 1–6 节保留 R1 初测记录。当前集成版本的 H01–H10 及两项重跑恢复已通过，R2 前端专项覆盖进度见第 11 节。真实 Q5 待执行。
+第 1–6 节保留 R1 初测记录。当前集成版本的 H01–H10 及两项重跑恢复已通过，R2 前端专项覆盖进度见第 11 节。[第 15 节](#15-r3-实验退步复测与报告导出)记录 R3 手算与自动化用例。真实 Q5 由 [#51](https://github.com/garry7889/QualityGuardian/issues/51) 接续。
 
 依据 [F03–F06 需求说明](../../request/T7-3质量卫士需求分析说明书.docx)、[概要设计第 9–13 节](T7-3-质量卫士概要设计说明书.docx)、[样例约定](contract.md) 和 [R1 任务单](r1-plan.md)。接口以 [12 月 28 日联调记录](../collaboration/README.md) 为准。
 
@@ -231,3 +231,70 @@ R2 默认不启用裁判。以下用例在测试环境中替换外部 HTTP，但
 | J3-10 | Q1 同一 B 块分别对应周期（支持）和类别（不支持）。修订时尝试漏项、重复周期或替换类别，再保留两项修改判定。 | 前三种返回 422，历史仍只有第 1 版，支持 1/2。完整修订返回 201，测试将周期改判为不支持后为 0/2。保留两版，运行、重算和看板一致。 |
 | J3-11 | 同请求的首字、结束、总耗时分别为 850/900/100、850/900/875、850/缺失/100 ms。另测 850/900/1000、0/0/0、缺失/900/1000 ms。 | 前三组返回 422 且不创建运行。后三组合法，首字分别为 850、0、未采集，总耗时分别为 1000、0、1000 ms。 |
 | J3-12 | `test_citation_boundary_with_identical_mock_and_qa_inputs` 对 Mock 与本地模拟 QA 分别输入相同的有效编号但原文不支持、未知引用、跨库引用、版本冲突四组数据。 | 首组均计错，无效对为 0。中间两组 Mock 映射后计错，QA 按 K05 整题排除。末组均排除。逐组核对[完成数、排除原因、引用分母与无效对数](us26-acceptance.md#引用对照结果)，重算与看板一致。 |
+
+## 15. R3 实验、退步复测与报告导出
+
+[复测结果与第二人抽检](r3-qa-retest.md) · [对比单测](../../backend/tests/unit/test_r3_comparison.py) · [接口测试](../../backend/tests/integration/test_r3_api.py) · [HTTP 与页面](../../frontend/qa/r3-http.spec.js)
+
+### R3-F01　趋势与逐项交集（US19、US20、US21）
+
+**独立手算。** `test_r3_qa_hand_calculated_intersections` 在对比层给定两轮评分记录。均选多跳，题号并集为 Q1–Q4。两轮请求上限均为 3，基线 A 计分 k 为 2，实验 B 为 3，所以 `common_k = min(2, 3) = 2`。排名中的 A、B、C 是知识块编号。先保留前两位，再去重，不能用第三位填补重复项。召回分母为去重参考块数，精确率分母恒为 2。
+
+| 题号 | 参考块 | 基线原排名 → 去重结果 | 实验原排名 → 去重结果 | 召回 A → B | 精确 A → B |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | A、B | A B C → A B | B B A → B | 1 → 1/2 | 1 → 1/2 |
+| Q2 | B | 空数组 → 空集 | B C B → B C | 0 → 1 | 0 → 1/2 |
+| Q3 | A、B | 缺排名 | A B C → A B | 排除 → 1 | 排除 → 1 |
+| Q4 | A、B | B C A → B C | A B C → A B | 1/2 → 1 | 缺分 → 1 |
+
+Q1 实验原生 k=3 时可命中两块，在共同位置只能命中 B。Q2 的空数组产生有效零分。Q4 人为移除基线精确率分值，即使有排名也不补分，用来验证一项缺分不会拖走其他指标。生成分由下表直接给定，不从检索结果推算。
+
+| 题号 | 忠实度 A → B | 相关性 A → B |
+| --- | --- | --- |
+| Q1 | 1/2 → 1 | 1 → 1/2 |
+| Q2 | 1 → 缺上下文 | 0 → 1/2 |
+| Q3 | 1 → 1/2 | 1/2 → 0 |
+| Q4 | 0 → 1/2 | 1 → 裁判失败 |
+
+每项只在其共同有效题内分别求均值，差值为 B 减 A。单测逐题核对分数、排除侧与原因，再核对均值和差值。
+
+| 指标 | 共同有效题 | 排除题及原因 | 基线均值 | 实验均值 | 差值 | 有效 + 排除 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Recall@2 | Q1、Q2、Q4 | Q3 基线 `missing_ranking` | (1+0+1/2)/3 = 1/2 | (1/2+1+1)/3 = 5/6 | +1/3 | 3+1=4 |
+| Precision@2 | Q1、Q2 | Q3 基线 `missing_ranking`，Q4 基线 `missing_score_value` | (1+0)/2 = 1/2 | (1/2+1/2)/2 = 1/2 | 0 | 2+2=4 |
+| Faithfulness | Q1、Q3、Q4 | Q2 实验 `context_missing` | (1/2+1+0)/3 = 1/2 | (1+1/2+1/2)/3 = 2/3 | +1/6 | 3+1=4 |
+| Relevancy | Q1、Q2、Q3 | Q4 实验 `judge_failed` | (1+0+1/2)/3 = 1/2 | (1/2+1/2+0)/3 = 1/3 | −1/6 | 3+1=4 |
+
+**控制变量和排除反例**使用独立的接口输入。
+
+| 自动化用例 | 操作与期望 |
+| --- | --- |
+| `test_trends_common_cut_and_independent_judge_exclusions` | 只改变 top-k，检查趋势及配置接口。实验缺上下文，忠实度有效数 0、均值为空。相关性仍可比，差值 −0.5。实验单轮召回为 1，共同 k 下为 0.5。仅选拒答时无交集。 |
+| `test_relabel_by_source_and_case_and_warn_multiple_changes` | 分块 512 改为 256，同时打开重排，需警告多项变化。Q1 位置锚点一致，改用新块 X、Y 后召回增加 0.5。Q2 锚点不同、Q3 缺锚点，均记 `anchor_unaligned`。Q4 改题干记 `case_changed`。检索 1+3=4，`cross_granularity=true` 时仅两项检索为 `observation_only`。 |
+
+### R3-F02　归因和退步三轮复测（US27、US28）
+
+`test_attribution_requires_evidence` 以 A、B 为参考块，k=2，默认已确认版本、正常作答且相关性为 0.5。`test_no_omission_inferred_from_refusal_or_missing_evidence` 检查证据不足时不能推断漏答。
+
+| 排名与入模证据 | 预期归因和反例 |
+| --- | --- |
+| 缺排名，或仅命中 A 且上下文为空白，或未确认版本 | `insufficient_evidence`。即使少了 B，也先处理证据不足。 |
+| 排名 [A] 或 []，有非空上下文 | `retrieval_miss`。空排名与缺排名不同。 |
+| [A,B]，正文只定位到 A | `context_lost`。即使引用列出 B，也不能代替实际入模正文。 |
+| [A,B]，两段正文均可定位，B 仅有换行差异 | `generation_omission`。换为拒答或相关性未运行时回到 `insufficient_evidence`。 |
+
+`test_retest_subset_idempotency_three_verdicts_and_frozen_scores` 另建四道参考块均为 A、B 的题。基线 k=2，均返回 [A,B]。实验 k=3，Q1–Q3 返回 [A,C,B]，Q4 保持 [A,B]。共同位置为 2，按召回筛选只得到前三题。
+
+| 题号 | 复测排名 | 召回 A → B → R | 期望 |
+| --- | --- | --- | --- |
+| Q1 | [A,B] | 1 → 0.5 → 1 | `recovered`，恢复至基线即可 |
+| Q2 | [C] | 1 → 0.5 → 0 | `still_regressed` |
+| Q3 | 缺排名 | 1 → 0.5 → 无分 | `incomparable`，保留缺值 |
+| Q4 | 不执行 | 1 → 1 → 无 | 未退步，强选返回 409 |
+
+- 同一复测操作号重提相同内容返回同一运行，改筛选后复用该号返回 409。成功题走普通 `/retry` 返回 409。按全部指标重复选择 Q1 时只执行一题，返回两项判定。复测前后逐一读取 A、B 与实验快照 E，内容不变。
+- `test_retest_cap_conflict_keeps_measured_score_and_history` 验证反例。三轮分值 1 → 0 → 1，复测生效 top-k 从 1 漂移到 3，保留实测 1，因 `configuration_conflict` 仍判不可比。
+
+### R3-F03　脱敏报告（US22、US23）
+
+[HTTP 首条用例](../../frontend/qa/r3-http.spec.js) 固定同一快照核对页面、JSON 与 Word。Q1 参考块为 A、B，基线 [A,B,C]、实验 [B,C,A]，共同 k=2。两项检索均为 1.000 → 0.500，差值 −0.500，共同 1、排除 0。裁判关闭，两项生成均无分，共同 0、各排除 1。核对配置、多因素警告、限制与结论。后端 `test_export_safe_projection_and_word_table` 另向输入及复核备注写入合成标记，扫描全部压缩包成员和 JSON。任一标记泄露或缺值变成 0.000 均失败。详见[报告验算](r3-qa-retest.md#报告验算)。

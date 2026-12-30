@@ -13,6 +13,8 @@ export interface QualityApi {
 }
 
 export interface RawCase {
+  history?: unknown[]
+  source_anchor?: string
   case_id: string
   index_version: string
   scenario: string
@@ -67,6 +69,8 @@ export interface RawChunkSet {
 }
 
 export interface RawCaseBundle extends RawJudgment {
+  attempt_id?: string
+  attribution?: string
   case: RawCase
   response: RawResponse
   business?: BusinessObservation | null
@@ -77,6 +81,13 @@ export interface RawCaseBundle extends RawJudgment {
 }
 
 export interface RawBatchMeta {
+  config?: {
+    judge_status?: string; top_k?: number; chunk_size?: number; rerank?: boolean
+    requested_top_k?: number; conflicts?: string[]; ranking_stage?: string
+    policy?: { timeout?: number; concurrency?: number; retries?: number; idempotent?: boolean }
+  }
+  multi_factor_warning?: boolean
+  cross_granularity?: boolean
   batch_id: string
   title: string
   dataset_version: string

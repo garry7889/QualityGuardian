@@ -53,6 +53,19 @@ class Run(Model):
         table = "evaluation_run"
 
 
+class Experiment(Model):
+    """One immutable comparison, including selected attempts and score revisions."""
+
+    id = fields.CharField(32, primary_key=True, default=new_id)
+    baseline = fields.ForeignKeyField("models.Run", related_name="baseline_experiments")
+    experiment = fields.ForeignKeyField("models.Run", related_name="experiments")
+    report = fields.JSONField()
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "experiment_report"
+
+
 class RunCase(Model):
     run = fields.ForeignKeyField("models.Run", related_name="items")
     case = fields.ForeignKeyField("models.Case", related_name="items")

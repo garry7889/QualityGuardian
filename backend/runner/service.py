@@ -39,6 +39,7 @@ class StartRun(Input):
     dataset_version_id: mock.Identifier
     operation_id: mock.Identifier = Field(default_factory=new_id)
     k: int = Field(default=3, ge=1, le=8)
+    top_k: int | None = Field(default=None, ge=1, le=8)
     ranking_stage: mock.Identifier = DEFAULT_STAGE
     adapter: Literal["mock", "qa"] = "mock"
     judge: bool = False
@@ -53,12 +54,17 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.ExampleResponse] | 
     if not dataset.published_at:
         raise HTTPException(409, "not_published")
     if body.adapter == "qa":
-        if body.responses is not None or body.mock_timeouts or body.ranking_stage != DEFAULT_STAGE:
+        if (
+            body.responses is not None
+            or body.mock_timeouts
+            or body.ranking_stage not in (DEFAULT_STAGE, "final")
+        ):
             raise HTTPException(422, "invalid_qa_parameters")
         if "snapshot" not in dataset.report.get("manifest", {}):
             raise HTTPException(409, "published_export_required")
     config = {
         "k": body.k,
+        "top_k": body.top_k or body.k,
         "ranking_stage": body.ranking_stage,
         "adapter": body.adapter,
         "judge_status": "enabled" if body.judge else "not_run",
@@ -105,9 +111,16 @@ async def start(body: StartRun) -> tuple[Run, dict[str, mock.ExampleResponse] | 
             previous = await Run.get_or_none(operation_id=body.operation_id)
             if not previous:
                 raise
-    previous_config = {"ranking_stage": DEFAULT_STAGE, "mock_timeouts": {}, **previous.config}
-    if previous.dataset_id != body.dataset_version_id or any(
-        previous_config.get(k) != v for k, v in config.items()
+    previous_config = {
+        "ranking_stage": DEFAULT_STAGE,
+        "mock_timeouts": {},
+        "top_k": previous.config["k"],
+        **previous.config,
+    }
+    if (
+        "retest" in previous.config
+        or previous.dataset_id != body.dataset_version_id
+        or any(previous_config.get(k) != v for k, v in config.items())
     ):
         raise HTTPException(409, "operation_id_conflict")
     return previous, None
@@ -125,6 +138,7 @@ def describe(run: Run) -> dict:
         "run_id": run.id,
         "dataset_version_id": run.dataset_id,
         "operation_id": run.operation_id,
+        "requested_top_k": run.config.get("top_k", run.config["k"]),
         "ranking_stage": ranking_stage(run),
         **{
             key: v
@@ -270,8 +284,14 @@ async def summary(run_id: str, recompute: bool = False) -> dict:
         for s in ("succeeded", "failed", "skipped", "pending", "pending_check")
     }
     progress["pending"] += progress["pending_check"]
+    linked = {}
+    if "retest" in run.config:
+        from backend.experiments.retests import results
+
+        linked["retest"] = await results(run.config["retest"], rows)
     return {
         **describe(run),
+        **linked,
         "total": len(rows),
         **progress,
         "processed": len(rows) - progress["pending"],

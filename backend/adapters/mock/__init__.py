@@ -14,7 +14,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
-from backend.adapters.qa import Question
+from backend.adapters.qa import EffectiveConfig, Question
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
 Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=r"^[^/\s]+$")]
@@ -52,6 +52,7 @@ class ExampleResponse(BaseModel):
     answer: str
     status: Literal["answered", "refused"]
     citations: list[ChunkID]
+    effective_config: EffectiveConfig | None = None
 
 
 def example_inputs() -> tuple[dict, dict]:
@@ -101,4 +102,11 @@ def reply(query: Question, fixture: ExampleResponse) -> dict:
     """The mock sees only the three outbound fields and its own reply fixture."""
     if not isinstance(query, Question):
         raise TypeError("expected a Question")
-    return fixture.model_dump(exclude_unset=True)
+    response = fixture.model_dump(exclude_unset=True)
+    # Limit the actual replay before scoring, attribution or common-k recuts.
+    # Keep the original fixture frozen and preserve missing versus empty ranks.
+    if fixture.ranked_chunk_ids is not None:
+        observed = fixture.effective_config.top_k if fixture.effective_config else None
+        limit = observed or query.top_k
+        response["ranked_chunk_ids"] = fixture.ranked_chunk_ids[:limit]
+    return response

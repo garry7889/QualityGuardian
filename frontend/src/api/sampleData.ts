@@ -1,3 +1,4 @@
+import { exampleRounds } from './r3Sample'
 import { createDemo } from './r2Sample'
 import exampleCase from '../../../examples/evaluation/case.json'
 import exampleExpected from '../../../examples/evaluation/expected.json'
@@ -515,7 +516,7 @@ const zeroBatch = batch(
 )
 
 const demo = createDemo(q1Batch)
-export const sampleBatches: EvaluationBatch[] = [demo.batch, q1Batch, statesBatch, refusalBatch, noValidBatch, zeroBatch]
+export const sampleBatches: EvaluationBatch[] = [demo.batch, q1Batch, statesBatch, refusalBatch, noValidBatch, zeroBatch, ...exampleRounds]
 
 function toMeta(batchItem: EvaluationBatch): BatchMeta {
   return {

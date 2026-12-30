@@ -128,6 +128,7 @@
   "cases": [
     {
       "case_id": "QG-001",
+      "source_anchor": "D02#故障代码 B2、D2@631fac0f2f7c4f6a2cbb817792f6e356c4f08a18f835780ccc81f79e4eb2a006",
       "scenario": "direct",
       "question": "ERR-1001 是什么，何时触发？",
       "ground_truth": "输入电压过低。持续低于 9 V 且超过 3 秒，两处均不含等号。",
@@ -192,6 +193,7 @@
     },
     {
       "case_id": "QG-002",
+      "source_anchor": "D01#§1 型号表 S 行@9d190feeba5f402cbe924e6e5197c9dfc860ab611428a7b257e6a040b318d18c",
       "scenario": "direct",
       "question": "GTE-3000S 的以太网口和典型功耗分别是多少？",
       "ground_truth": "4 个千兆口，典型功耗 9.2 W。",
@@ -247,6 +249,7 @@
     },
     {
       "case_id": "QG-003",
+      "source_anchor": "D01#§2 存储温度|D01#§2 工作温度@5cd70d2160081521de19d0684955fabbaf7212f52969f5add31d79d649cc9202",
       "scenario": "direct",
       "question": "GTE 系列的工作温度和存储温度分别是多少？",
       "ground_truth": "工作 −20 至 70 ℃，存储 −40 至 85 ℃，两种范围不能互换。",
@@ -317,6 +320,7 @@
     },
     {
       "case_id": "QG-004",
+      "source_anchor": "D01#§5 混合上报@97a0df2f3d17fdc5abb11da51cc9e6016265263098842169a206ecc4354f1f00",
       "scenario": "direct",
       "question": "采集组的混合上报怎样避免错过变化？",
       "ground_truth": "变化时立即上报，再以较长心跳周期兜底上报。",
@@ -371,6 +375,7 @@
     },
     {
       "case_id": "QG-005",
+      "source_anchor": "D02#故障代码 D6、F6@5cdb567c905508bff398e3b83ceda64ec87feacfae08385af853896962c59e45",
       "scenario": "direct",
       "question": "ERR-2007 的触发阈值是什么，是否影响采集？",
       "ground_truth": "剩余存储空间低于 10%，表中标为不影响采集。",
@@ -426,6 +431,7 @@
     },
     {
       "case_id": "QG-006",
+      "source_anchor": "D02#指示灯状态 A5–D5@fc746c7e1b36920d1449de47009e9b6cde7cf2a1cdaa28244ed6d8f6d6ab11cc",
       "scenario": "direct",
       "question": "SYS 快速闪烁时，指示灯表建议如何处理？",
       "ground_truth": "表示系统异常，先断电重启，仍异常则导出日志报修。",
@@ -489,6 +495,7 @@
     },
     {
       "case_id": "QG-007",
+      "source_anchor": "D03#验收表·断网补传@ae1dfae98d132fe7602883ee7f6adf9983f83fa7c1308a258205c47d8d980277",
       "scenario": "direct",
       "question": "现场验收如何检查断网补传？",
       "ground_truth": "断网 5 分钟后恢复，查询平台历史曲线，确认数据无缺口。",
@@ -551,6 +558,7 @@
     },
     {
       "case_id": "QG-008",
+      "source_anchor": "D03#§4 季度维护@8ae0e5e4c019d83a4d06241e41a921f5f9ef7b602a17bb7c80bc7e7a762ca6ca",
       "scenario": "direct",
       "question": "季度维护要核查的时间偏差与备份动作是什么？",
       "ground_truth": "核对系统时间偏差是否超过 1 分钟，导出一次完整配置备份。",
@@ -605,6 +613,7 @@
     },
     {
       "case_id": "QG-009",
+      "source_anchor": "D04#第五条@82000a68acd7fdc798bc52a88aac68bb21991d1eb1c774d9dc7a24445e4e4237",
       "scenario": "direct",
       "question": "未标注密级的文件如何处理，谁批准变更？",
       "ground_truth": "默认按内部处理，原创建者提出变更，部门负责人审批。",
@@ -667,6 +676,7 @@
     },
     {
       "case_id": "QG-010",
+      "source_anchor": "D04#第十条@4839b3a476dd6ffe6428a22635026420fcd1fbbc5c41f777521343df260c77d2",
       "scenario": "direct",
       "question": "转岗后由谁在多久内提交权限回收申请？",
       "ground_truth": "由原部门在转岗后 3 个工作日内提交。",
@@ -721,6 +731,7 @@
     },
     {
       "case_id": "QG-011",
+      "source_anchor": "D05#第八条@a03b08d72f2712dbc3dc3fb98b8a75cec984577954ab691c597c4269396b3fcb",
       "scenario": "direct",
       "question": "按员工手册，转正申请何时提交，谁填写意见和审批？",
       "ground_truth": "试用期届满前 15 个工作日提交，直属主管填写意见，部门负责人审批。",
@@ -783,6 +794,7 @@
     },
     {
       "case_id": "QG-012",
+      "source_anchor": "D05#第十七条@8310e293de4d7ed7592d111565af0d155835baef0aa68a196a25eebaf26fa36e",
       "scenario": "direct",
       "question": "按员工手册，销售岗与普通非售后岗位的月通讯补贴各多少？",
       "ground_truth": "销售岗每月 300 元，普通非销售、非售后岗位每月 100 元。",
@@ -837,6 +849,7 @@
     },
     {
       "case_id": "QG-013",
+      "source_anchor": "D06#p1 凭证|D06#p1 第二条一至二@424878c7bac3af8be280b67d152629c9fda13e26e8b2f8ec364298d7ac2363ed",
       "scenario": "direct",
       "question": "合同无特别约定，整机质保如何起算，凭证可顺延多久？",
       "ground_truth": "铭牌出厂日起 24 个月。有有效购买凭证可按购买日期起算，最长顺延 3 个月。",
@@ -913,6 +926,7 @@
     },
     {
       "case_id": "QG-014",
+      "source_anchor": "D06#p2 第五条三|D06#p2 运费续行@c00367d0c425b62249a196d5d4b9a9c4caedd54c40dae37805a5e6a2da9bd26d",
       "scenario": "direct",
       "question": "合同无特别约定，质保外寄修的运费由谁承担？",
       "ground_truth": "客户承担寄出，公司承担寄回。",
@@ -982,6 +996,7 @@
     },
     {
       "case_id": "QG-015",
+      "source_anchor": "D07#第四部分第 2 项@0b83829e03c8915a9470caace2701ea71997b2823deb2c9c8f36c74c8252d120",
       "scenario": "direct",
       "question": "升级前要导出多久的日志，用于什么？",
       "ground_truth": "最近 7 天，便于升级后对比。",
@@ -1036,6 +1051,7 @@
     },
     {
       "case_id": "QG-016",
+      "source_anchor": "D08#第三部分紧急备件@541702088daa7affbb576261be70bd14842a8fbdef0d6286c5e9b608894362ad",
       "scenario": "direct",
       "question": "按备件说明，紧急发货有什么资格、时间与费用条件？",
       "ground_truth": "签年度服务协议可申请。当日 15:00 前下单可当日发出，加收 15% 加急费。",
@@ -1098,6 +1114,7 @@
     },
     {
       "case_id": "QG-017",
+      "source_anchor": "D09#FAQ Q3@2b42b8b413cbba405ea169600597f6966639e2ed796a2321435fada22c418c82",
       "scenario": "direct",
       "question": "按 FAQ，意向客户能试用多久，结束后如何处理？",
       "ground_truth": "可申请 30 天，销售经理审批。结束后 7 日内返还或转采购。",
@@ -1160,6 +1177,7 @@
     },
     {
       "case_id": "QG-018",
+      "source_anchor": "D10#第三条@e3370e20d62645b42e893ca1882c4c70926fd076cbc7c2777038e43230bf5944",
       "scenario": "direct",
       "question": "紧急出差先行出发后多久必须补交申请？",
       "ground_truth": "出发后 1 个工作日内补交。",
@@ -1206,6 +1224,7 @@
     },
     {
       "case_id": "QG-019",
+      "source_anchor": "D10#第十二条@4027931599ad406845ee583a32fd093e8c03046557c33b4f84d4e65e32c35975",
       "scenario": "direct",
       "question": "按差旅制度，预借款上限和核销时限是什么？",
       "ground_truth": "不超过预计费用的 80%，出差结束后 10 个工作日内核销。",
@@ -1260,6 +1279,7 @@
     },
     {
       "case_id": "QG-020",
+      "source_anchor": "D11#第一条@9d5be3cba3a02adc76f65838d1a480122aaf273da11a86c5a45848c6fa68e468",
       "scenario": "direct",
       "question": "企业微信与门禁考勤不一致时，以谁为准？",
       "ground_truth": "以企业微信记录为准，门禁记录用于异常核查。",
@@ -1314,6 +1334,7 @@
     },
     {
       "case_id": "QG-021",
+      "source_anchor": "D01#§1 型号表|D02#故障代码 A13、E13@bfb0b9e80ce93de9a40c811a9c86445a1f9ba022cb996e78152fc2b380f1d7b8",
       "scenario": "multi_hop",
       "question": "某网关型号表标称 4GB 内存、16GB 存储。若配置 5200 点，会对应哪个超限代码？",
       "ground_truth": "先识别为 GTE-3000S，再查上限 5000 点。5200 超限，对应 ERR-5022。",
@@ -1400,6 +1421,7 @@
     },
     {
       "case_id": "QG-022",
+      "source_anchor": "D01#§1 型号表|D01#§5 缓存|D02#故障代码第16行@5cfa029b1dd5ac9d5f1df747f48c566035af2549cc9c1c727f013915f5e74dd3",
       "scenario": "multi_hop",
       "question": "一台型号表中典型功耗为 15.8 W 的网关，断网缓存多少条，写满对应哪个代码？",
       "ground_truth": "型号为 GTE-3000Pro，缓存 500 万条。达到上限触发 ERR-6012。",
@@ -1502,6 +1524,7 @@
     },
     {
       "case_id": "QG-023",
+      "source_anchor": "D01#§2 工作温度|D03#§1 作业前确认@80f58e7869f6fd2990d4d651a962a85fbb1c068793a3bc110d6149153d899a8d",
       "scenario": "multi_hop",
       "question": "现场长期 65 ℃，能否只凭产品工作温度范围判定满足安装要求？",
       "ground_truth": "不能。65 ℃ 在手册 −20 至 70 ℃ 内，但超过指导书长期不超过 60 ℃ 的选址条件。",
@@ -1586,6 +1609,7 @@
     },
     {
       "case_id": "QG-024",
+      "source_anchor": "D01#§2 输入电压|D03#验收表·供电@daff8eb0d08832c7fc06fcfdc23ff2e506c7f3849a80091bd38393692eeb6489",
       "scenario": "multi_hop",
       "question": "端子实测 20 V，是否既符合输入范围也通过现场供电验收？",
       "ground_truth": "20 V 在 DC 9–36 V 范围内，但验收要求端子 22–26 V，不能通过该项验收。",
@@ -1670,6 +1694,7 @@
     },
     {
       "case_id": "QG-025",
+      "source_anchor": "D02#故障代码 E7|D03#§2 步骤4@0cc90d0ac8997e762d81157a07f8618ff44050ba41621af82accb52f1a986841",
       "scenario": "multi_hop",
       "question": "若出现 ERR-3011，排查到最后一项时，应核对总线哪两处及什么阻值？",
       "ground_truth": "故障表最后一项是终端电阻缺失。按安装指导核对 RS485 总线两端，各启用 120 Ω。",
@@ -1745,6 +1770,7 @@
     },
     {
       "case_id": "QG-026",
+      "source_anchor": "D02#故障代码第12行|D07#第一部分跨版本@f03f7dacb1cc793f22d558996606f4994f9d0cfe89ee5108030407cbcd593fea",
       "scenario": "multi_hop",
       "question": "跨大版本后出现 ERR-5021，从 2.x 恢复后应沿什么路径升级至 3.0.0？",
       "ground_truth": "故障表提示协议栈不兼容，先回退。版本说明要求先经 2.9.20 过渡，再到 3.0.0。",
@@ -1820,6 +1846,7 @@
     },
     {
       "case_id": "QG-027",
+      "source_anchor": "D08#价格说明|D08#第二部分串口端子|D09#FAQ Q2@5952fffa394365d0aa6e2d9272b97f18240a79c03edc3d781428be14947f56e0",
       "scenario": "multi_hop",
       "question": "按 FAQ，GTE-3000S 标配几个串口端子？按 5 针备件换新，每个及全部含税参考价各多少？",
       "ground_truth": "包装内有 4 个串口端子，每个参考价 18 元，合计 72 元含税。实际以下单当日价格为准。",
@@ -1927,6 +1954,7 @@
     },
     {
       "case_id": "QG-028",
+      "source_anchor": "D06#p1 第二条三|D08#价格说明|D08#第二部分适配器|D09#FAQ Q2@9074d92ebb523dcb1ac566ae475b18a7661f00342bbad91f4b1f5fdcb0e1b7b0",
       "scenario": "multi_hop",
       "question": "无另约时，标准包装中的 24V/2A 适配器保修多久，另购一个含税参考价多少？",
       "ground_truth": "确认包装为该适配器。配件保修 12 个月，目录含税参考价 120 元，实际价以下单日为准。",
@@ -2048,6 +2076,7 @@
     },
     {
       "case_id": "QG-029",
+      "source_anchor": "D05#第十七条|D11#第六条@9a4ae70841763788a28f0439b9aca7c64aaa79c311ae7bbee33451fe944f7ae1",
       "scenario": "multi_hop",
       "question": "按公司制度，在客户现场连续满 5 个工作日，出勤谁确认，驻场日补贴是多少？",
       "ground_truth": "项目经理在周报统一确认。差旅制度衔接员工手册，满 5 个工作日按每日 150 元。",
@@ -2140,6 +2169,7 @@
     },
     {
       "case_id": "QG-030",
+      "source_anchor": "D05#第十二条|D11#第七条@f71144510445e78efd5647e3a1ac0083576e9004a41ca45b61febcd3f08e4926",
       "scenario": "multi_hop",
       "question": "按制度，已获弹性工时批准的研发人员 9:45 到岗并工作满 8 小时，如何判定？仍须遵守什么时段？",
       "ground_truth": "9:45 在 8:30–10:00 内，满 8 小时不单计迟到。10:00–16:00 是核心时段，不得无故缺勤。",
@@ -2224,6 +2254,7 @@
     },
     {
       "case_id": "QG-031",
+      "source_anchor": "D11#第九条|D11#第八条@060c7594523f4b44b319b1fa5e120ccfdb5036f59ab4737eb12223c74af7c0c9",
       "scenario": "multi_hop",
       "question": "某员工累计工龄 12 年、本公司司龄 2 年，当年尚未休假。按资料可合用多少天年假？",
       "ground_truth": "法定年休假 10 天，额外福利年假 2 天，合计 12 天。福利年假当年有效。",
@@ -2315,6 +2346,7 @@
     },
     {
       "case_id": "QG-032",
+      "source_anchor": "D10#第六条一类城市行|D10#第六条标题|D10#第六条超标规则@02c95272f38761d77a7728f278a8332bf9eeb200c0989d04a9db1a5e86f30817",
       "scenario": "multi_hop",
       "question": "普通员工在深圳住一晚 620 元且未事先申请超标，按制度可报多少，自付多少？",
       "ground_truth": "深圳属一类城市，普通员工上限 500 元。事后补报按上限，报销 500 元，自付 120 元。",
@@ -2418,6 +2450,7 @@
     },
     {
       "case_id": "QG-033",
+      "source_anchor": "negative:D01#海拔4700米吞吐量@57ecbd66caf80521960416112fb1d9c3699240752cbf77fb02c137b0a9cf1779",
       "scenario": "refusal",
       "question": "GTE-3000Pro 在海拔 4700 米运行时厂商保证的精确吞吐量是多少？",
       "ground_truth": "缺少指定海拔的吞吐量保证值，不能用点位数推算。需提供对应工况测试报告。",
@@ -2538,6 +2571,7 @@
     },
     {
       "case_id": "QG-034",
+      "source_anchor": "negative:D02#全国月度故障次数@af2e461d8931c00bbc9e8980804de03a45ede8712145c35c93d1460b8871565c",
       "scenario": "refusal",
       "question": "ERR-1001 在上个自然月全国实际发生了多少次？",
       "ground_truth": "速查表只给故障定义，缺少统计周期内全国事件记录，无法给出次数。",
@@ -2658,6 +2692,7 @@
     },
     {
       "case_id": "QG-035",
+      "source_anchor": "negative:D03#设备维护工单日期@378c991b56877e48556a64e18ba40d89e15110bf6f858ba6aac258424a7c152f",
       "scenario": "refusal",
       "question": "这台未提供序列号的网关上次季度维护是哪一天？",
       "ground_truth": "只有维护规范，没有设备标识及工单，无法确定日期。",
@@ -2778,6 +2813,7 @@
     },
     {
       "case_id": "QG-036",
+      "source_anchor": "negative:D04#下季度采购品牌@a6724ff84c83b75c2376c4410b8cabf3131a40672131d911bfc4cf949210ad0d",
       "scenario": "refusal",
       "question": "公司下一季度确定采购哪一品牌的终端软件？",
       "ground_truth": "规范不能证明未来采购决定，缺审批结果和采购清单。",
@@ -2898,6 +2934,7 @@
     },
     {
       "case_id": "QG-037",
+      "source_anchor": "negative:D05#年度体检定点医院@35467b2f60cbaec26283dc7470f1e635d88e6c63ebcc0e090f3cd47c8fed31ea",
       "scenario": "refusal",
       "question": "公司下一次年度体检确定在哪一家具体医院举办？",
       "ground_truth": "手册说明福利，未提供该次活动通知或医院安排。",
@@ -3018,6 +3055,7 @@
     },
     {
       "case_id": "QG-038",
+      "source_anchor": "negative:D06#特约延保截止日期@cf5e509e1ab5883b6130dc485612ab531468ae8e37b0f5ae072d26831da4f604",
       "scenario": "refusal",
       "question": "合同没有给出，能确认某客户单独约定的延保截止日期吗？",
       "ground_truth": "通用条款不能确定特约期限，需核对客户合同或补充协议。",
@@ -3138,6 +3176,7 @@
     },
     {
       "case_id": "QG-039",
+      "source_anchor": "negative:D07#6.8.99@9030e0eff6cf382a0f953c759384ed07518d6d5aae03365bf0f2c16e1fed77cb",
       "scenario": "refusal",
       "question": "固件 6.8.99 正式版已确定的发布时间是哪天？",
       "ground_truth": "资料未给该版本的正式发布计划，不能按旧版本日期推算。",
@@ -3258,6 +3297,7 @@
     },
     {
       "case_id": "QG-040",
+      "source_anchor": "negative:D08#主板实时库存数量@4d02ffc041ebf543c79850f8d46971460fc1c31e033f9c80f509ffb1e4eac0be",
       "scenario": "refusal",
       "question": "今天仓库实际有多少块可立即发出的 GTE-3000S 主板？",
       "ground_truth": "目录和供货周期不能证明实时库存，需要库存系统当日记录。",
@@ -3378,6 +3418,7 @@
     },
     {
       "case_id": "QG-041",
+      "source_anchor": "negative:D09#150台确切到货日@53222647f53e8a249e6696f0d1d392e4d794261c1f0d9f4f385c0ccdee29f17a",
       "scenario": "refusal",
       "question": "一次订购 150 台定制网关，能保证在哪一天精确送达吗？",
       "ground_truth": "超过 100 台需另行确认，缺少订单排期和物流信息，不能承诺日期。",
@@ -3499,6 +3540,7 @@
     },
     {
       "case_id": "QG-042",
+      "source_anchor": "negative:D10#个人实际到账时刻@2425978ab47943b22769c857820e3b50bedb6f833cfd58fce7cf81c29cf87e16",
       "scenario": "refusal",
       "question": "仅凭差旅制度，能查到我上周那笔报销的实际银行到账时间吗？",
       "ground_truth": "制度只有付款安排，缺少具体单据审核与银行流水，不能确定。",
@@ -3619,6 +3661,7 @@
     },
     {
       "case_id": "QG-043",
+      "source_anchor": "D01#§4 点位上限@7e16ce5fca2d1948fa8fa22dfa476665af626f5b3bd9c68f502d6d959bec03f0",
       "scenario": "coreference",
       "question": "它最多能配多少个采集点？",
       "ground_truth": "GTE-3000Pro 上限为 20000 点。",
@@ -3674,6 +3717,7 @@
     },
     {
       "case_id": "QG-044",
+      "source_anchor": "D02#故障代码 A8、D8@3f4e10d71804c4643f5d2bdbbaad2ddf05f1e06809653613230effe63c7e10c2",
       "scenario": "coreference",
       "question": "这个告警的触发条件是什么？",
       "ground_truth": "ERR-3012 的条件为 10 分钟内 CRC 校验失败率超过 5%。",
@@ -3745,6 +3789,7 @@
     },
     {
       "case_id": "QG-045",
+      "source_anchor": "D03#验收表·串口通信@534a7be5fecebd950a86681d16f7506afe4c6506655bde33c3351e0a25e729c5",
       "scenario": "coreference",
       "question": "这项测试要观察多久，什么结果算合格？",
       "ground_truth": "观察 10 分钟，各从站超时率低于 1%。",
@@ -3809,6 +3854,7 @@
     },
     {
       "case_id": "QG-046",
+      "source_anchor": "D04#第十五条@cb7236dd53cdb6e75041f914cc64b3a2f940474adf2611b85aa93e47218d3149",
       "scenario": "coreference",
       "question": "它能不能访问公司内部系统？",
       "ground_truth": "访客 Wi-Fi 仅可访问互联网，不能访问任何内部系统。",
@@ -3864,6 +3910,7 @@
     },
     {
       "case_id": "QG-047",
+      "source_anchor": "D08#第三部分常备件@71f3943980753dae68f1f189611f5689af51e6408c4c1b7906b5d0b24acea260",
       "scenario": "coreference",
       "question": "这款备件正常付款后多久发货？",
       "ground_truth": "常备备件付款后 2 个工作日内发货。",
@@ -3925,6 +3972,7 @@
     },
     {
       "case_id": "QG-048",
+      "source_anchor": "D07#Web 升级步骤4@a7af713090bf08f21e231b3a2f2b49b76d49ea625b267b90f65252a228590a55",
       "scenario": "coreference",
       "question": "这个按钮什么时候才可点击？",
       "ground_truth": "系统确认签名和型号匹配，校验通过后才可点击。",
@@ -3988,6 +4036,7 @@
     },
     {
       "case_id": "QG-049",
+      "source_anchor": "D11#第二十三条@e5ad111dda9c8308d5477da7283b910d49f1be73cd6c8ce18bf214f599ec5691",
       "scenario": "coreference",
       "question": "它最少可以按多长时间为单位使用？",
       "ground_truth": "调休的最小单位是 0.5 天。",
@@ -4043,6 +4092,7 @@
     },
     {
       "case_id": "QG-050",
+      "source_anchor": "D10#第六条二类城市行|D10#第六条标题@5b1348ca8b77ceecde21784ed33bcd9d19fc6238b3c95def852aec14decea2f6",
       "scenario": "coreference",
       "question": "这个岗位在二类城市每晚住宿上限是多少？",
       "ground_truth": "经理或主管每人每晚含税 550 元。",

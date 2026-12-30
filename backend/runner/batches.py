@@ -2,10 +2,11 @@
 
 from fastapi import HTTPException
 
+from backend.experiments.evidence import attribution, configuration
 from backend.storage.models import DatasetVersion, EvidenceMap, Run, RunCase
 
 from . import service
-from .scoring import dashboard
+from .scoring import dashboard, scenario_group
 
 
 def metadata(run: Run, count: int) -> dict:
@@ -65,9 +66,14 @@ def bundle(item: RunCase, run: Run) -> dict:
     if row["judge"]:
         failed = any(scores[metric]["status"] == "failed" for metric in ("faithfulness", "relevancy"))
         judge_status = "failed" if failed else "completed"
+    # The dashboard also compares batches locally. Keep the imported name in
+    # /runs and present one canonical name on both sides of the comparison.
+    scenario = scenario_group(data["scenario"])
     return {
         **row,
-        "case": data,
+        "scenario": scenario,
+        "version_confirmed": raw.get("index_version") == run.config["index_version"],
+        "case": {**data, "scenario": scenario},
         "response": response,
         "expected": {
             "case_id": item.case.case_id,
@@ -85,8 +91,12 @@ async def get_batch(batch_id: str) -> dict:
     chunks = await EvidenceMap.filter(dataset_id=run.dataset_id).order_by("id")
     # Older versions stored only per-block locations. Do not reconstruct a manual.
     manifest = dataset.report.get("manifest") or (chunks[0].location if chunks else {})
+    locations = {chunk.chunk_id: chunk.location for chunk in chunks}
+    for row in cases:
+        row["attribution"] = attribution(row, locations, run.config["k"])
     return {
         **metadata(run, len(cases)),
+        "config": configuration(run, manifest, cases),
         "cases": cases,
         **dashboard(cases),
         "chunks": {

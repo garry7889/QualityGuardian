@@ -45,6 +45,9 @@ const isSummarySection = computed(
           <RouterLink class="nav-tab" :to="{ path: '/', query: route.query, hash: '#comparison' }">场景对比</RouterLink>
           <RouterLink class="nav-tab" :to="{ path: '/', query: route.query, hash: '#cases' }">逐题列表</RouterLink>
         </template>
+        <RouterLink v-for="tab in [{name:'experiments', label:'对比实验与趋势'}, {name:'report', label:'调优报告'}]"
+          :key="tab.name" :to="{ name: tab.name, query: isSummarySection ? {} : route.query }"
+          class="nav-tab" :class="{ 'is-active': route.name === tab.name }">{{ tab.label }}</RouterLink>
       </nav>
 
       <div class="header-meta">
@@ -161,14 +164,14 @@ const isSummarySection = computed(
   background: var(--tone-valid-dot);
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
 }
-@media (max-width: 780px) {
+@media (max-width: 960px) {
   .header-inner {
     width: min(100% - 28px, 1440px);
     gap: 12px;
   }
-  .header-nav {
-    display: none;
-  }
+  .header-inner { flex-wrap: wrap; padding-block: 8px; }
+  .header-nav { order: 3; width: 100%; overflow-x: auto; border: none; padding: 0; }
+  .nav-tab { white-space: nowrap; padding: 5px 8px; }
   .brand-copy small {
     display: none;
   }
