@@ -2,9 +2,9 @@
 
 本仓库由 T7-3 小组独立维护。我们用同一批问题评估企业知识库能否找全证据、回答是否有据且切题，再比较不同参数下的表现，给出调优建议。
 
-**当前进度**　R1 后端、测试与 PO 拍板已合入 `develop`，前端正收尾最后修复与界面优化；R2 任务总单与各角色 Issue 已就绪，可并行启动 R2 开发。
+**当前进度**　R1、R2、R3 全部 28 项用户故事（107 故事点）均已完成开发与隔离环境验收并进入终版封版发布：涵盖 50 题正式版评测集（`qg-v1.0-20261228`）、Recall/Precision 与 DeepSeek/RAGAS 四指标评测、失败重跑与人工复核、多轮趋势、单因素实验对比、四类失败归因、退步三轮复测及脱敏 Word 报告导出（跨组线上通道限制与降级口径详见[T7-1 / T7-2 对接清单](docs/collaboration/README.md)）。
 
-**新成员开工入口**　先看[R2 任务总单与 Issue](docs/development/r2-plan.md)（首轮归档见[R1 任务总单](docs/development/r1-plan.md)）认领任务 → 查阅[角色说明](docs/development/start.md)与[Git 协作手册](docs/development/workflow.md)拉分支协作 → 让 AI 辅助前先读[Agent 指南](AGENTS.md) → 跨组接口现状见[T7-1 / T7-2 对接清单](docs/collaboration/README.md)
+**快速入口**　[后端运行与迁移指南](backend/README.md) · [前端看板与 R3 演示入口](frontend/README.md) · [R3 实验与报告 API](docs/delivery/r3-experiments-api.md) · [R3 终版复测记录](docs/development/r3-qa-retest.md) · [50 题跨版本交付样例](docs/delivery/r3-55/report.docx) · [Git 协作手册](docs/development/workflow.md) · [Agent 指南](AGENTS.md)
 
 在仓库根目录用 PowerShell 7 运行 `pwsh -NoProfile -File ./scripts/check-examples.ps1`，核验[离线样例](docs/development/contract.md)。预期 Recall@3 为 0.5，Precision@3 为 1/3。
 
