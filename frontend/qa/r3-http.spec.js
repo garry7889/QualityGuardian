@@ -47,6 +47,9 @@ async function checkReport(page, id, a, b) {
   expect(xml.querySelector('parsererror')).toBeNull()
   const elements = (node, name) => Array.from(node.getElementsByTagNameNS('*', name))
   const text = xml.documentElement.textContent.replace(/\s+/g, ' ')
+  expect(data.change_summary).toBe('重排序、计分位置 k')
+  expect(page.get('.factor').text()).toContain(data.change_summary)
+  expect(text).toContain('检测到的变化 ' + data.change_summary)
   expect(strFromU8(files['word/header1.xml'])).toContain(id)
   for (const [i, run] of [data.baseline, data.experiment].entries()) {
     const config = page.findAll('.configs > div')[i].text()
@@ -77,7 +80,7 @@ async function checkReport(page, id, a, b) {
         baseline: 'judge_disabled', experiment: 'judge_disabled',
       } }])
       expect(text).toContain(labels[i] + ' 基线裁判未运行、实验裁判未运行（1 题） Q1')
-      expect(rows[i].get('details p').text()).toMatch(/Q1\s+基线：裁判未启用、实验：裁判未启用/)
+      expect(rows[i].get('details p').text()).toMatch(/Q1\s+基线：裁判未运行、实验：裁判未运行/)
     }
   })
   expect(page.findAll('.conclusions p').map(p => p.text())).toEqual(data.limits)
@@ -167,6 +170,48 @@ live('binds the common-k snapshot, retests and downloads its original report', a
     page?.unmount()
   }
 }, 20000)
+
+live('preserves linked and independent cuts from the saved JSON through the page and Word', async () => {
+  const draft = await json('/datasets/import', [row])
+  const { dataset_version_id } = await json('/datasets/' + draft.draft_id + '/publish', {confirm_multi_hop:true})
+  async function start(top_k, k) {
+    const {run_id} = await json('/runs', {
+      dataset_version_id, k, top_k,
+      responses: [{...reply, request_id:crypto.randomUUID(), ranked_chunk_ids:['A','B'],
+        effective_config:{top_k:top_k ?? k, rerank:false}}],
+    })
+    await vi.waitFor(async () => expect((await json('/runs/'+run_id)).status).toBe('completed'))
+    return run_id
+  }
+  const base = await start(3,3)
+  for (const [top, k, summary, multi] of [
+    [5,1,'候选数量 top-k、计分位置 k',true], [5,3,'候选数量 top-k',false],
+    [3,1,'计分位置 k',false], [undefined,5,'候选数量 top-k',false],
+    [3,3,'未检出已知配置差异',false],
+  ]) {
+    const experiment = await start(top,k)
+    const {snapshotId:snapshot} = await loadSnapshot(base,experiment,'all')
+    const data = await json('/experiments/' + snapshot + '/report')
+    expect(data).toMatchObject({change_summary:summary, common_k:Math.min(k,3), multi_factor_warning:multi})
+    const router = createTestRouter()
+    await router.push({path:'/report',query:{base,experiment,snapshot}})
+    const page = mount(App,{global:{plugins:[router]}})
+    try {
+      await vi.waitFor(() => expect(page.get('.factor').text()).toContain(summary))
+      const warning = '多项变化，无法单独归因。'
+      expect(page.findAll('.comparison .alert').map(p => p.text())).toEqual(data.warnings)
+      expect(data.warnings.includes(warning)).toBe(multi)
+      expect(page.get('.conclusions strong').text()).toBe(data.conclusion)
+      const doc = await fetch(reportUrl(snapshot) + '.docx')
+      const files = unzipSync(new Uint8Array(await doc.arrayBuffer()))
+      const xml = strFromU8(files['word/document.xml'])
+      expect(xml).toContain('检测到的变化  ' + summary)
+      expect(xml.includes(warning)).toBe(multi)
+      expect(xml).toContain(data.conclusion)
+      expect(strFromU8(files['word/header1.xml'])).toContain(snapshot)
+    } finally { page.unmount() }
+  }
+}, 30000)
 
 live('opens the correct attempt even when a raw ID equals another report alias', async () => {
   const alias = 'ref-50d68acfacae4cce'

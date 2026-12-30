@@ -168,8 +168,8 @@ async def run(url, sock, results: Path):
             # Vitest exits successfully even if an HTTP suite was silently skipped.
             report = json.loads(results.read_text(encoding="utf-8"))
             total, passed = report["numTotalTests"], report["numPassedTests"]
-            if passed != total or total < 24:
-                raise RuntimeError(f"HTTP checks incomplete: {passed}/{total} passed, expected at least 24")
+            if passed != total or total < 25:
+                raise RuntimeError(f"HTTP checks incomplete: {passed}/{total} passed, expected at least 25")
             assert sent == {"WAIT": 2, "KEEP": 1}, sent
         finally:
             server.should_exit = True

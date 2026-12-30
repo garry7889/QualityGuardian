@@ -203,6 +203,8 @@ R2 在 `GET /runs/{run_id}`、`?recompute=true` 及 `GET /api/v1/evaluation/batc
 
 模拟回放先按生效的 `top_k` 截断排名，未声明时使用请求数，再按独立的 k 计分。对比时还需核对 `policy` 中的超时、并发、重试和幂等开关。以实验报告的 `other_changes`、`multi_factor_warning` 和 `warnings` 为准，Word 共用同一份限制说明。
 
+新快照的 `change_summary` 依次汇总 `changed_factors` 和 `other_changes`。两轮各自满足请求数、生效数和计分位置相等且候选数无冲突时，按默认联动计一项。其余情况下独立变化的计分位置记入 `other_changes`。页面和 Word 读取保存的摘要，旧快照仅按已有变化键显示，不回写。见[判定示例与正式题集导入](../delivery/r3-experiments-api.md#正式-50-题的导入与重标)。
+
 四项指标按题号独立取交集。两轮计分 k 不同，检索指标在较小 k 处按原排名先截断再去重。换题集、换索引或改变分块时，需核对原问题、标答、历史、场景、分库及重标的同一原文锚点。看板逐题的 `scenario` 和 `case.scenario` 及实验对齐均将 single_hop 归入 direct，运行明细保留原名。跨粒度的检索分仅供观察。没有上下文时保留可计算的检索分与相关性，忠实度和失败归因分别按缺失与证据不足处理。
 
 对比页与 Word 使用同一 `experiment_id`。检索分和归因共用 `common_k`。从报告的 `metrics.<指标>.cases[]` 取 `baseline_attribution` 和 `attribution`，分别表示基线侧和实验侧。批次详情、报告 `trace` 与生成指标保留原始 k 的归因。

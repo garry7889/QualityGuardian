@@ -8,6 +8,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+from .comparison import change_summary, policy_value
+
 NAMES = {
     "recall": "Recall",
     "precision": "Precision",
@@ -28,7 +30,7 @@ REASONS = {
     "case_changed": "题目、历史或标注不一致",
     "anchor_unaligned": "原文锚点未对齐",
     "missing_ranking": "缺排名",
-    "context_missing": "缺生成上下文",
+    "context_missing": "缺少生成上下文",
     "judge_disabled": "裁判未运行",
     "judge_failed": "裁判失败",
     "expected_no_evidence": "预期无证据",
@@ -86,16 +88,20 @@ def render(report: dict) -> bytes:
     style = doc.styles["Normal"]
     style.font.name = "Calibri"
     style.font.size = Pt(10.5)
-    style.paragraph_format.space_after = Pt(4)
-    style.paragraph_format.line_spacing = 1.15
+    style.paragraph_format.space_after = Pt(3)
+    style.paragraph_format.line_spacing = 1.08
+    # Keep the configured line height on Word installations using an East Asian grid.
+    grid = OxmlElement("w:snapToGrid")
+    grid.set(qn("w:val"), "0")
+    style.element.get_or_add_pPr().insert_element_before(grid, "w:spacing")
     for name, size in (("Normal", 10.5), ("Title", 21), ("Heading 1", 14)):
         s = doc.styles[name]
         s.font.name, s.font.size = "Calibri", Pt(size)
         s.element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "微软雅黑")
         if name != "Normal":
             s.font.color.rgb = RGBColor.from_string("19445A")
-            s.paragraph_format.space_before = Pt(9)
-            s.paragraph_format.space_after = Pt(5)
+            s.paragraph_format.space_before = Pt(7)
+            s.paragraph_format.space_after = Pt(4)
     section.header.paragraphs[0].text = (
         "质量卫士    /    R3                                    实验 " + report["experiment_id"]
     )
@@ -112,8 +118,9 @@ def render(report: dict) -> bytes:
         "refusal": "拒答",
         "coreference": "指代消解",
     }
-    names = {"top_k": "top-k", "chunk_size": "分块大小", "rerank": "重排序"}
-    factors = "、".join(names[k] for k in report["changed_factors"]) or "未检出已知配置差异"
+    factors = report.get("change_summary") or change_summary(
+        report["changed_factors"], report.get("other_changes", [])
+    )
     doc.add_paragraph(f"{scenarios[report['scenario']]}    /    检测到的变化  {factors}")
     doc.add_paragraph(report["conclusion"])
     doc.add_heading("共同有效题对比", 1)
@@ -140,12 +147,17 @@ def render(report: dict) -> bytes:
         state = {None: "未知", True: "开", False: "关"}[cfg["rerank"]]
         mode = "模拟或回放" if cfg["adapter"] == "mock" else "问答接口"
         judge = "已启用" if cfg["judge_status"] == "enabled" else "未运行"
-        doc.add_paragraph().add_run(f"{SIDES[side]}轮  {info['run_id']}    /    {mode}").bold = True
-        doc.add_paragraph(f"题集 {info['dataset_version_id']}    索引 {info['index_version']}")
+        timeout = cfg.get("policy", {}).get("timeout")
+        title = doc.add_paragraph()
+        title.paragraph_format.keep_with_next = True
+        title.add_run(f"{SIDES[side]}轮  {info['run_id']}    /    {mode}").bold = True
+        version = doc.add_paragraph(f"题集 {info['dataset_version_id']}    索引 {info['index_version']}")
+        version.paragraph_format.keep_with_next = True
         doc.add_paragraph(
             f"top-k {cfg['top_k'] or '未知'}（请求 {cfg['requested_top_k']}）   计分 k {cfg['k']}"
             f"    分块 {cfg['chunk_size'] or '未知'}    重排{state}    阶段 {cfg['ranking_stage']}"
             f"    裁判{judge}"
+            + (f"    超时 {policy_value(timeout)} 秒" if timeout is not None else "")
         )
         if cfg["service_version_ref"] or cfg["judge_model_ref"]:
             doc.add_paragraph(
@@ -174,6 +186,8 @@ def render(report: dict) -> bytes:
         for text in report["limits"]:
             doc.add_paragraph(text)
     doc.add_heading("逐题排除明细", 1)
+    if not any(m["exclusions"] for m in report["metrics"].values()):
+        doc.add_paragraph("四项指标均无排除。")
     for metric, name in NAMES.items():
         exclusions = report["metrics"][metric]["exclusions"]
         groups = {}
@@ -184,8 +198,6 @@ def render(report: dict) -> bytes:
             groups.setdefault(reason, []).append(row["case_id"])
         for reason, keys in groups.items():
             doc.add_paragraph(f"{name}    {reason}（{len(keys)} 题）    " + "、".join(keys))
-        if not groups:
-            doc.add_paragraph(f"{name}    无排除")
     stream = BytesIO()
     doc.save(stream)
     return stream.getvalue()
