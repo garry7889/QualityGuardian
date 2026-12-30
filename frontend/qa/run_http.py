@@ -1,4 +1,4 @@
-"""Run both HTTP suites against a disposable loopback server and synthetic upstreams."""
+"""Run the R1–R3 HTTP suites on a disposable loopback server with synthetic upstreams."""
 
 import asyncio
 import json
@@ -16,7 +16,7 @@ from backend.storage.migrate import migrate
 from backend.storage.models import Score
 
 FRONTEND = Path(__file__).resolve().parents[1]
-HOST, PORT = "127.0.0.1", 18011  # Shared with r1-http.spec.js
+HOST, PORT = "127.0.0.1", 18011  # All three suites check this exact origin.
 
 
 async def seed(client, patch):
@@ -82,12 +82,6 @@ async def seed(client, patch):
         board = await launch(client, dataset, judge=True, k=2, responses=responses)
         assert len(calls) == len(outputs)
 
-    # A second synthetic run deliberately drops one ranked hit. This pair is
-    # used only by the R3 HTTP checks for comparison, regressions and retests.
-    experiment_responses = [dict(row) for row in responses]
-    experiment_responses[0] = dict(experiment_responses[0], ranked_chunk_ids=["C"])
-    experiment = await launch(client, dataset, judge=False, k=2, responses=experiment_responses)
-
     chunks = export()
     template = real_case(chunks)
     questions = [dict(template, case_id=q, question=q) for q in ("WAIT", "KEEP")]
@@ -105,10 +99,10 @@ async def seed(client, patch):
 
     outbound(patch, answer)
     pending = await launch(client, await publish(client, questions, chunks), adapter="qa")
-    return board, experiment, pending, sent
+    return board, pending, sent
 
 
-async def run(url, sock):
+async def run(url, sock, results: Path):
     # Import the application only after disabling .env and selecting the disposable database.
     from backend.main import create_app
     from backend.tests.integration.test_r1_api import session
@@ -118,7 +112,7 @@ async def run(url, sock):
     with pytest.MonkeyPatch.context() as patch:
         async with session(url) as client:
             us26, _ = await exercise(client)
-            board, experiment, pending, sent = await seed(client, patch)
+            board, pending, sent = await seed(client, patch)
             detail = (await client.get(board + "/cases/M1")).json()
             ref = detail["score_refs"]["faithfulness"]
 
@@ -155,6 +149,8 @@ async def run(url, sock):
                 "qa/r3-http.spec.js",
                 "--no-file-parallelism",
                 "--reporter=verbose",
+                "--reporter=json",
+                f"--outputFile.json={results}",
                 cwd=FRONTEND,
                 env=dict(
                     os.environ,
@@ -164,12 +160,16 @@ async def run(url, sock):
                     QA_R2_BOARD=board,
                     QA_R2_PENDING=pending,
                     QA_US26=us26,
-                    QA_R3_BASELINE=board,
-                    QA_R3_EXPERIMENT=experiment,
+                    QA_R3_HTTP="1",  # Each R3 test publishes its own runs.
                 ),
             )
             if code := await process.wait():
                 raise SystemExit(code)
+            # Vitest exits successfully even if an HTTP suite was silently skipped.
+            report = json.loads(results.read_text(encoding="utf-8"))
+            total, passed = report["numTotalTests"], report["numPassedTests"]
+            if passed != total or total < 24:
+                raise RuntimeError(f"HTTP checks incomplete: {passed}/{total} passed, expected at least 24")
             assert sent == {"WAIT": 2, "KEEP": 1}, sent
         finally:
             server.should_exit = True
@@ -201,4 +201,4 @@ if __name__ == "__main__":
             JUDGE_FAILURE_LIMIT="3",
             RAGAS_DO_NOT_TRACK="true",
         )
-        asyncio.run(run(url, sock))
+        asyncio.run(run(url, sock, Path(tmp) / "vitest.json"))
