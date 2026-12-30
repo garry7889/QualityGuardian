@@ -81,7 +81,11 @@ export interface RawCaseBundle extends RawJudgment {
 }
 
 export interface RawBatchMeta {
-  config?: { judge_status?: string; top_k?: number; chunk_size?: number; rerank?: boolean }
+  config?: {
+    judge_status?: string; top_k?: number; chunk_size?: number; rerank?: boolean
+    requested_top_k?: number; conflicts?: string[]; ranking_stage?: string
+    policy?: { timeout?: number; concurrency?: number; retries?: number; idempotent?: boolean }
+  }
   multi_factor_warning?: boolean
   cross_granularity?: boolean
   batch_id: string

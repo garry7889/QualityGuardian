@@ -1,16 +1,56 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { Packer } from 'docx'
+import { strFromU8, unzipSync } from 'fflate'
 import { createTestRouter } from '@/test/router'
 import { createHttpQualityApi } from '@/api/httpApi'
 import { loadRounds, readRetest, retest } from '@/api/experiments'
 import { exampleRounds, rawRounds } from '@/api/r3Sample'
-import { metrics, compare, representative, trendPoint } from '@/domain/experiments'
+import { changeSummary, metrics, compare, representative, trendPoint } from '@/domain/experiments'
 import { loadSnapshot } from '@/api/snapshot'
-import { downloadReport, publicId } from '@/api/report'
+import { downloadReport, publicId, reportDocument } from '@/api/report'
 import App from '@/App.vue'
 
 const [,gap,,small,base,trial] = exampleRounds
 afterEach(() => vi.unstubAllGlobals())
+
+it.each([
+  [5, 1, true, 30, '候选数量 top-k、计分位置 k', true],
+  [5, 3, true, 30, '候选数量 top-k', false],
+  [3, 1, true, 30, '计分位置 k', false],
+  [5, 5, true, 30, '候选数量 top-k', false],
+  [3, 3, true, 30, '未检出已知配置差异', false],
+  [3, 3, false, 30, '裁判启用状态', false],
+  [3, 3, true, 60, '问答超时（秒）', false],
+  [5, 1, false, 60, '候选数量 top-k、裁判启用状态、计分位置 k、问答超时（秒）', true],
+] as const)('compares top-k %i, k %i, judge %s and timeout %i offline', (topK,k,judge,timeout,summary,multi) => {
+  const a = { ...base, settings: { ...base.settings, timeout: 30 } }
+  const b = { ...base, k, settings: { ...base.settings, topK, judge, timeout } }
+  for (const report of [compare(a,b), compare(b,a)]) {
+    expect(report.factor).toBe(summary)
+    expect(report.cut).toBe(Math.min(3,k))
+    expect(report.warnings.includes('多项变化，无法单独归因。')).toBe(multi)
+  }
+})
+
+it('exports offline cuts, judge and timeout changes from the displayed comparison', async () => {
+  const a = { ...base, settings: { ...base.settings, timeout: 30 } }
+  const b = { ...trial, k: 1, settings: { ...trial.settings, judge: false, timeout: 60 } }
+  const result = compare(a,b)
+  const files = unzipSync(await Packer.toBuffer(reportDocument(result,true)))
+  const xml = strFromU8(files['word/document.xml'])
+  expect(result.factor).toBe('候选数量 top-k、裁判启用状态、计分位置 k、问答超时（秒）')
+  for (const s of [result.factor, '多项变化，无法单独归因。', '问答超时（秒） 30 → 60', result.conclusion])
+    expect(xml).toContain(s)
+  expect(xml).not.toContain(a.cases[0].question)
+})
+
+it('keeps independent cuts on a cap conflict and never echoes an unknown configuration key', () => {
+  const b = { ...trial, settings: { ...trial.settings, requested: 4, topKConflict: true } }
+  expect(compare(base,b).factor).toBe('候选数量 top-k、计分位置 k')
+  expect(changeSummary([], ['policy.concurrency', 'policy.retries', 'policy.idempotent', 'secret']))
+    .toBe('并发数、重试次数、问答幂等开关、其他配置')
+})
 
 it('keeps missing trial means null, and valid zero in its own denominator', () => {
   expect(trendPoint(gap, 'all').metrics[2]).toMatchObject({ average: null, validCount: 0 })

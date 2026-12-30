@@ -45,11 +45,15 @@ function notRun(reason: string, transition?: MetricValue['transition']): MetricV
 export function adaptRawBatchMeta(raw: RawBatchMeta): BatchMeta {
   return {
     settings: {
+      requested: raw.config?.requested_top_k, topKConflict: raw.config?.conflicts?.includes('top_k'),
+      timeout: raw.config?.policy?.timeout, concurrency: raw.config?.policy?.concurrency,
+      retries: raw.config?.policy?.retries, idempotent: raw.config?.policy?.idempotent,
       judge: raw.config?.judge_status === 'enabled' ? true : raw.config?.judge_status === 'not_run' ? false : undefined,
       topK: typeof raw.config?.top_k === 'number' ? raw.config.top_k : undefined,
       chunkSize: typeof raw.config?.chunk_size === 'number' ? raw.config.chunk_size : undefined,
       rerank: typeof raw.config?.rerank === 'boolean' ? raw.config.rerank : undefined,
-      stage: raw.ranking_stage, multiFactor: raw.multi_factor_warning, observation: raw.cross_granularity,
+      stage: raw.config?.ranking_stage ?? raw.ranking_stage,
+      multiFactor: raw.multi_factor_warning, observation: raw.cross_granularity,
     },
     batchId: raw.batch_id,
     title: raw.title,

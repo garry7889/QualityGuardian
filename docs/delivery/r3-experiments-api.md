@@ -45,6 +45,42 @@
 - 检索共同位置 `common_k = min(A.k, B.k)`。两轮 k 不同时，各按自己的排名先截取前 common_k 位再去重。分子为命中的不同参考块数，召回率分母为本版去重参考块数，精确率分母为 common_k。空排名计零，缺排名排除。若 `cross_granularity=true`，检索两项标记 observation_only，仅供观察，不可单凭检索升分判定改善。
 - trace 提供各题两侧 attempt_id、评分修订号、实际返回条数、原文锚点标识和归因。授权人员可由运行号、原题号在 `GET /runs/A/cases/Q1` 核对对应尝试。用报告内每项 cases 分别复算均值与差值，勿使用整轮均值相减。
 
+### 变化摘要与计分位置
+
+新建对比时把 `change_summary` 一起写入快照。按 `changed_factors`、`other_changes` 的顺序去重，使用中文白名单，未识别键显示“其他配置”。两列均为空才显示“未检出已知配置差异”。裁判开关变化时只计一次，随启用而出现的模型、提示词、端点、依赖和限额不重复计数。两轮都开启裁判时仍比较这些配置。报告不会输出端点原文。
+
+每轮保存的是解析后的值。仅当两轮分别满足 `requested_top_k == top_k == k` 且候选数无冲突，才将同时变动视为默认联动。显式传入相等值也按这个口径处理。生效数未知时不推定联动。以下基线均为 (3,3)，其余配置已知且不变。
+
+| 实验轮 (top_k, k) | changed_factors | other_changes | common_k | 多项警告 |
+| --- | --- | --- | ---: | --- |
+| (5,1) | top_k | k | 1 | 有 |
+| (5,3) | top_k | 空 | 3 | 无 |
+| (3,1) | 空 | k | 1 | 无 |
+| (5,5)，省略 top_k | top_k | 空 | 3 | 无 |
+| (3,3) | 空 | 空 | 3 | 无 |
+
+同一实验号的 HTTP 页面和 Word 直接使用已保存的摘要。对没有此字段的历史报告，仅翻译当时保存的两个变化列表，不补判警告或修改分数。若旧报告当时漏记了 k，需用原运行号重新绑定。离线样例用相同的联动与中文标签规则。
+
+### 正式 50 题的导入与重标
+
+在仓库根目录运行以下 PowerShell 命令。使用后端锁定依赖，保留默认归档健康快照。输出含题目、标答与原文，仅保存在本地临时目录中。
+
+```powershell
+$dir = Join-Path $env:TEMP ("qg-r3-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $dir | Out-Null
+python -B -m scripts.check_t7_1 --output "$dir/formal.json"
+if ($LASTEXITCODE) { throw "正式题集校验失败" }
+python -B -m scripts.r3_local_chunks "$dir/local"
+if ($LASTEXITCODE) { throw "本地重标失败" }
+python -B -m pytest -q backend/tests/integration/test_r3_alignment.py
+```
+
+最后一条命令在测试库内实际调用导入、发布、运行和实验接口。手工复现时，在已迁移的隔离服务上把 `formal.json` 整份作为 `POST /datasets/import` 的 JSON 请求体。检查 `valid=total=50`、`errors=[]`、`requires_review=[]`，再用空对象 `{}` 调用 `POST /datasets/{draft_id}/publish`，应返回 50 题且 `excluded_rows=[]`。再次导入同一文件并发布，保留两个不同的题集号。用 `adapter=mock`、关闭裁判，按[复测记录](../development/r3-qa-retest.md)核对分母。
+
+正式版锚点依赖原文位置，不含检索编号。可答题将有效证据的文档编号与定位排序去重，加上原文件 SHA-256 和标注摘录等信息的摘要。拒答题使用 `negative:` 前缀，记录邻近条款所在文档、核查主题、11 份原件摘要和查证依据，参考块始终为空。对齐前仍校验题干、标答、历史、场景、分库、索引和版本内参考块。
+
+`local/import-160.json` 与 `local/import-96.json` 仅供本地模拟，分别按上面流程导入发布，固定 top_k=k=3、重排关闭。两套窗口在归档子块内独立切分。按原文和表头重新标注后才能比较，不能使用这些本地编号发起真实 QA。上游重新分块时，先取得同次生效参数、健康快照和完整清单，复核每份文档的代次。通过服务端 `KNOWLEDGE_SNAPSHOT_FILE` 指定已核验的快照并按新版证据重标，保留旧版本。不得把本地参数写入 T7-1 归档。
+
 ### 对比归因与原始记录
 
 检索指标的 `metrics.recall.cases[]` 和 `metrics.precision.cases[]` 中，`baseline_attribution` 对应基线，`attribution` 对应实验。两侧的分数和归因均以 `common_k` 为准。退步清单、复测项和 Word 的典型案例使用这份结果。改善案例展示基线侧原因，退步案例展示实验侧原因。生成指标、单轮批次和 `trace` 仍按各自运行的原始 k 归因。旧实验快照保持原样，需要新口径时用同一对运行号重新绑定。

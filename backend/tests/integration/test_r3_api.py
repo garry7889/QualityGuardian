@@ -11,7 +11,7 @@ from docx import Document
 
 from backend.adapters import mock
 from backend.adapters.knowledge import SNAPSHOT
-from backend.storage.models import Run, Score
+from backend.storage.models import Experiment, Run, Score
 from backend.tests.integration.test_r1_api import BATCHES, launch, publish
 from backend.tests.integration.test_r2_api import (
     OUTPUTS,
@@ -44,6 +44,85 @@ async def bind(c, left, right, **kwargs):
     result = await c.post(ROOT, json=body)
     assert result.status_code == 201, result.text
     return result.json()
+
+
+@pytest.mark.parametrize(
+    "top,k,judge,timeout,changed,other,summary",
+    [
+        (5, 1, False, 30, ["top_k"], ["k"], "候选数量 top-k、计分位置 k"),
+        (5, 3, False, 30, ["top_k"], [], "候选数量 top-k"),
+        (3, 1, False, 30, [], ["k"], "计分位置 k"),
+        (None, 5, False, 30, ["top_k"], [], "候选数量 top-k"),
+        (3, 3, False, 30, [], [], "未检出已知配置差异"),
+        (3, 3, True, 30, [], ["judge_status"], "裁判启用状态"),
+        (3, 3, False, 60, [], ["policy.timeout"], "问答超时（秒）"),
+        (
+            5,
+            1,
+            True,
+            60,
+            ["top_k"],
+            ["judge_status", "k", "policy.timeout"],
+            "候选数量 top-k、裁判启用状态、计分位置 k、问答超时（秒）",
+        ),
+    ],
+)
+async def test_configuration_summary(
+    client, monkeypatch, top, k, judge, timeout, changed, other, summary
+):
+    dataset = await publish(client, [CASE], dict(CHUNKS, chunk_size=512))
+
+    async def launch_round(limit, cut, enabled):
+        cfg = {"top_k": limit or cut, "rerank": False}
+        response = reply("Q1", ["A", "B"], effective_config=cfg)
+        return await run(client, dataset, [response], top_k=limit, k=cut, judge=enabled)
+
+    a = await launch_round(None, 3, False)
+    monkeypatch.setenv("QA_TIMEOUT", str(timeout))
+    if judge:
+        model(monkeypatch, OUTPUTS.copy())
+    b = await launch_round(top, k, judge)
+    for left, right in ((a, b), (b, a)):
+        report = await bind(client, left, right)
+        assert report["common_k"] == min(k, 3)
+        assert report["changed_factors"] == changed and report["other_changes"] == other
+        assert report["change_summary"] == summary
+        multi = len(changed + other) > 1
+        assert report["multi_factor_warning"] is multi
+        warning = "多项变化，无法单独归因。"
+        assert (warning in report["warnings"]) == multi
+        path = f"{ROOT}/{report['experiment_id']}/report"
+        assert (await client.get(path)).json() == report
+        doc = Document(BytesIO((await client.get(path + ".docx")).content))
+        assert doc.paragraphs[1].text.endswith("检测到的变化  " + summary)
+        assert (warning in [p.text for p in doc.paragraphs]) == multi
+        assert any(f"超时 {timeout} 秒" in p.text for p in doc.paragraphs)
+
+
+async def test_conflicting_candidate_limit_cannot_hide_independent_cut(client):
+    dataset = await publish(client, [CASE], dict(CHUNKS, chunk_size=512))
+    base = await run(client, dataset, [reply("Q1", [], effective_config={"rerank": False})])
+    fixture = reply("Q1", [], effective_config={"top_k": 5, "rerank": False})
+    trial = await run(client, dataset, [fixture], k=5, top_k=4)
+    report = await bind(client, base, trial)
+    assert report["experiment"]["config"]["conflicts"] == ["top_k"]
+    assert report["multi_factor_warning"] and report["other_changes"] == ["k"]
+    assert report["common_k"] == 3
+
+
+async def test_legacy_summary_uses_only_saved_keys_without_rewriting(client):
+    ds = await publish(client, [CASE])
+    a, b = [await run(client, ds, [reply("Q1", [])], top_k=3, k=k) for k in [3, 1]]
+    old = await bind(client, a, b)
+    del old["change_summary"]
+    old["other_changes"].append("private-test-value")
+    await Experiment.filter(id=old["experiment_id"]).update(report=old)
+    path = f"{ROOT}/{old['experiment_id']}/report"
+    doc = Document(BytesIO((await client.get(path + ".docx")).content))
+    assert doc.paragraphs[1].text.endswith("计分位置 k、其他配置")
+    assert (await client.get(path)).json() == old
+    assert (await bind(client, a, b))["change_summary"] == "计分位置 k"
+    assert (await client.get(path)).json() == old
 
 
 async def test_trends_common_cut_and_independent_judge_exclusions(client, monkeypatch):

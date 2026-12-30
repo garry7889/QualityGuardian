@@ -12,6 +12,29 @@ Metric = Literal["all", "recall", "precision", "faithfulness", "relevancy"]
 RETRIEVAL = ("recall", "precision")
 GRAIN = "跨粒度检索值仅供观察，不可单凭检索升分判定改善。"
 MULTIPLE = "多项变化，无法单独归因。"
+CHANGE_NAMES = {
+    "top_k": "候选数量 top-k",
+    "chunk_size": "分块大小",
+    "rerank": "重排序",
+    "adapter": "问答适配器",
+    "ranking_stage": "排名阶段",
+    "judge_status": "裁判启用状态",
+    "judge_model_ref": "裁判模型",
+    "prompt_ref": "裁判提示词",
+    "judge_endpoint_ref": "裁判服务地址",
+    "dependency_ref": "裁判依赖版本",
+    "judge_limits": "裁判运行参数",
+    "endpoint_ref": "问答服务地址",
+    "embedding_ref": "嵌入模型",
+    "service_version_ref": "问答服务版本",
+    "k": "计分位置 k",
+    **{f"policy.{key}": name for key, name in POLICY_NAMES.items()},
+}
+
+
+def change_summary(changed: list[str], other: list[str]) -> str:
+    keys = dict.fromkeys([*changed, *other])
+    return "、".join(CHANGE_NAMES.get(k, "其他配置") for k in keys) or "未检出已知配置差异"
 
 
 def subset(batch: dict, scenario: Scenario) -> dict:
@@ -52,24 +75,22 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
     a, b = left["config"], right["config"]
     changed = [k for k in FACTORS if a[k] is not None and b[k] is not None and a[k] != b[k]]
     unknown = [k for k in FACTORS if a[k] is None or b[k] is None]
-    drift = [
-        k
-        for k in (
-            "adapter",
-            "ranking_stage",
-            "judge_status",
-            "judge_model_ref",
-            "prompt_ref",
-            "judge_endpoint_ref",
-            "dependency_ref",
-            "judge_limits",
-            "endpoint_ref",
-            "embedding_ref",
-            "service_version_ref",
+    fields = ["adapter", "ranking_stage", "judge_status"]
+    # Switching the judge on also populates its metadata. Compare these controls
+    # only between two configured judges, not as five more independent changes.
+    if a["judge_status"] == b["judge_status"]:
+        fields.extend(
+            ("judge_model_ref", "prompt_ref", "judge_endpoint_ref", "dependency_ref", "judge_limits")
         )
-        if a.get(k) != b.get(k)
-    ]
-    if a["k"] != b["k"] and "top_k" not in changed:
+    fields.extend(("endpoint_ref", "embedding_ref", "service_version_ref"))
+    drift = [k for k in fields if a.get(k) != b.get(k)]
+    # Runs persist resolved values, not whether the caller supplied top_k.
+    linked = all(
+        c["top_k"] == c["k"] == c.get("requested_top_k", c["k"])
+        and "top_k" not in c["conflicts"]
+        for c in (a, b)
+    )
+    if a["k"] != b["k"] and not linked:
         drift.append("k")
     policy_changes = []
     for key, name in POLICY_NAMES.items():
@@ -104,6 +125,7 @@ def controls(left: dict, right: dict, factor: str | None) -> dict:
         "changed_factors": changed,
         "unknown_factors": unknown,
         "other_changes": drift,
+        "change_summary": change_summary(changed, drift),
         "multi_factor_warning": multi,
         "cross_granularity": grain,
         "requires_anchor": different or grain,

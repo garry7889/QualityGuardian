@@ -1,5 +1,5 @@
 import type { BatchMeta } from '@/domain/types'
-import { causes, metrics, type Cause, type Comparison, type ComparisonRow } from '@/domain/experiments'
+import { causes, changeSummary, metrics, type Cause, type Comparison, type ComparisonRow } from '@/domain/experiments'
 
 export const experimentRoot = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '') + '/experiments'
 const scene = (scenario: string) => scenario === 'single_hop' ? 'direct' : scenario
@@ -26,6 +26,7 @@ interface Snapshot {
   common_k: number
   trace?: { case_id: string; baseline: { attempt_id: string } | null; experiment: { attempt_id: string } | null }[]
   other_changes?: string[]
+  change_summary?: string
   changed_factors: string[]
   warnings: string[]
   limits: string[]
@@ -39,14 +40,13 @@ interface Snapshot {
 }
 
 const names: Record<string, string> = {
-  top_k: 'top-k', chunk_size: '分块大小', rerank: '重排序',
-  baseline: '基线', experiment: '实验', alignment: '对齐',
+  baseline: '基线', experiment: '实验', alignment: '两轮',
   missing_case: '缺题', multi_turn_unsupported: '多轮单列', execution_failed: '执行失败',
-  index_version_mismatch: '索引版本冲突', case_changed: '题目、场景或标注变化',
-  anchor_unaligned: '原文锚点未对齐', missing_ranking: '排名缺失', context_missing: '缺少生成上下文',
-  judge_disabled: '裁判未启用', judge_failed: '裁判失败', expected_no_evidence: '预期无证据',
-  no_facts: '无可核查事实', missing_score_value: '缺分', missing: '数据缺失',
-  not_applicable: '不适用', failed: '评分失败', not_run: '未执行', invalid_score: '分数无效',
+  index_version_mismatch: '索引版本不一致', case_changed: '题目、历史或标注不一致',
+  anchor_unaligned: '原文锚点未对齐', missing_ranking: '缺排名', context_missing: '缺少生成上下文',
+  judge_disabled: '裁判未运行', judge_failed: '裁判失败', expected_no_evidence: '预期无证据',
+  no_facts: '无可判事实', missing_score_value: '缺分值', missing: '缺失',
+  not_applicable: '不适用', failed: '失败', not_run: '未运行', invalid_score: '无有效分值',
 }
 function meta(r: Round): BatchMeta {
   const c = r.config
@@ -89,8 +89,6 @@ export async function loadSnapshot(base: string, trial: string, scenario: string
     trace.set(t.case_id, trace.has(t.case_id) ? undefined :
       { baseline: t.baseline?.attempt_id, experiment: t.experiment?.attempt_id })
   }
-  const factors = data.changed_factors.map(k => names[k] ?? k)
-  if (data.other_changes?.includes('judge_status')) factors.push('裁判启用状态')
   const rows = metrics.map(({ key, label, wire }): ComparisonRow => {
     const m = data.metrics[wire]
     return { key, label, baseline: m.baseline, experiment: m.experiment, delta: m.delta, count: m.count,
@@ -106,6 +104,6 @@ export async function loadSnapshot(base: string, trial: string, scenario: string
   const changes = rows.flatMap(row => row.changes)
   return { snapshotId: data.experiment_id, scenario, baseline: meta(data.baseline), experiment: meta(data.experiment),
     cut: data.common_k, rows, drops: changes.filter(c => c.after < c.before), gains: changes.filter(c => c.after > c.before),
-    factor: factors.join('、') || '未检出已知配置差异',
+    factor: data.change_summary || changeSummary(data.changed_factors, data.other_changes),
     warnings: data.warnings, limits: data.limits, conclusion: data.conclusion }
 }
