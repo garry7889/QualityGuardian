@@ -144,6 +144,8 @@ async def test_relabel_by_source_and_case_and_warn_multiple_changes(client):
     assert "仅供观察，不可单凭检索升分判定改善" in "".join(report["limits"])
     rec = report["metrics"]["recall"]
     assert rec["count"] == 1 and rec["delta"] == 0.5 and rec["observation_only"]
+    assert report["metrics"]["precision"]["observation_only"]
+    assert not report["metrics"]["faithfulness"]["observation_only"]
     assert [e["reasons"]["alignment"] for e in rec["exclusions"]] == [
         "anchor_unaligned",
         "anchor_unaligned",
@@ -168,6 +170,7 @@ async def test_retest_subset_idempotency_three_verdicts_and_frozen_scores(client
     drops = (await client.get(prefix + "/regressions?metric=recall")).json()["items"]
     assert [r["case_id"] for r in drops] == ids[:3]
     assert (await client.get(prefix + "/regressions?metric=faithfulness")).json()["items"] == []
+    old_baseline = (await client.get("/runs/" + a)).json()
     old_run = (await client.get("/runs/" + b)).json()
     retry = await client.post(f"/runs/{b}/retry", json={"case_ids": ["Q1"], "operation_id": uuid4().hex})
     assert retry.status_code == 409 and retry.json()["detail"] == "only_final_failures"
@@ -204,6 +207,7 @@ async def test_retest_subset_idempotency_three_verdicts_and_frozen_scores(client
     results = (await client.get(url + "/" + run_id)).json()
     assert [r["verdict"] for r in results["items"]] == ["recovered", "still_regressed", "incomparable"]
     assert [r["retest"] for r in results["items"]] == [1, 0, None]
+    assert (await client.get("/runs/" + a)).json() == old_baseline
     assert (await client.get("/runs/" + b)).json() == old_run
     assert (await client.get(prefix + "/report")).json() == saved
     # Exact #42 request, with no fixture override. Never copy a baseline answer.
@@ -217,6 +221,9 @@ async def test_retest_subset_idempotency_three_verdicts_and_frozen_scores(client
     replay = await client.post(url, json=wire)
     replayed = (await client.get("/runs/" + replay.json()["run_id"])).json()
     assert replayed["total"] == 1 and replayed["cases"][0]["scores"]["recall"]["value"] == 0.5
+    assert {r["metric"] for r in replayed["retest"]["items"]} == {"recall", "precision"}
+    assert (await client.get("/runs/" + a)).json() == old_baseline
+    assert (await client.get("/runs/" + b)).json() == old_run
     # Later revisions are visible to new views only.
     await Score.create(
         attempt_id=old_run["cases"][0]["attempt_id"],
@@ -333,6 +340,10 @@ async def test_export_safe_projection_and_word_table(client):
 
     a = await run(client, version, [sample("Q1", ["A", "B"]), sample(leak, [])], ranking_stage=leak)
     b = await run(client, version, [sample("Q1", ["A"]), sample(leak, ["B"])], ranking_stage=leak)
+    detail = (await client.get(f"/runs/{a}/cases/Q1")).json()
+    note = "qa-private-review-note"
+    opinion = {**detail["score_refs"]["recall"], "conclusion": "同意", "note": note}
+    assert (await client.post("/reviews", json=opinion)).status_code == 201
     report = await bind(client, a, b)
     assert report["improvements"] and report["regressions"]
     assert leak not in (await client.get(ROOT + "/trends")).text
@@ -343,11 +354,12 @@ async def test_export_safe_projection_and_word_table(client):
     assert result.headers["content-disposition"].endswith('.docx"')
     with ZipFile(BytesIO(result.content)) as archive:
         data = b"".join(archive.read(name) for name in archive.namelist())
-        for token in (leak, "Authorization", "Bearer", "ssh user", "private-host", "raw-log"):
+        for token in (leak, note, "Authorization", "Bearer", "ssh user", "private-host", "raw-log"):
             assert token.encode() not in data and token not in json.dumps(report)
     doc = Document(BytesIO(result.content))
     text = "\n".join(p.text for p in doc.paragraphs)
     assert all(s in text for s in (a, b, version, report["conclusion"], "漏检", "裁判未运行", "离线"))
+    assert all(limit in text for limit in report["limits"])
     assert [c.text for c in doc.tables[0].rows[1].cells] == [
         "Recall@3",
         "0.500",

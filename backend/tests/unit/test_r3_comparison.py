@@ -75,8 +75,75 @@ def test_intersections_are_independent_and_exhaustive():
         metric = result["metrics"][key]
         assert [r["case_id"] for r in metric["cases"]] == [f"Q{i}"]
         assert metric["count"] == 1 and len(metric["exclusions"]) == 4
-        assert metric["baseline"] == i / 4 and metric["experiment"] == 0 and metric["delta"] == -i / 4
+        assert (
+            metric["baseline"] == i / 4 and metric["experiment"] == 0 and metric["delta"] == -i / 4
+        )
         assert metric["exclusions"][-1]["reasons"] == {"baseline": "missing_case"}
+
+
+def test_r3_qa_hand_calculated_intersections():
+    """R3-F01. Fixed inputs and expected fractions, independent of the scoring helpers."""
+    a, b = ([bundle(i, 0) for i in range(1, 5)] for _ in range(2))
+    for rows in (a, b):
+        rows[1]["case"]["reference_chunk_ids"] = ["B"]
+    # Native scores in Recall, Precision, Faithfulness, Relevancy order.
+    # Q1 in B must lose A: removing the duplicate B before cutting would keep it.
+    inputs = [
+        (a[0], ["A", "B", "C"], (1, 1, 0.5, 1)),
+        (b[0], ["B", "B", "A"], (1, 2 / 3, 1, 0.5)),
+        (a[1], [], (0, 0, 1, 0)),
+        (b[1], ["B", "C", "B"], (1, 1 / 3, "context_missing", 0.5)),
+        (a[2], None, ("missing_ranking", "missing_ranking", 1, 0.5)),
+        (b[2], ["A", "B", "C"], (1, 2 / 3, 0.5, 0)),
+        (a[3], ["B", "C", "A"], (0.5, "missing_score_value", 0, 1)),
+        (b[3], ["A", "B", "C"], (1, 2 / 3, 0.5, "judge_failed")),
+    ]
+    b[1]["response"]["generation_context"] = None
+    for row, ranks, scores in inputs:
+        row["response"]["ranked_chunk_ids"] = ranks
+        for metric, score in zip(
+            ("recall", "precision", "faithfulness", "relevancy"), scores, strict=True
+        ):
+            if isinstance(score, str):
+                row["scores"][metric] = {"status": "failed", "reason": score, "value": None}
+            else:
+                row["scores"][metric]["value"] = score
+    left, right = batch(a), batch(b)
+    left["config"]["top_k"] = right["config"]["top_k"] = 3
+    right["batch_id"] = "b"
+    right["k"] = right["config"]["k"] = 3
+    result = compare(left, right)
+    assert result["common_k"] == 2
+    rank = {"baseline": "missing_ranking"}
+    expected = {
+        "recall": (
+            {"Q1": (1, 0.5), "Q2": (0, 1), "Q4": (0.5, 1)},
+            {"Q3": rank},
+            (1 / 2, 5 / 6, 1 / 3),
+        ),
+        "precision": (
+            {"Q1": (1, 0.5), "Q2": (0, 0.5)},
+            {"Q3": rank, "Q4": {"baseline": "missing_score_value"}},
+            (1 / 2, 1 / 2, 0),
+        ),
+        "faithfulness": (
+            {"Q1": (0.5, 1), "Q3": (1, 0.5), "Q4": (0, 0.5)},
+            {"Q2": {"experiment": "context_missing"}},
+            (1 / 2, 2 / 3, 1 / 6),
+        ),
+        "relevancy": (
+            {"Q1": (1, 0.5), "Q2": (0, 0.5), "Q3": (0.5, 0)},
+            {"Q4": {"experiment": "judge_failed"}},
+            (1 / 2, 1 / 3, -1 / 6),
+        ),
+    }
+    for key, (pairs, reasons, means) in expected.items():
+        m = result["metrics"][key]
+        assert {c["case_id"]: (c["baseline"], c["experiment"]) for c in m["cases"]} == pairs
+        assert {e["case_id"]: e["reasons"] for e in m["exclusions"]} == reasons
+        assert m["count"] == len(m["cases"]) == len(pairs)
+        assert m["count"] + len(m["exclusions"]) == 4
+        assert (m["baseline"], m["experiment"], m["delta"]) == pytest.approx(means)
 
 
 @pytest.mark.parametrize("missing", [None, "rank", "context", "version", "reference"])

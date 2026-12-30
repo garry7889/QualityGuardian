@@ -19,32 +19,20 @@
 
 ### R3 HTTP 联调与复验
 
-本次使用 [后端 #45 的接口契约](https://github.com/garry7889/QualityGuardian/blob/bead20244344c10d0937fab8cfb7e0c04c995727/docs/delivery/r3-experiments-api.md)。后端须包含迁移 004 和 Word 依赖。仅离线样例在浏览器生成报告。
+本次使用 [R3 接口契约](../docs/delivery/r3-experiments-api.md)。后端按 001–005 顺序迁移，004 为 US26 业务核验，005 为实验报告。仅离线样例在浏览器生成报告。
 
 - 趋势读取 `GET /experiments/trends`，正向问答映射为 `direct`。点击节点可查看请求量、生效上限、计分位置、版本及超时。缺值断开，零分保留。
 - 两轮和场景确定后，`POST /experiments` 保存实验快照。刷新、预览和回查复用 URL 中的 `snapshot`。页面使用快照中各指标的共同有效题、排除原因和归因，保留后端给出的警告、限制和结论。下载读取同一快照的 `report.docx`。
 - 按题号去重，向 `POST /experiments/retests` 提交快照号、运行号和筛选指标。按题号和指标读取 `GET /experiments/retests/{run_id}` 的判定。配置冲突时保留实测分并显示不可比原因。同一页面会话内，回执丢失时沿用操作号，已受理后重试只查询进度。
 - [本机 HTTP 报告截图](../docs/product/screenshots/r3-http-report.png)使用 Q1 回放。基线 k=2、实验 k=3，按共同 k=2 对比，Recall 与 Precision 均从 1.000 变为 0.500。实验侧归因是漏检，单轮明细仍按原 k 展示。复测再次回放实验响应，两项仍退步。未启用裁判，两项生成指标均无有效题。
 
-在独立的 #45 后端目录，按后端 README 安装依赖后执行以下命令。SQLite 路径每次新建，测试会写入 Q1 运行和实验记录。
+按[复测记录](../docs/development/r3-qa-retest.md#复现命令)安装锁定依赖并激活 Python 3.12 环境后，在仓库根目录执行以下命令。请先释放本机 18011 端口。
 
 ```powershell
-$env:PYTHON_DOTENV_DISABLED = '1'
-$db = Join-Path $env:TEMP ("qg-r3-" + [guid]::NewGuid() + ".sqlite3")
-$env:DATABASE_URL = 'sqlite://' + $db.Replace('\','/')
-$py = '.\backend\.venv\Scripts\python.exe'
-& $py -m backend.storage.migrate
-& $py -m uvicorn backend.main:app --host 127.0.0.1 --port 18425
+python -B -m frontend.qa.run_http
 ```
 
-在本分支的 `frontend/` 另开终端执行以下命令。测试仅允许本机 18425 端口，使用 mock 适配器并关闭裁判。
-
-```powershell
-$env:VITE_DATA_SOURCE = 'http'
-$env:VITE_API_BASE_URL = 'http://127.0.0.1:18425'
-$env:QA_R3_HTTP = '1'
-npm.cmd run test -- qa/r3-http.spec.js
-```
+统一入口使用临时 SQLite，自行启动和关闭 `127.0.0.1:18011` 的服务，在测试子进程启用 R1、R2 和 R3。当前 24 项应全部通过，跳过会导致命令失败。R3 两项用例各自创建模拟运行，裁判关闭。常规 `npm.cmd run test` 默认跳过这 24 项。
 
 2026-12-29 在 #45 的 `bead202` 上验证。常规测试 68 项通过，独立运行 R1/R2 HTTP 20 项和 R3 HTTP 1 项均通过。类型检查、构建及 Q1 样例通过。Chrome 以 1024 和 1280 像素宽度检查对比和报告，下载 Word 后核对差值、归因及限制。Codex 协助接入接口、测试和记录结果。未调用真实问答或付费裁判，生产配置与实验结论仍需团队核验。
 
